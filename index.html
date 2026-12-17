@@ -54,7 +54,7 @@ button:disabled{opacity:.5;cursor:default}
 .opt{display:flex;align-items:center;gap:12px;text-align:left;background:light-dark(#f2f4fd,#202d75);color:var(--ink);border:3px solid transparent;font-size:18px;font-weight:800;padding:12px 14px;min-height:62px}
 .opt .k{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:#fff;font-size:16px}
 .opt .t{flex:1}
-.opt:hover:not(:disabled){border-color:var(--hot)}
+@media(hover:hover){button.opt:hover:not(:disabled){border-color:var(--hot)}}
 .opt.mine{border-color:var(--hot);background:light-dark(#fff0f0,#3a2460)}
 .opt.right{background:var(--ok);color:#fff;border-color:var(--ok)}
 .opt.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -92,12 +92,23 @@ button:disabled{opacity:.5;cursor:default}
 .note{font-size:13px;color:var(--soft);margin-top:10px}
 .err{color:var(--bad);font-weight:800}
 .foot{color:rgba(255,255,255,.8);font-size:13px;margin-top:16px}
+.qtext.sm{font-size:clamp(20px,3vw,26px);margin:8px 0 10px}
+.opts.sm{gap:8px}.opts.sm .opt{min-height:46px;font-size:16px;padding:8px 12px}
+.res{margin-top:10px;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:8px 12px}.pr .pts{font-size:24px}.pr .w{grid-column:1/-1;font-size:13px;line-height:1.3}
+.fact{margin-top:10px;padding:12px 14px}
+.nextbar{position:sticky;bottom:0;z-index:2;margin:12px -4px 0;padding:10px 4px calc(6px + env(safe-area-inset-bottom));background:var(--card)}
+.nextbar .btn{width:100%}.wait{font-weight:800;color:var(--soft);text-align:center;margin:8px 0}
+.tog{background:rgba(255,255,255,.16);color:#fff;font-size:13px;min-height:36px;padding:4px 12px;border-radius:99px}
+.tog[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+@media(max-width:560px){header{padding:10px 12px 4px;gap:6px;flex-wrap:nowrap}header h1{font-size:22px;white-space:nowrap}.tog,.pill{font-size:12px;min-height:30px;padding:4px 9px}
+.opts.sm .opt{min-height:40px;font-size:15px;padding:6px 10px}.opts.sm .opt .k{width:28px;height:28px}.fact{font-size:15px;line-height:1.4}main{padding:4px 10px 20px}.card{padding:14px;border-radius:18px}
+.qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
 @media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.code{font-size:38px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span></header>
+<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><span class="pill" id="pill">Loading…</span></header>
 <main id="app"><div class="card"><h2>Trivia Duel</h2><p>Loading the game…</p></div></main>
 <script src="questions.js"></script>
 <script src="peerjs.min.js"></script>
@@ -126,6 +137,88 @@ const now=()=>performance.now();
 const clean=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,16);
 const initials=n=>esc((clean(n)||"?").slice(0,1).toUpperCase());
 
+// ---- sound: everything is synthesized with Web Audio ----
+const A={ctx:null,master:null,mus:null,sfx:ls.get("sfx",true),music:ls.get("music",true),noise:null,mode:"chill",next:0,beat:0,timer:null};
+const midi=m=>440*2**((m-69)/12);
+function audioOn(){
+  try{
+    if(!A.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A.ctx=new C();
+      A.master=A.ctx.createGain();A.master.gain.value=.9;A.master.connect(A.ctx.destination);
+      A.mus=A.ctx.createGain();A.mus.gain.value=A.music?.5:0;A.mus.connect(A.master);
+      const b=A.ctx.createBuffer(1,A.ctx.sampleRate*.2,A.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.noise=b;}
+    if(A.ctx.state!=="running")A.ctx.resume();
+    if(!A.timer){A.next=A.ctx.currentTime+.1;A.timer=setInterval(schedule,90)}
+  }catch(e){}
+}
+function tone(f,t,dur,o={}){
+  const c=A.ctx;if(!c)return;const g=c.createGain(),x=c.createOscillator();
+  x.type=o.type||"square";x.frequency.setValueAtTime(f,t);if(o.to)x.frequency.exponentialRampToValueAtTime(o.to,t+dur);
+  const v=o.vol??.12;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+dur);
+  x.connect(g);g.connect(o.bus||A.master);x.start(t);x.stop(t+dur+.02);
+}
+function hat(t,vol,bus){const c=A.ctx,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=A.noise;f.type="highpass";f.frequency.value=7000;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+.05);n.connect(f);f.connect(g);g.connect(bus);n.start(t);n.stop(t+.06)}
+function sfx(name){
+  if(!A.sfx||!A.ctx||A.ctx.state!=="running")return;const t=A.ctx.currentTime+.01;
+  const seq=(notes,step,o)=>notes.forEach((m,i)=>tone(midi(m),t+i*step,o.dur||step*1.6,o));
+  switch(name){
+    case"tick":tone(1400,t,.03,{vol:.05});break;
+    case"land":seq([72,79],.09,{type:"triangle",vol:.18,dur:.25});break;
+    case"go":seq([67,72,76,79],.06,{type:"square",vol:.08,dur:.12});break;
+    case"lock":tone(660,t,.06,{type:"triangle",vol:.2});tone(990,t+.05,.08,{type:"triangle",vol:.15});break;
+    case"count":tone(880,t,.05,{type:"sine",vol:.18});break;
+    case"right":seq([72,76,79,84],.08,{type:"triangle",vol:.2,dur:.3});seq([60,64,67,72],.08,{type:"square",vol:.05,dur:.3});break;
+    case"wrong":tone(220,t,.35,{type:"sawtooth",vol:.1,to:110});tone(233,t,.35,{type:"sawtooth",vol:.08,to:116});break;
+    case"round":seq([67,72,76,72,79],.12,{type:"square",vol:.08,dur:.2});break;
+    case"win":seq([60,64,67,72,67,72,76,79,84],.11,{type:"triangle",vol:.2,dur:.25});seq([48,55,60],.33,{type:"square",vol:.06,dur:.5});break;
+  }
+}
+// background music: an original 4-bar loop. "chill" between questions, "think" (tense pulse) while a question is open
+const CH={chill:[[48,60,64,67],[45,57,60,64],[41,57,60,65],[43,55,59,62]],think:[[45,57,60,64],[45,57,60,64],[41,57,60,65],[40,56,59,64]]};
+function schedule(){
+  const c=A.ctx;if(!c||c.state!=="running")return;
+  const spb=60/116/2; // eighth notes
+  while(A.next<c.currentTime+.35){
+    const t=A.next,b=A.beat,bar=Math.floor(b/8)%4,i=b%8,ch=CH[A.mode][bar],bus=A.mus;
+    if(A.music){
+      if(A.mode==="chill"){
+        if(i===0||i===4)tone(midi(ch[0]),t,.32,{type:"triangle",vol:.22,bus});
+        if(i===3||i===7)tone(midi(ch[0]+12),t,.12,{type:"triangle",vol:.12,bus});
+        const arp=[1,2,3,2,1,2,3,2][i];tone(midi(ch[arp]+12),t,.16,{type:"square",vol:.035,bus});
+        if(i%2)hat(t,.03,bus);
+      }else{
+        tone(midi(ch[0]),t,.12,{type:"triangle",vol:.18,bus});
+        if(i===0)tone(midi(ch[3]+12),t,.5,{type:"sine",vol:.05,bus});
+        if(i%2===0)hat(t,.02,bus);
+      }
+    }
+    A.next+=spb;A.beat++;
+  }
+}
+function setMusicMode(m){if(A.mode!==m){A.mode=m;A.beat=A.beat-(A.beat%8)}}
+function paintToggles(){
+  const a=document.getElementById("tsfx"),b=document.getElementById("tmus");
+  a.setAttribute("aria-pressed",A.sfx);b.setAttribute("aria-pressed",A.music);
+}
+document.getElementById("tsfx").addEventListener("click",()=>{A.sfx=!A.sfx;ls.set("sfx",A.sfx);audioOn();paintToggles();sfx("lock")});
+document.getElementById("tmus").addEventListener("click",()=>{A.music=!A.music;ls.set("music",A.music);audioOn();if(A.mus)A.mus.gain.value=A.music?.5:0;paintToggles()});
+for(const ev of["pointerdown","keydown"])addEventListener(ev,audioOn,{capture:true,passive:true});
+paintToggles();
+// sound cues follow what this screen shows
+let cueKey="",lastCount=0;
+function cues(s){
+  if(!s)return;const ph=held(s)?"spin":s.phase,k=ph+":"+s.gid+":"+s.n+":"+s.round;
+  setMusicMode(ph==="question"?"think":"chill");
+  if(k===cueKey)return;cueKey=k;lastCount=0;
+  if(ph==="question")sfx("go");
+  else if(ph==="reveal"){
+    const me=s.players.find(p=>p.pid===PID);
+    const ok=isOnline()?(me&&me.a&&me.a.c===0):s.players.some(p=>p.a&&p.a.c===0);
+    sfx(ok?"right":"wrong");
+  }else if(ph==="round")sfx("round");
+  else if(ph==="over")sfx("win");
+}
+
 // ---- state ----
 let mode="home";          // home | local-setup | local | host | guest
 let G=null;               // authoritative game (local + host)
@@ -136,6 +229,7 @@ let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT
 let used=new Set(ls.get("used",[]));
 let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15};
 const V=()=>mode==="guest"?HS:G;
+const held=s=>mode==="host"&&s.phase==="question"&&now()<holdUntil;
 const isOnline=()=>mode==="host"||mode==="guest";
 
 // ---- question picking ----
@@ -158,9 +252,15 @@ function newGame(players){
   enterSpin();
 }
 function go(phase){G.phase=phase;G.step++;G.ack=[];clearTimeout(timer);publish();render()}
-function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,SPIN_MS)}
+let spinSentAt=0,rtt=-1,holdMs=0,holdUntil=0;
+function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);spinSentAt=now();rtt=-1;publish();render();timer=setTimeout(toQuestion,SPIN_MS)}
 function toSpin(){G.cur=pick();G.phase="spin";G.step++;enterSpin()}
-function toQuestion(){go("question");timer=setTimeout(toReveal,G.set.t*1000+(mode==="host"?2500:150))}
+function toQuestion(){
+  // online: hold the host's own view for half the measured round trip, so both screens show the question together
+  holdMs=mode==="host"?Math.min(3000,Math.max(0,rtt>=0?rtt/2:400)):0;
+  go("question");timer=setTimeout(toReveal,G.set.t*1000+holdMs+(mode==="host"?2500:150));
+  if(holdMs)setTimeout(render,holdMs+20);
+}
 const away=p=>mode==="host"&&p.pid!==PID&&!online.has(p.pid);
 function answer(pid,c,ms){
   if(!G||G.phase!=="question")return;
@@ -174,11 +274,6 @@ function toReveal(){
   const T=G.set.t;
   for(const p of G.players){if(!p.a)p.a={c:-1,ms:T*1000,p:0};p.a.p=points(p.a.c,p.a.ms,T);p.score+=p.a.p;p.rs[G.round-1]+=p.a.p}
   go("reveal");
-}
-function ack(pid){
-  if(!G||!["reveal","round"].includes(G.phase))return;
-  if(!G.ack.includes(pid))G.ack.push(pid);
-  if(G.players.every(p=>G.ack.includes(p.pid)||away(p)))advance();else{publish();render()}
 }
 function advance(){
   if(G.phase==="reveal"){
@@ -225,11 +320,10 @@ function onHostPeers({peers}){
     if(!p)continue;
     if(clean(s.name))p.name=clean(s.name);
     if(G.phase==="question"&&s.ans&&s.ans.n===G.n)answer(p.pid,s.ans.c,s.ans.ms);
-    if(s.nx===G.step)ack(p.pid);
+    if(G.phase==="spin"&&s.seen===G.gid+":"+G.n&&rtt<0)rtt=now()-spinSentAt;
   }
   if(G.phase==="lobby")G.players=G.players.filter(p=>p.pid===PID||online.has(p.pid));
   if(G.phase==="question"&&G.players.every(x=>x.a||away(x)))return toReveal();
-  if(["reveal","round"].includes(G.phase)&&G.players.every(p=>G.ack.includes(p.pid)||away(p)))return advance();
   publish();render();
 }
 async function joinGame(){
@@ -260,7 +354,7 @@ function onState(){
   const s=V();if(!s)return;
   if(s.phase==="spin"){
     const k=s.gid+":"+s.n;
-    if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}
+    if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n);if(mode==="guest")guestSend({seen:k})}
   }
   if(s.phase==="question"){
     const k=s.gid+":"+s.n;
@@ -274,15 +368,18 @@ function onState(){
 function runSpin(cat,n){
   clearTimeout(spinT);
   const start=n%8,S=16+((cat-start+8)%8);let i=0;
-  const step=()=>{spinIdx=(start+i)%8;render();if(i>=S)return;i++;spinT=setTimeout(step,40+190*(i/S)**2)};
+  const step=()=>{spinIdx=(start+i)%8;render();if(i>=S){sfx("land");return}sfx("tick");i++;spinT=setTimeout(step,40+190*(i/S)**2)};
   step();
 }
 function paintTimer(){
   const s=V();if(!s||s.phase!=="question")return false;
-  const T=s.set.t*1000,left=Math.max(0,T-(now()-t0));
+  const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(now()-t0)));
   const bar=document.getElementById("tbar"),num=document.getElementById("tnum");
   if(bar)bar.style.width=(left/T*100)+"%";
-  if(num)num.textContent=Math.ceil(left/1000)+"s";
+  const sec=Math.ceil(left/1000);
+  if(num)num.textContent=sec+"s";
+  const me=s.players.find(p=>p.pid===PID);const waiting=mode==="local"?s.players.some(p=>!p.a):!myAns;
+  if(sec<=5&&sec>0&&sec!==lastCount&&waiting&&!held(s)){lastCount=sec;sfx("count")}
   return true;
 }
 function startTick(){
@@ -292,21 +389,17 @@ function startTick(){
 
 // ---- player actions ----
 function pickAnswer(pid,c){
-  const s=V();if(!s||s.phase!=="question")return;
+  const s=V();if(!s||s.phase!=="question"||held(s))return;
   const ms=Math.round(now()-t0);
   if(mode==="guest"){
-    if(myAns)return;myAns={n:s.n,c,ms};guestSend({ans:myAns});render();
+    if(myAns)return;myAns={n:s.n,c,ms};sfx("lock");guestSend({ans:myAns});render();
   }else{
+    const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
     if(pid===PID)myAns={n:s.n,c,ms};
-    answer(pid,c,ms);
+    sfx("lock");answer(pid,c,ms);
   }
 }
-function next(){
-  const s=V();if(!s)return;
-  if(mode==="guest"){guestSend({nx:s.step});render()}
-  else if(mode==="host")ack(PID);
-  else{for(const p of G.players)if(!G.ack.includes(p.pid))G.ack.push(p.pid);advance()}
-}
+function next(){if(mode!=="guest"&&G&&["reveal","round"].includes(G.phase))advance()}
 let flashMsg="";
 function flash(m){flashMsg=m;render();setTimeout(()=>{if(flashMsg===m){flashMsg="";render()}},4000)}
 function leave(){
@@ -320,6 +413,7 @@ let last="";
 function render(){
   if(mode!=="guest"&&G)onStateQuiet();
   pill.textContent=isOnline()?`Game ${code}`:mode==="local"?"One screen":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
+  if(mode!=="home"&&mode!=="local-setup")cues(V());else setMusicMode("chill");
   const html=view();
   if(html!==last){
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
@@ -332,7 +426,7 @@ function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy)return;quietBusy=true;
   const s=G;
   if(s.phase==="spin"){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
-  if(s.phase==="question"){const k=s.gid+":"+s.n;if(qKey!==k){qKey=k;t0=now();myAns=null}startTick()}
+  if(s.phase==="question"){const k=s.gid+":"+s.n;if(qKey!==k){qKey=k;t0=now()+holdMs;holdUntil=t0;myAns=null}startTick()}
   quietBusy=false;
 }
 const wheel=(lit,idle)=>`<div class="wheel${idle?" idle":""}">${CATS.map((c,i)=>`<div class="tile${i===lit?" lit":""}" style="background:${c.col}">${svg(i)}${esc(c.name)}</div>`).join("")}</div>`;
@@ -348,7 +442,7 @@ function view(){
   if(mode==="guest"&&!s)return `<div class="card"><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
   if(mode==="guest"&&s.hostGone)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="card"><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
-  return ({lobby,spin,question,reveal,round,over})[s.phase](s);
+  return ({lobby,spin,question,reveal,round,over})[held(s)?"spin":s.phase](s);
 }
 function home(){
   const on=roomState==="ok";
@@ -419,26 +513,21 @@ function reveal(s){
   }).join("");
   const line=p=>{const a=p.a||{c:-1,ms:T*1000,p:0};const ok=a.c===0;const sec=(a.ms/1000).toFixed(1);
     const what=a.c===-1?"Ran out of time":ok?`Correct in ${sec}s`:`Picked ${esc(q.ch[a.c])} in ${sec}s`;
-    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</div><div class="pts">+${a.p}</div><div class="muted">${what}</div></div>`};
+    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</div><div class="pts">+${a.p}</div><div class="muted w">${what}</div></div>`};
   const ordered=isOnline()?[...s.players].sort((a,b)=>(b.pid===PID)-(a.pid===PID)):s.players;
   const mine=me&&me.a;
   const verdict=isOnline()&&mine?(mine.c===0?"You got it!":mine.c===-1?"Time's up!":"Not quite!"):"The answer is…";
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
   return `<div class="card">${head(s)}<div class="meta" style="margin-top:14px">${chip(s.cur.cat)}<b>${esc(verdict)}</b></div>
-<div class="qtext">${esc(q.q)}</div><div class="opts">${opts}</div>
+<div class="qtext sm">${esc(q.q)}</div><div class="opts sm">${opts}</div>
 <div class="res">${ordered.map(line).join("")}</div>
 <div class="fact"><b>Fun fact</b>${esc(q.f)}</div>
-<h3 style="margin-top:18px">Scores</h3>${bars(s.players,p=>p.score)}
 ${nextBtn(s,end?"See final results":last?"See round results":"Next question")}</div>`;
 }
 function nextBtn(s,label){
-  const waiting=isOnline()&&s.ack.includes(PID);
-  const mineAcked=mode==="guest"&&nroom&&nroomNx===s.step;
-  const done=waiting||mineAcked;
-  const others=s.players.filter(p=>p.pid!==PID&&!s.ack.includes(p.pid)).map(p=>p.name);
-  return `<div class="row" style="margin-top:18px"><button class="btn" data-a="next" ${done?"disabled":""}>${done?`Waiting for ${esc(others.join(" & ")||"others")}…`:esc(label)}</button></div>${isOnline()?`<p class="note">The next question starts when everyone is ready.</p>`:`<p class="note">Press Enter for the next question.</p>`}`;
+  if(mode==="guest"){const h=s.players[0];return `<div class="nextbar"><p class="wait">${esc(h?h.name:"The host")} will continue in a moment…</p></div>`}
+  return `<div class="nextbar"><button class="btn" data-a="next">${esc(label)}</button></div>`;
 }
-let nroomNx=-1;
 function round(s){
   const r=s.round-1;
   const lead=[...s.players].sort((a,b)=>b.rs[r]-a.rs[r]);
@@ -484,7 +573,7 @@ app.addEventListener("click",e=>{
   }
   else if(a==="start"){if(G.players.length>=2){const ps=G.players;newGame(ps)}}
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
-  else if(a==="next"){if(mode==="guest")nroomNx=HS.step;next()}
+  else if(a==="next")next();
   else if(a==="again"){
     if(mode==="local"){newGame(G.players)}
     else toLobby();
