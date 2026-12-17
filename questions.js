@@ -1,0 +1,147 @@
+// Each entry: [question, correct answer, wrong 1, wrong 2, wrong 3, fun fact]
+const QBANK = [
+// 0 Geography
+[
+["What is the longest river in Africa?","The Nile","The Congo","The Niger","The Zambezi","The Nile runs about 6,650 km and its basin touches 11 countries."],
+["What is the capital of Australia?","Canberra","Sydney","Melbourne","Perth","Canberra was built from scratch as a compromise, because Sydney and Melbourne both wanted to be the capital."],
+["Which country has more lakes than the rest of the world combined?","Canada","Russia","Finland","United States","Canada is home to roughly 60% of all the lakes on Earth."],
+["What is the smallest country in the world by area?","Vatican City","Monaco","San Marino","Liechtenstein","Vatican City covers less than half a square kilometre, smaller than many city parks."],
+["Which desert in Chile is one of the driest places on Earth?","Atacama","Gobi","Kalahari","Mojave","Parts of the Atacama have never recorded rain, and NASA tests Mars rovers there."],
+["Mount Everest sits on the border of Nepal and which other country?","China","India","Bhutan","Pakistan","Nepal and China measured it together in 2020 at 8,848.86 metres."],
+["Which U.S. state has the longest coastline?","Alaska","Florida","California","Hawaii","Alaska's coastline is longer than those of all the other U.S. states put together."],
+["Istanbul is split between Europe and Asia by which strait?","The Bosporus","The Dardanelles","Gibraltar","The Strait of Hormuz","Istanbul is one of the very few major cities that sits on two continents."],
+["What is the largest ocean on Earth?","Pacific","Atlantic","Indian","Arctic","The Pacific is bigger than all of Earth's land area combined."],
+["The Strait of Gibraltar separates Spain from which country?","Morocco","Algeria","Portugal","Tunisia","At its narrowest the strait is only about 13 km wide, so you can see Africa from Europe."],
+["What is the capital of Canada?","Ottawa","Toronto","Montreal","Vancouver","Queen Victoria picked Ottawa in 1857, partly because it sat between English and French Canada."],
+["Which African country has three capital cities?","South Africa","Nigeria","Kenya","Egypt","Pretoria runs the government, Cape Town hosts parliament and Bloemfontein houses the top court."],
+["Lake Baikal, the deepest lake in the world, is in which country?","Russia","Mongolia","Kazakhstan","China","Baikal holds roughly a fifth of all the unfrozen fresh surface water on the planet."],
+["Which country spans the most time zones, counting its overseas territories?","France","Russia","United States","United Kingdom","Thanks to territories from the Pacific to the Caribbean, France covers 12 time zones."],
+["Which river flows through Baghdad?","Tigris","Euphrates","Jordan","Indus","The Tigris and Euphrates framed Mesopotamia, whose name means the land between the rivers."]
+],
+// 1 Animals
+[
+["What is the fastest land animal?","Cheetah","Pronghorn","Lion","Greyhound","Cheetahs can't roar. They chirp and purr instead, more like a house cat."],
+["How many hearts does an octopus have?","3","1","2","8","An octopus also has blue blood, because it carries oxygen with copper instead of iron."],
+["What is the largest animal known to have ever lived?","Blue whale","African elephant","Argentinosaurus","Megalodon","A blue whale's heart can weigh around 180 kg and its beat can be heard from kilometres away."],
+["What is a group of crows called?","A murder","A parliament","A pride","A gaggle","Crows can recognise individual human faces and remember them for years."],
+["Which is the only mammal capable of true flight?","Bat","Flying squirrel","Sugar glider","Colugo","With over 1,400 species, bats make up about a fifth of all mammal species."],
+["Which bird lays the largest egg?","Ostrich","Emu","Albatross","Condor","One ostrich egg weighs about as much as two dozen chicken eggs."],
+["A koala eats almost nothing but the leaves of which tree?","Eucalyptus","Bamboo","Acacia","Banyan","Eucalyptus is so low in energy that koalas sleep up to 20 hours a day."],
+["What colour is a polar bear's skin?","Black","White","Pink","Grey","Polar bear fur is actually see-through. It looks white because it scatters light."],
+["Which animal has the longest pregnancy?","African elephant","Blue whale","Giraffe","Rhinoceros","An elephant pregnancy lasts about 22 months, nearly two years."],
+["Which animal sleeps with only half of its brain at a time?","Dolphin","Owl","Shark","Horse","Half-brain sleep lets dolphins keep swimming and surfacing to breathe."],
+["Which is the only continent with no native ants?","Antarctica","Australia","Europe","South America","A 2022 study estimated there are about 20 quadrillion ants on Earth."],
+["What is the largest species of penguin?","Emperor penguin","King penguin","Adélie penguin","Macaroni penguin","Emperor penguin fathers balance the egg on their feet for about two months of winter without eating."],
+["What kind of animal is an axolotl?","Salamander","Lizard","Fish","Frog","Axolotls can regrow lost limbs and even parts of their heart and brain."],
+["Which animal has fingerprints so close to ours that they could confuse a crime scene?","Koala","Chimpanzee","Gorilla","Raccoon","Even under a microscope, koala prints are very hard to tell apart from human ones."],
+["Why are flamingos pink?","Pigments in their food","Their blood shows through","Sunburn","They are born pink","Flamingo chicks hatch grey-white and turn pink from pigments in algae and brine shrimp."]
+],
+// 2 Science
+[
+["What is the chemical symbol for gold?","Au","Ag","Gd","Go","Au comes from aurum, the Latin word for gold."],
+["Which is the hottest planet in our solar system?","Venus","Mercury","Mars","Jupiter","Venus's thick carbon dioxide air traps heat at about 465°C, hot enough to melt lead."],
+["Roughly how fast does light travel?","300,000 km per second","30,000 km per second","3,000,000 km per second","150,000 km per second","Sunlight takes about 8 minutes and 20 seconds to reach Earth."],
+["What is the hardest natural substance?","Diamond","Quartz","Titanium","Granite","Diamond is pure carbon, the same element as the graphite in your pencil."],
+["Which gas makes up most of Earth's atmosphere?","Nitrogen","Oxygen","Carbon dioxide","Argon","The air is about 78% nitrogen and only about 21% oxygen."],
+["How many bones are in an adult human body?","206","186","226","300","Babies are born with around 300 bones, and many fuse together as they grow."],
+["Which part of a cell is called its powerhouse?","Mitochondria","Nucleus","Ribosome","Golgi apparatus","Mitochondria have their own DNA, and you inherit it only from your mother."],
+["What is H2O2?","Hydrogen peroxide","Water","Heavy water","Ozone","Hydrogen peroxide is used as a hair bleach and has also been used as rocket fuel."],
+["Who came up with the theory of general relativity?","Albert Einstein","Isaac Newton","Niels Bohr","Stephen Hawking","Without relativity corrections, GPS positions would drift by about 10 km a day."],
+["At what temperature are Celsius and Fahrenheit the same?","−40","0","−32","100","−40 is the only point where the two temperature scales meet."],
+["Which blood type is known as the universal donor for red blood cells?","O negative","AB positive","A negative","O positive","AB positive is the universal recipient: it can take red cells from any type."],
+["Which element has atomic number 1?","Hydrogen","Helium","Oxygen","Carbon","Hydrogen makes up about three quarters of the normal matter in the universe."],
+["Which organ uses about 20% of your body's energy?","Brain","Heart","Liver","Skin","Your brain is only about 2% of your body weight but burns a fifth of its energy."],
+["What is the largest organ of the human body?","Skin","Liver","Lungs","Intestines","You shed tens of thousands of skin cells every minute."],
+["What does DNA stand for?","Deoxyribonucleic acid","Dinitrogen acid","Deoxyribose nitrate acid","Dual nucleic acid","Stretched out, the DNA in just one of your cells would be about 2 metres long."]
+],
+// 3 World History
+[
+["In what year did the Berlin Wall fall?","1989","1991","1985","1979","The border opened after an official mistakenly told reporters the new travel rules applied immediately."],
+["Who was the first emperor of Rome?","Augustus","Julius Caesar","Nero","Caligula","Julius Caesar was never emperor. The month of August is named after Augustus."],
+["In what year was the Magna Carta sealed?","1215","1066","1492","1314","King John sealed it at Runnymede, and three of its clauses are still law in England today."],
+["Which civilisation built Machu Picchu?","Inca","Aztec","Maya","Olmec","Machu Picchu was built in the 1400s and was never found by the Spanish conquerors."],
+["Who was the first person to walk on the Moon?","Neil Armstrong","Buzz Aldrin","Yuri Gagarin","Michael Collins","With no wind on the Moon, the Apollo 11 footprints could last for millions of years."],
+["Which ship sank on its maiden voyage in 1912?","Titanic","Lusitania","Britannic","Olympic","The wreck was not found until 1985, about 3,800 metres down."],
+["Which empire did Genghis Khan found?","Mongol Empire","Ottoman Empire","Persian Empire","Mughal Empire","Under his heirs it became the largest connected land empire in history."],
+["The Rosetta Stone was the key to reading which writing?","Egyptian hieroglyphs","Cuneiform","Linear B","Mayan glyphs","It carries the same decree in three scripts, which let Champollion crack hieroglyphs in 1822."],
+["Which country gave the Statue of Liberty to the United States?","France","United Kingdom","Spain","Italy","Gustave Eiffel, of Eiffel Tower fame, designed the statue's inner iron frame."],
+["In what year did World War I begin?","1914","1912","1916","1918","It was set off by the assassination of Archduke Franz Ferdinand in Sarajevo."],
+["Who was the first woman to win a Nobel Prize?","Marie Curie","Rosalind Franklin","Ada Lovelace","Florence Nightingale","Curie is still the only person to win Nobel Prizes in two different sciences."],
+["Which volcano buried the Roman city of Pompeii?","Vesuvius","Etna","Stromboli","Krakatoa","The ash of AD 79 preserved loaves of bread and even graffiti on the walls."],
+["Which civilisation invented paper?","Ancient China","Ancient Egypt","Ancient Greece","Ancient Rome","A court official named Cai Lun is credited with paper around AD 105."],
+["Who was Britain's prime minister for most of World War II?","Winston Churchill","Neville Chamberlain","Clement Attlee","David Lloyd George","Churchill also won the Nobel Prize in Literature, in 1953."],
+["Which Wonder of the Ancient World is still standing?","Great Pyramid of Giza","Colossus of Rhodes","Hanging Gardens of Babylon","Lighthouse of Alexandria","The Great Pyramid was the tallest human-made structure for about 3,800 years."]
+],
+// 4 Food & Drink
+[
+["Guacamole is made mainly from which fruit?","Avocado","Lime","Tomatillo","Kiwi","Botanically, an avocado is a large berry with a single seed."],
+["Marzipan is made mainly from which nut?","Almond","Cashew","Hazelnut","Pistachio","Almonds are the seeds of a fruit closely related to peaches."],
+["Which spice is the most expensive by weight?","Saffron","Vanilla","Cardamom","Cinnamon","Saffron threads are hand-picked from crocus flowers, and a kilogram takes well over 100,000 flowers."],
+["Kimchi is a traditional dish from which country?","Korea","Japan","China","Vietnam","A special space kimchi was developed for Korea's first astronaut in 2008."],
+["Traditional Japanese sake is brewed from what?","Rice","Barley","Wheat","Millet","Sake is brewed more like beer than wine, by turning grain starch into sugar."],
+["Which country grows the most coffee?","Brazil","Colombia","Vietnam","Ethiopia","Brazil grows roughly a third of all the world's coffee."],
+["Which herb is the star of classic pesto?","Basil","Parsley","Mint","Oregano","Pesto comes from Genoa, and its name comes from pestare, to pound in a mortar."],
+["Which fruit wears its seeds on the outside?","Strawberry","Raspberry","Kiwi","Fig","Each little seed on a strawberry is technically its own tiny fruit."],
+["Tofu is made from which bean?","Soybean","Chickpea","Mung bean","Kidney bean","Tofu is made by curdling soy milk, a lot like making cheese."],
+["What is the main ingredient in hummus?","Chickpeas","Lentils","Fava beans","White beans","Hummus is simply the Arabic word for chickpea."],
+["Which vitamin are citrus fruits famous for?","Vitamin C","Vitamin A","Vitamin D","Vitamin B12","British sailors got the nickname limeys from the citrus they drank to prevent scurvy."],
+["The croissant grew out of the kipferl, a pastry from which country?","Austria","France","Germany","Switzerland","An Austrian baker brought Viennese pastries to Paris in the 1830s."],
+["What gives chili peppers their heat?","Capsaicin","Menthol","Tannin","Piperine","Birds can't feel capsaicin, so they happily eat chilis and spread the seeds."],
+["Which cheese goes on a classic Margherita pizza?","Mozzarella","Parmesan","Cheddar","Ricotta","Legend says it was named for Queen Margherita in 1889, with the colours of Italy's flag."],
+["What do bees make honey from?","Flower nectar","Pollen","Tree sap","Morning dew","Honey keeps so well that edible honey has been found in ancient Egyptian tombs."]
+],
+// 5 Sports & Games
+[
+["How many players does each soccer team have on the field?","11","9","10","12","Uruguay hosted and won the very first FIFA World Cup, in 1930."],
+["In which sport do you perform a slam dunk?","Basketball","Volleyball","Tennis","Handball","James Naismith invented basketball in 1891 using peach baskets as hoops."],
+["How many squares are on a chessboard?","64","81","49","100","There are more possible chess games than atoms in the observable universe."],
+["Which country hosted the first modern Olympic Games in 1896?","Greece","France","United Kingdom","United States","The 1896 Games were held in Athens, as a nod to the ancient Olympics."],
+["In tennis, what is a score of zero called?","Love","Nil","Duck","Zip","One popular theory says it comes from l'oeuf, French for egg, because a zero looks like one."],
+["Which sport uses the terms birdie and eagle?","Golf","Bowling","Cricket","Archery","Three under par on one hole is called an albatross."],
+["How many points is a touchdown worth in American football?","6","3","7","5","After a touchdown, the team can try for one or two extra points."],
+["Which country invented cricket?","England","Australia","India","South Africa","A Test match can last five days and still end in a draw."],
+["What is a perfect score in ten-pin bowling?","300","200","250","450","A perfect game means 12 strikes in a row."],
+["Which board game features Boardwalk and Park Place?","Monopoly","Clue","Risk","The Game of Life","Monopoly grew out of The Landlord's Game, made in 1904 to show the dangers of monopolies."],
+["In which sport do teams compete for the Stanley Cup?","Ice hockey","Baseball","Basketball","Lacrosse","Every winning player's name is engraved on the Cup, which dates back to 1893."],
+["How long is a marathon?","42.195 km","40 km","26 km","50 km","The odd distance was fixed at the 1908 London Olympics so the race could start at Windsor Castle."],
+["What is the maximum break in a standard game of snooker?","147","155","100","180","180 is the top score with three darts in darts, not snooker."],
+["In which game do you try to line up four discs in a vertical grid?","Connect Four","Othello","Go","Checkers","Connect Four has been solved: the first player can always win with perfect play."],
+["Which martial art's name means the gentle way?","Judo","Karate","Taekwondo","Aikido","Judo was founded in 1882 and joined the Olympics at Tokyo in 1964."]
+],
+// 6 Pop Culture
+[
+["Which band was John Lennon in?","The Beatles","The Rolling Stones","The Who","Queen","The Beatles hold the record for the most number-one hits on the Billboard Hot 100, with 20."],
+["In the 1939 film The Wizard of Oz, what are Dorothy's slippers made of?","Rubies","Silver","Gold","Emeralds","In the original book they were silver, and the film changed them to show off Technicolor."],
+["How many keys does a standard piano have?","88","76","92","64","Steinway helped make 88 keys the standard in the 1880s."],
+["Which animated film follows a clownfish searching for his son?","Finding Nemo","Shark Tale","The Little Mermaid","Moana","Real clownfish are all born male, and some later become female."],
+["What is the fictional African nation in Black Panther?","Wakanda","Zamunda","Genovia","Latveria","Wakanda first appeared in a Fantastic Four comic in 1966."],
+["Who released the album Thriller?","Michael Jackson","Prince","Stevie Wonder","Lionel Richie","Thriller is the best-selling album of all time."],
+["How many strings does a standard guitar have?","6","4","5","7","A standard bass guitar usually has four strings."],
+["What is the name of the coffee shop in Friends?","Central Perk","Monk's Café","The Max","Cheers","Monk's Café is the diner from Seinfeld."],
+["Which movie series gave us the line May the Force be with you?","Star Wars","Star Trek","Dune","The Matrix","Fans celebrate Star Wars Day on May 4th: May the Fourth be with you."],
+["How many lines are on a standard music staff?","5","4","6","7","Medieval chant used a four-line staff, and Gregorian chant is still written on one."],
+["Which Pixar film takes place inside a girl's mind, run by her emotions?","Inside Out","Soul","Coco","Up","The first film's five emotions are Joy, Sadness, Anger, Fear and Disgust."],
+["Which superhero is secretly Bruce Wayne?","Batman","Superman","Iron Man","Green Arrow","Batman first appeared in Detective Comics #27 in 1939."],
+["K-pop comes from which country?","South Korea","Japan","China","Thailand","In 2020 BTS became the first Korean act to top the Billboard Hot 100, with Dynamite."],
+["Which TV series is set in the town of Hawkins, Indiana?","Stranger Things","Twin Peaks","Riverdale","Gravity Falls","Kate Bush's 1985 song Running Up That Hill hit the charts again in 2022 thanks to the show."],
+["Which composer kept writing music after going deaf, including Für Elise?","Beethoven","Mozart","Bach","Chopin","At the premiere of his Ninth Symphony, Beethoven had to be turned around to see the applause."]
+],
+// 7 Arts & Literature
+[
+["Who painted the Mona Lisa?","Leonardo da Vinci","Michelangelo","Raphael","Botticelli","The Mona Lisa was stolen from the Louvre in 1911, and the theft made it world famous."],
+["Who wrote Romeo and Juliet?","William Shakespeare","Christopher Marlowe","Charles Dickens","Geoffrey Chaucer","Shakespeare is the first known writer to use hundreds of words, including eyeball and bedroom."],
+["Which painter cut off part of his own ear?","Vincent van Gogh","Pablo Picasso","Claude Monet","Salvador Dalí","Van Gogh is often said to have sold only one painting while he was alive."],
+["In which city is the Louvre museum?","Paris","Rome","Madrid","London","The Louvre is the largest art museum in the world and was once a royal palace."],
+["Who wrote the novel 1984?","George Orwell","Aldous Huxley","Ray Bradbury","H. G. Wells","George Orwell was a pen name. His real name was Eric Arthur Blair."],
+["Which Hogwarts house is Harry Potter sorted into?","Gryffindor","Ravenclaw","Hufflepuff","Slytherin","The Sorting Hat seriously considered putting Harry in Slytherin."],
+["Michelangelo painted the ceiling of which chapel?","The Sistine Chapel","Notre-Dame","St Paul's Cathedral","The Pantheon","It took him about four years, and he painted standing on scaffolding, not lying down."],
+["Who wrote Pride and Prejudice?","Jane Austen","Charlotte Brontë","Mary Shelley","George Eliot","Austen's first title for the book was First Impressions."],
+["Salvador Dalí is famous for which art movement?","Surrealism","Cubism","Impressionism","Pop Art","Dalí said his melting clocks were inspired by Camembert cheese melting in the sun."],
+["In Moby-Dick, who is the captain obsessed with the white whale?","Captain Ahab","Captain Nemo","Captain Hook","Captain Queequeg","Starbucks coffee is named after Starbuck, the first mate in Moby-Dick."],
+["Which ancient Greek poet is credited with the Iliad and the Odyssey?","Homer","Sophocles","Plato","Virgil","Virgil was Roman, and his Aeneid was written as a sequel of sorts to Homer's epics."],
+["Who painted The Scream?","Edvard Munch","Gustav Klimt","Wassily Kandinsky","Henri Matisse","Munch made several versions of The Scream, in paint, pastel and print."],
+["Who wrote Charlie and the Chocolate Factory?","Roald Dahl","Dr. Seuss","Lewis Carroll","C. S. Lewis","As a schoolboy, Dahl was a taste-tester for Cadbury's new chocolates."],
+["What is the syllable pattern of a haiku?","5-7-5","7-5-7","3-5-3","5-5-5","Matsuo Bashō's poem about a frog jumping into an old pond is the most famous haiku."],
+["Who wrote The Hobbit?","J. R. R. Tolkien","C. S. Lewis","Terry Pratchett","George R. R. Martin","Tolkien and C. S. Lewis were friends in an Oxford writers' club called the Inklings."]
+]
+];
