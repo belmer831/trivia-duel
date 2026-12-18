@@ -77,6 +77,7 @@ button:disabled{opacity:.5;cursor:default}
 .pr.ok .pts{color:var(--ok)}.pr.no .pts{color:var(--bad)}
 .board{display:grid;gap:8px;margin-top:12px}
 .bar{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 5em;gap:10px;align-items:center;font-weight:800}
+.lbrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;font-weight:700;padding:6px 0;border-bottom:1px solid var(--line)}
 .bar .tr{height:22px;border-radius:99px;background:light-dark(#eef0fb,#0e1857);overflow:hidden}
 .bar .tr i{display:block;height:100%;background:var(--hot);border-radius:99px;transition:width .6s}
 .bar .tr i.b{background:#3b5bff}
@@ -113,6 +114,7 @@ button:disabled{opacity:.5;cursor:default}
 <script src="questions.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
+<script src="lb.js"></script>
 <script src="net.js"></script>
 <script>
 {
@@ -404,6 +406,7 @@ function next(){if(mode!=="guest"&&G&&["reveal","round"].includes(G.phase))advan
 let flashMsg="";
 function flash(m){flashMsg=m;render();setTimeout(()=>{if(flashMsg===m){flashMsg="";render()}},4000)}
 function leave(){
+  showBoard=false;
   clearTimeout(timer);clearTimeout(spinT);clearTimeout(timeoutT);
   if(nroom){nroom.leave().catch(()=>{});nroom=null}
   mode="home";G=null;HS=null;code="";myAns=null;qKey="";spinKey="";joinErr="";render();
@@ -437,6 +440,7 @@ function bars(players,key){
   return `<div class="board">${[...players].sort((a,b)=>key(b)-key(a)).map((p,i)=>`<div class="bar"><span>${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</span><span class="tr"><i class="${i?"b":""}" style="width:${key(p)/max*100}%"></i></span><span>${key(p).toLocaleString()}</span></div>`).join("")}</div>`;
 }
 function view(){
+  if(showBoard)return board();
   if(mode==="home")return home();
   if(mode==="local-setup")return localSetup();
   if(mode==="solo-setup")return soloSetup();
@@ -458,6 +462,7 @@ ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
 <button class="btn" data-a="host" ${on?"":"disabled"}>Host game</button></div>
 <div class="card"><h3>Join a game</h3><label for="cd">Game code</label><input id="cd" data-f="code" maxlength="4" placeholder="ABCD" value="${esc(draft.code)}" autocomplete="off" style="text-transform:uppercase">
 <button class="btn" data-a="join" style="margin-top:10px" ${on?"":"disabled"}>Join</button></div>
+<div class="card"><h3>Leaderboard</h3><p class="muted">${esc(lbSummary())}</p><button class="btn2" data-a="board">See leaderboard</button></div>
 <div class="card"><h3>Play solo</h3><p class="muted">Just you against the clock. Try to beat your best score.</p><button class="btn" data-a="solo-setup">Play solo</button></div>
 <div class="card"><h3>Play on one screen</h3><p class="muted">Sit side by side. One player answers with keys 1–4, the other with 7–0, or tap your own pad.</p><button class="btn" data-a="local-setup">Set up</button></div>
 </div>
@@ -549,8 +554,47 @@ function round(s){
 <h3>This round</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
 ${nextBtn(s,"Start round "+(s.round+1))}</div>`;
 }
-let soloSaved="",soloPrev=null;
+let soloSaved="",soloPrev=null,recorded="",showBoard=false;
+// ---- leaderboard ----
+const nk=n=>clean(n).toLowerCase();
+function lbStats(){
+  const games=window.TDLB?TDLB.games():[];
+  const duels=games.filter(g=>g.players.length>=2);
+  const P=new Map();
+  const get=n=>{const k=nk(n);if(!P.has(k))P.set(k,{name:clean(n),played:0,wins:0,best:0});return P.get(k)};
+  for(const g of [...duels].reverse()){
+    const top=Math.max(...g.players.map(p=>p.score)),winners=g.players.filter(p=>p.score===top);
+    for(const p of g.players){const r=get(p.name);r.name=clean(p.name);r.played++;if(winners.length===1&&winners[0]===p)r.wins++}
+  }
+  const table=[...P.values()].sort((a,b)=>b.wins-a.wins||b.played-a.played);
+  const best=games.flatMap(g=>g.players.map(p=>({...p,mode:g.mode,len:g.len,at:g.at}))).sort((a,b)=>b.score-a.score).slice(0,10);
+  return{games,duels,table,best};
+}
+function lbSummary(){
+  const{games,table}=lbStats();
+  if(!games.length)return "No games yet. Finished games show up here for both of you.";
+  if(table.length>=2){const[a,b]=table;return a.wins===b.wins?`${a.name} and ${b.name} are tied at ${a.wins} win${a.wins===1?"":"s"} each.`:`${a.name} leads with ${a.wins} win${a.wins===1?"":"s"} to ${b.name}'s ${b.wins}.`}
+  return `${games.length} game${games.length>1?"s":""} played so far.`;
+}
+const lenLabel=l=>{const[r,q,t]=String(l||"").split("x");return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
+const modeLabel={solo:"Solo",duel:"Online",local:"One screen"};
+const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+function board(){
+  const{games,table,best}=lbStats();
+  const max=Math.max(1,...table.map(r=>r.wins));
+  return `<div class="card"><h2>Leaderboard</h2><p class="muted">${esc(lbSummary())}</p>
+<h3 style="margin-top:14px">Wins against each other</h3>
+${table.length?`<div class="board">${table.map((r,i)=>`<div class="bar"><span>${esc(r.name)}</span><span class="tr"><i class="${i?"b":""}" style="width:${r.wins/max*100}%"></i></span><span>${r.wins} of ${r.played}</span></div>`).join("")}</div>`:`<p class="muted">Play an online or one-screen game to start the rivalry.</p>`}
+<h3 style="margin-top:18px">Best scores</h3>
+${best.length?`<div class="board">${best.map((b,i)=>`<div class="lbrow"><b>${i+1}</b><span>${esc(b.name)} <span class="muted">· ${esc(modeLabel[b.mode]||"")} ${esc(lenLabel(b.len))}</span></span><span>${b.score.toLocaleString()}</span></div>`).join("")}</div>`:`<p class="muted">No scores yet.</p>`}
+<h3 style="margin-top:18px">Recent games</h3>
+${games.length?`<div class="board">${games.slice(0,10).map(g=>{const top=Math.max(...g.players.map(p=>p.score));return `<div class="lbrow"><span class="muted">${esc(day(g.at))}</span><span>${g.players.map(p=>`${p.score===top&&g.players.length>1?"<b>":""}${esc(p.name)} ${p.score.toLocaleString()}${p.score===top&&g.players.length>1?"</b>":""}`).join(" · ")}</span><span class="muted">${esc(modeLabel[g.mode]||"")}</span></div>`}).join("")}</div>`:`<p class="muted">Nothing yet.</p>`}
+<p class="note">Saved on this device and shared through a public relay, so it shows up on both of your phones. Updates can take a few seconds.</p>
+<div class="row" style="margin-top:14px"><button class="btn2" data-a="board-back">Back</button></div></div>`;
+}
 function over(s){
+  if(recorded!==s.gid&&window.TDLB){recorded=s.gid;
+    TDLB.add({id:s.gid,at:Date.now(),mode:mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,players:s.players.map(p=>({name:p.name,score:p.score}))})}
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
   const tie=lead.length>1&&lead[0].score===lead[1].score;
   const wins=p=>p.rs.filter((v,i)=>v>=Math.max(...s.players.map(x=>x.rs[i]))).length;
@@ -567,7 +611,7 @@ function over(s){
 ${bars(s.players,p=>p.score)}
 <h3 style="margin-top:18px">Round by round</h3>
 <div class="board">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1?wins(p)+" won":""}</span></div>`).join("")}</div>
-<div class="row" style="margin-top:18px">${canReplay?`<button class="btn" data-a="again">Play again</button>`:`<p class="muted">The host can start a rematch.</p>`}<button class="btn2" data-a="leave">Back to start</button></div></div>`;
+<div class="row" style="margin-top:18px">${canReplay?`<button class="btn" data-a="again">Play again</button>`:`<p class="muted">The host can start a rematch.</p>`}<button class="btn2" data-a="board">Leaderboard</button><button class="btn2" data-a="leave">Back to start</button></div></div>`;
 }
 
 // ---- events ----
@@ -586,6 +630,8 @@ app.addEventListener("click",e=>{
   else if(a==="join")joinGame();
   else if(a==="local-setup"){mode="local-setup";render()}
   else if(a==="solo-setup"){mode="solo-setup";render()}
+  else if(a==="board"){showBoard=true;window.TDLB&&TDLB.sync();render();scrollTo(0,0)}
+  else if(a==="board-back"){showBoard=false;render()}
   else if(a==="solo-start"){mode="solo";newGame([{pid:PID,name:clean(draft.name)||"You"}])}
   else if(a==="leave")leave();
   else if(a==="local-start"){
@@ -620,6 +666,7 @@ document.addEventListener("keydown",e=>{
 });
 app.addEventListener("submit",e=>e.preventDefault());
 
+if(window.TDLB){TDLB.onChange(()=>render());TDLB.sync()}
 render();
 initRoom();
 }
