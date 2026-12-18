@@ -228,7 +228,8 @@ let HS=null;              // host state as seen by a guest
 let room=null,roomState="connecting",nroom=null,code="",hostPeerSeen=false,joinErr="";
 let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
-let used=new Set(ls.get("used",[]));
+// recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
+let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
 let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15};
 const V=()=>mode==="guest"?HS:G;
 const held=s=>mode==="host"&&s.phase==="question"&&now()<holdUntil;
@@ -237,10 +238,10 @@ const isOnline=()=>mode==="host"||mode==="guest";
 // ---- question picking ----
 function pick(){
   const cat=Math.floor(Math.random()*CATS.length);
-  let pool=QBANK[cat].map((_,i)=>i).filter(i=>!used.has(cat*100+i));
-  if(!pool.length){for(const x of[...used])if(Math.floor(x/100)===cat)used.delete(x);pool=QBANK[cat].map((_,i)=>i)}
+  let pool=QBANK[cat].map((_,i)=>i).filter(i=>!used.has(cat*1000+i));
+  if(!pool.length){for(const x of[...used])if(Math.floor(x/1000)===cat)used.delete(x);pool=QBANK[cat].map((_,i)=>i)}
   const id=pool[Math.floor(Math.random()*pool.length)];
-  used.add(cat*100+id);ls.set("used",[...used]);
+  used.add(cat*1000+id);ls.set("seen",[...used]);
   const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
   return{cat,id,o};
 }
