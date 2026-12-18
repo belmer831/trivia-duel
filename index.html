@@ -412,8 +412,8 @@ function leave(){
 let last="";
 function render(){
   if(mode!=="guest"&&G)onStateQuiet();
-  pill.textContent=isOnline()?`Game ${code}`:mode==="local"?"One screen":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
-  if(mode!=="home"&&mode!=="local-setup")cues(V());else setMusicMode("chill");
+  pill.textContent=isOnline()?`Game ${code}`:mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
+  if(V()&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
   const html=view();
   if(html!==last){
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
@@ -438,6 +438,7 @@ function bars(players,key){
 function view(){
   if(mode==="home")return home();
   if(mode==="local-setup")return localSetup();
+  if(mode==="solo-setup")return soloSetup();
   const s=V();
   if(mode==="guest"&&!s)return `<div class="card"><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
   if(mode==="guest"&&s.hostGone)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
@@ -456,6 +457,7 @@ ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
 <button class="btn" data-a="host" ${on?"":"disabled"}>Host game</button></div>
 <div class="card"><h3>Join a game</h3><label for="cd">Game code</label><input id="cd" data-f="code" maxlength="4" placeholder="ABCD" value="${esc(draft.code)}" autocomplete="off" style="text-transform:uppercase">
 <button class="btn" data-a="join" style="margin-top:10px" ${on?"":"disabled"}>Join</button></div>
+<div class="card"><h3>Play solo</h3><p class="muted">Just you against the clock. Try to beat your best score.</p><button class="btn" data-a="solo-setup">Play solo</button></div>
 <div class="card"><h3>Play on one screen</h3><p class="muted">Sit side by side. One player answers with keys 1–4, the other with 7–0, or tap your own pad.</p><button class="btn" data-a="local-setup">Set up</button></div>
 </div>
 ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check your internet connection and reload. One-screen play still works.":"Connecting to online play…"}</p>`}`;
@@ -464,6 +466,14 @@ function settings(){
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
   return `<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per","Questions per round",[3,5,7,10])}${sel("t","Seconds per question",[10,15,20,30])}</div>`;
 }
+function soloSetup(){
+  return `<div class="card"><h2>Solo game</h2>
+<label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}">
+${settings()}
+${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
+<div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
+}
+const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t;
 function localSetup(){
   return `<div class="card"><h2>One-screen game</h2>
 <div class="row"><div><label for="n1">Player 1 (keys 1–4)</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
@@ -506,7 +516,7 @@ function reveal(s){
   const q=qOf(s.cur),T=s.set.t;
   const pickers=ci=>s.players.filter(p=>p.a&&p.a.c===ci);
   const me=s.players.find(p=>p.pid===PID);
-  const myC=isOnline()&&me&&me.a?me.a.c:null;
+  const myC=(isOnline()||mode==="solo")&&me&&me.a?me.a.c:null;
   const opts=s.cur.o.map((ci,i)=>{
     const cls=ci===0?"right":(myC===ci?"wrong":(pickers(ci).length&&!isOnline()?"wrong":"dim"));
     return `<div class="opt ${cls}"><span class="k">${L[i]}</span><span class="t">${esc(q.ch[ci])}</span><span class="who">${pickers(ci).map(p=>`<span class="av" title="${esc(p.name)}">${esc(clean(p.name))}</span>`).join("")}</span></div>`;
@@ -516,7 +526,7 @@ function reveal(s){
     return `<div class="pr ${ok?"ok":"no"}"><div class="n">${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</div><div class="pts">+${a.p}</div><div class="muted w">${what}</div></div>`};
   const ordered=isOnline()?[...s.players].sort((a,b)=>(b.pid===PID)-(a.pid===PID)):s.players;
   const mine=me&&me.a;
-  const verdict=isOnline()&&mine?(mine.c===0?"You got it!":mine.c===-1?"Time's up!":"Not quite!"):"The answer is…";
+  const verdict=(isOnline()||mode==="solo")&&mine?(mine.c===0?"You got it!":mine.c===-1?"Time's up!":"Not quite!"):"The answer is…";
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
   return `<div class="card">${head(s)}<div class="meta" style="margin-top:14px">${chip(s.cur.cat)}<b>${esc(verdict)}</b></div>
 <div class="qtext sm">${esc(q.q)}</div><div class="opts sm">${opts}</div>
@@ -532,21 +542,30 @@ function round(s){
   const r=s.round-1;
   const lead=[...s.players].sort((a,b)=>b.rs[r]-a.rs[r]);
   const tie=lead.length>1&&lead[0].rs[r]===lead[1].rs[r];
+  const title=s.players.length===1?lead[0].rs[r].toLocaleString()+" points this round":tie?"This round is a tie!":esc(lead[0].name)+" takes round "+s.round+"!";
   return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
-<div class="big">${tie?"This round is a tie!":esc(lead[0].name)+" takes round "+s.round+"!"}</div>
+<div class="big">${title}</div>
 <h3>This round</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
 ${nextBtn(s,"Start round "+(s.round+1))}</div>`;
 }
+let soloSaved="",soloPrev=null;
 function over(s){
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
   const tie=lead.length>1&&lead[0].score===lead[1].score;
   const wins=p=>p.rs.filter((v,i)=>v>=Math.max(...s.players.map(x=>x.rs[i]))).length;
   const canReplay=mode!=="guest";
+  let title=tie?"It's a tie!":esc(lead[0].name)+" wins!",sub="";
+  if(s.players.length===1){
+    const sc=lead[0].score,k=bestKey(s),prev=ls.get(k,null);
+    if(soloSaved!==s.gid){soloSaved=s.gid;soloPrev=prev;if(prev==null||sc>prev)ls.set(k,sc)}
+    title=sc.toLocaleString()+" points";
+    sub=`<p style="font-weight:800">${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
+  }
   return `<div class="card"><p class="muted" style="font-weight:800">Final results</p>
-<div class="big">${tie?"It's a tie!":esc(lead[0].name)+" wins!"}</div>
+<div class="big">${title}</div>${sub}
 ${bars(s.players,p=>p.score)}
 <h3 style="margin-top:18px">Round by round</h3>
-<div class="board">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${wins(p)} won</span></div>`).join("")}</div>
+<div class="board">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1?wins(p)+" won":""}</span></div>`).join("")}</div>
 <div class="row" style="margin-top:18px">${canReplay?`<button class="btn" data-a="again">Play again</button>`:`<p class="muted">The host can start a rematch.</p>`}<button class="btn2" data-a="leave">Back to start</button></div></div>`;
 }
 
@@ -565,6 +584,8 @@ app.addEventListener("click",e=>{
   if(a==="host")hostGame();
   else if(a==="join")joinGame();
   else if(a==="local-setup"){mode="local-setup";render()}
+  else if(a==="solo-setup"){mode="solo-setup";render()}
+  else if(a==="solo-start"){mode="solo";newGame([{pid:PID,name:clean(draft.name)||"You"}])}
   else if(a==="leave")leave();
   else if(a==="local-start"){
     const n1=clean(draft.name)||"Player 1",n2=clean(draft.name2)||"Player 2";
@@ -575,7 +596,7 @@ app.addEventListener("click",e=>{
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
   else if(a==="again"){
-    if(mode==="local"){newGame(G.players)}
+    if(mode==="local"||mode==="solo"){newGame(G.players)}
     else toLobby();
   }
 });
