@@ -224,7 +224,7 @@ function cues(s){
 // ---- state ----
 let mode="home";          // home | local-setup | local | host | guest
 let G=null;               // authoritative game (local + host)
-let HS=null;              // host state as seen by a guest
+let HS=null,hostLostAt=0,lastSeen="";              // host state as seen by a guest
 let room=null,roomState="connecting",nroom=null,code="",hostPeerSeen=false,joinErr="";
 let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
@@ -254,19 +254,40 @@ function newGame(players){
      players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:pick()};
   enterSpin();
 }
-function go(phase){G.phase=phase;G.step++;G.ack=[];clearTimeout(timer);publish();render()}
-let spinSentAt=0,rtt=-1,holdMs=0,holdUntil=0;
-function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);spinSentAt=now();rtt=-1;publish();render();timer=setTimeout(toQuestion,SPIN_MS)}
-function toSpin(){G.cur=pick();G.phase="spin";G.step++;enterSpin()}
+let phaseAt=0;
+function go(phase){G.phase=phase;G.step++;G.ack=[];phaseAt=now();clearTimeout(timer);publish();render();if(mode==="host"&&["reveal","round"].includes(phase))setTimeout(render,READ_MAX+50)}
+let holdUntil=0,holdT=null,hostTimeoutT=null;
+const HOLD_MAX=10000;
+const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
+function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,SPIN_MS)}
+function toSpin(){G.cur=pick();G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
-  // online: hold the host's own view for half the measured round trip, so both screens show the question together
-  holdMs=mode==="host"?Math.min(3000,Math.max(0,rtt>=0?rtt/2:400)):0;
-  go("question");timer=setTimeout(toReveal,G.set.t*1000+holdMs+(mode==="host"?2500:150));
-  if(holdMs)setTimeout(render,holdMs+20);
+  go("question");
+  if(mode==="host"){
+    // Show the question on the host's screen only once every guest has confirmed it is on theirs
+    // (or after HOLD_MAX on a very bad connection), so both players start together.
+    timer=setTimeout(toReveal,HOLD_MAX+G.set.t*1000+60000); // hard cap; normally everyone answers or reports a timeout first
+    holdT=setTimeout(releaseHold,HOLD_MAX);
+    checkHold();
+  }else timer=setTimeout(toReveal,G.set.t*1000+150);
+}
+function checkHold(){
+  if(mode!=="host"||G.phase!=="question"||holdUntil!==Infinity)return;
+  const k=G.gid+":"+G.step;
+  if(G.players.every(p=>p.pid===PID||!online.has(p.pid)||p.seen===k))releaseHold("ack");
+}
+function releaseHold(why){
+  clearTimeout(holdT);
+  if(window.TD_DEBUG)console.log("TD release",why||"cap",Date.now(),JSON.stringify(G.players.map(p=>[p.name,p.seen,online.has(p.pid)])),G.gid+":"+G.step);
+  if(mode!=="host"||G.phase!=="question"||holdUntil!==Infinity)return;
+  holdUntil=t0=now();
+  hostTimeoutT=setTimeout(()=>{if(G.phase==="question"&&!G.players.find(p=>p.pid===PID).a)pickAnswer(PID,-1)},G.set.t*1000+50);
+  render();
 }
 const away=p=>mode==="host"&&p.pid!==PID&&!online.has(p.pid);
 function answer(pid,c,ms){
   if(!G||G.phase!=="question")return;
+  if(pid===PID)clearTimeout(hostTimeoutT);
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
   c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,G.set.t*1000));
   p.a={c,ms,p:0};
@@ -322,10 +343,11 @@ function onHostPeers({peers}){
     if(!p&&G.phase==="lobby"&&s.want&&G.players.length<4){p={pid:s.pid,name:clean(s.name)||"Player",score:0,rs:[0],a:null};G.players.push(p)}
     if(!p)continue;
     if(clean(s.name))p.name=clean(s.name);
-    if(G.phase==="question"&&s.ans&&s.ans.n===G.n)answer(p.pid,s.ans.c,s.ans.ms);
-    if(G.phase==="spin"&&s.seen===G.gid+":"+G.n&&rtt<0)rtt=now()-spinSentAt;
+    if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n)answer(p.pid,s.ans.c,s.ans.ms);
+    p.seen=s.seen;
   }
   if(G.phase==="lobby")G.players=G.players.filter(p=>p.pid===PID||online.has(p.pid));
+  checkHold();
   if(G.phase==="question"&&G.players.every(x=>x.a||away(x)))return toReveal();
   publish();render();
 }
@@ -339,15 +361,16 @@ async function joinGame(){
   code=c;mode="guest";HS=null;hostPeerSeen=false;myAns=null;
   nroom.presence({pid:PID,name:clean(draft.name),want:1}).catch(()=>{});
   nroom.onPeers(onGuestPeers);render();
-  setTimeout(()=>{if(mode==="guest"&&!HS){joinErr="No game found with that code yet. Make sure the host has the game open.";render()}},6000);
+  setTimeout(()=>{if(mode==="guest"&&!HS){joinErr="No game found with that code yet. Make sure the host has the game open.";render()}},15000);
 }
 function onGuestPeers({peers}){
   const h=peers.find(p=>!p.isMe&&p.presence&&p.presence.host&&p.presence.st&&typeof p.presence.st==="object");
-  if(!h){if(hostPeerSeen){HS={...(HS||{}),hostGone:1}}render();return}
-  hostPeerSeen=true;joinErr="";
+  if(!h){if(hostPeerSeen&&!hostLostAt)hostLostAt=Date.now();render();return}
+  hostPeerSeen=true;joinErr="";hostLostAt=0;
   const st=h.presence.st;
   if(!Array.isArray(st.players)||!st.set)return;
   HS=st;
+  const sk=st.gid+":"+st.step;if(sk!==lastSeen){lastSeen=sk;guestSend({seen:sk});if(window.TD_DEBUG)console.log("TD guest saw",st.phase,sk,Date.now())}
   onState();
 }
 function guestSend(patch){nroom&&nroom.presence(patch).catch(()=>{})}
@@ -357,7 +380,7 @@ function onState(){
   const s=V();if(!s)return;
   if(s.phase==="spin"){
     const k=s.gid+":"+s.n;
-    if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n);if(mode==="guest")guestSend({seen:k})}
+    if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}
   }
   if(s.phase==="question"){
     const k=s.gid+":"+s.n;
@@ -368,10 +391,11 @@ function onState(){
   }
   render();
 }
+let spinDone=false;
 function runSpin(cat,n){
   clearTimeout(spinT);
-  const start=n%8,S=16+((cat-start+8)%8);let i=0;
-  const step=()=>{spinIdx=(start+i)%8;render();if(i>=S){sfx("land");return}sfx("tick");i++;spinT=setTimeout(step,40+190*(i/S)**2)};
+  const start=n%8,S=16+((cat-start+8)%8);let i=0;spinDone=false;
+  const step=()=>{spinIdx=(start+i)%8;if(i>=S)spinDone=true;render();if(i>=S){sfx("land");return}sfx("tick");i++;spinT=setTimeout(step,40+190*(i/S)**2)};
   step();
 }
 function paintTimer(){
@@ -395,7 +419,7 @@ function pickAnswer(pid,c){
   const s=V();if(!s||s.phase!=="question"||held(s))return;
   const ms=Math.round(now()-t0);
   if(mode==="guest"){
-    if(myAns)return;myAns={n:s.n,c,ms};sfx("lock");guestSend({ans:myAns});render();
+    if(myAns)return;myAns={g:s.gid,n:s.n,c,ms};sfx("lock");guestSend({ans:myAns});render();
   }else{
     const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
     if(pid===PID)myAns={n:s.n,c,ms};
@@ -416,7 +440,7 @@ function leave(){
 let last="";
 function render(){
   if(mode!=="guest"&&G)onStateQuiet();
-  pill.textContent=isOnline()?`Game ${code}`:mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
+  pill.textContent=mode==="guest"&&hostLostAt?"Reconnecting…":isOnline()?`Game ${code}`:mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
   if(V()&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
   const html=view();
   if(html!==last){
@@ -430,7 +454,7 @@ function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy)return;quietBusy=true;
   const s=G;
   if(s.phase==="spin"){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
-  if(s.phase==="question"){const k=s.gid+":"+s.n;if(qKey!==k){qKey=k;t0=now()+holdMs;holdUntil=t0;myAns=null}startTick()}
+  if(s.phase==="question"){const k=s.gid+":"+s.n;if(qKey!==k){qKey=k;myAns=null;if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
 }
 const wheel=(lit,idle)=>`<div class="wheel${idle?" idle":""}">${CATS.map((c,i)=>`<div class="tile${i===lit?" lit":""}" style="background:${c.col}">${svg(i)}${esc(c.name)}</div>`).join("")}</div>`;
@@ -446,7 +470,7 @@ function view(){
   if(mode==="solo-setup")return soloSetup();
   const s=V();
   if(mode==="guest"&&!s)return `<div class="card"><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
-  if(mode==="guest"&&s.hostGone)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
+  if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="card"><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
   return ({lobby,spin,question,reveal,round,over})[held(s)?"spin":s.phase](s);
 }
@@ -499,8 +523,9 @@ function lobby(s){
 }
 const head=s=>`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${p.score.toLocaleString()}</span>`).join("")}</span></div>`;
 function spin(s){
-  const lit=spinIdx;const landed=lit===s.cur.cat&&spinKey===s.gid+":"+s.n;
-  return `<div class="card">${head(s)}<h2 style="margin-top:14px">${landed?`Category: ${esc(CATS[s.cur.cat].name)}`:"Spinning for a category…"}</h2>${wheel(lit,false)}</div>`;
+  const lit=spinIdx;const landed=spinDone&&lit===s.cur.cat&&spinKey===s.gid+":"+s.n;
+  const wait=held(s)?s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step).map(p=>p.name):[];
+  return `<div class="card">${head(s)}<h2 style="margin-top:14px">${landed||held(s)?`Category: ${esc(CATS[s.cur.cat].name)}`:"Spinning for a category…"}</h2>${wheel(held(s)?s.cur.cat:lit,false)}${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}</div>`;
 }
 function question(s){
   const q=qOf(s.cur);
@@ -542,6 +567,10 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next question")}</
 }
 function nextBtn(s,label){
   if(mode==="guest"){const h=s.players[0];return `<div class="nextbar"><p class="wait">${esc(h?h.name:"The host")} will continue in a moment…</p></div>`}
+  if(mode==="host"){
+    const behind=s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step);
+    if(behind.length&&now()-phaseAt<READ_MAX)return `<div class="nextbar"><button class="btn" disabled>Waiting for ${esc(behind.map(p=>p.name).join(" & "))} to catch up…</button></div>`;
+  }
   return `<div class="nextbar"><button class="btn" data-a="next">${esc(label)}</button></div>`;
 }
 function round(s){
