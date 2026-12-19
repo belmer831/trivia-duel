@@ -15,7 +15,9 @@ Pick **Wordplay** at the top of the start page (or in the lobby settings). Playe
 2. Answers are timed like trivia: 500 points plus up to 500 for speed.
 3. Either half can take a **clue** for half points (250 plus up to 250): for the meaning, the word used in a sentence; for the origin, two wrong answers are removed.
 
-Words live in `words.js` (30 starter words). Works online, on one screen and solo.
+The origin half is **root building blocks**: the word is split into its roots (com + panion) and you pick what each root means, one at a time. Each root is an equal share of the points. Online, the partner who isn't answering can tap an answer to show a 👍 hint.
+
+Words live in `words.js`; roots in `WROOTS` there. Only words with roots are played for now (24). Works online, on one screen and solo.
 
 ## Playing
 

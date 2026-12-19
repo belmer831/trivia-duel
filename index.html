@@ -129,6 +129,17 @@ button:disabled{opacity:.5;cursor:default}
 .tag.pop{animation:pop .5s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes drop{0%{opacity:0;transform:translateY(-4px)}20%{opacity:1}100%{opacity:0;transform:translateY(34px)}}
 .tag.pop::after{content:"−50%";position:absolute;left:100%;top:0;margin-left:8px;font-weight:900;font-size:16px;color:var(--bad);white-space:nowrap;animation:drop 1.2s .15s ease-out both}
+.pcs{display:flex;gap:4px;margin:12px 0 4px;flex-wrap:wrap}
+.pc{display:inline-flex;flex-direction:column;align-items:center;font:400 clamp(28px,6vw,42px)/1 "Lilita One",Nunito,sans-serif;padding:6px 10px 5px;border-radius:12px;border:3px solid var(--line);color:var(--soft);transition:all .25s}
+.pc small{font:800 12px/1.2 Nunito,sans-serif;margin-top:3px;max-width:9em;text-align:center}
+.pc.cur{border-color:var(--hot);color:var(--hot);background:light-dark(#fff0f0,#3a2460);transform:translateY(-3px)}
+.pc.ok{border-color:var(--ok);background:var(--ok);color:#fff}.pc.bad{border-color:var(--bad);background:var(--bad);color:#fff}
+.pc.plain{border-color:transparent;padding-left:2px;padding-right:2px}
+.ask .src{font-size:13px;font-weight:800;color:var(--soft)}
+.opt{position:relative}.opt.watch{cursor:pointer}
+.emo{position:absolute;right:8px;top:-10px;background:#ffb703;color:#3a2400;font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.emo.pop{animation:pop .45s cubic-bezier(.3,1.4,.5,1) both}
+.rl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin:2px 0}.rok{color:var(--ok)}.rbad{color:var(--bad)}.rl b{color:var(--ink)}
 .ask.slide{animation:slidein .35s .4s ease-out both}.opts.slide .opt{animation:slidein .4s calc(.5s + var(--i)*.09s) cubic-bezier(.2,.8,.3,1) both}.wq .ask{font-size:16px;margin:0 0 8px;color:var(--soft)}
 .wq .opts{gap:8px}.wq .opt{min-height:44px;font-size:16px;padding:7px 12px;line-height:1.25}.wq .opt .k{width:28px;height:28px;font-size:14px}
 .wq .clue{margin:0 0 8px;padding:8px 12px;font-size:16px;line-height:1.35}.wq .prev{margin:8px 0 0;padding:5px 10px}
@@ -285,17 +296,26 @@ function pick(){
   const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
   return{cat,id,o};
 }
+const RT=typeof WROOTS!=="undefined"?WROOTS:{};
 function wpick(){
-  let pool=WBANK.map((_,i)=>i).filter(i=>!wused.has(i));
-  if(!pool.length){wused.clear();pool=WBANK.map((_,i)=>i)}
+  const ok=WBANK.map((_,i)=>i).filter(i=>RT[WBANK[i][0]]); // prototype: only words split into roots
+  let pool=ok.filter(i=>!wused.has(i));
+  if(!pool.length){for(const i of ok)wused.delete(i);pool=ok}
   const id=pool[Math.floor(Math.random()*pool.length)];
   wused.add(id);ls.set("wseen",[...wused]);
   const sh=()=>{const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o};
   const x=sh().filter(i=>i).slice(0,2); // the two wrong origins a clue removes
-  return{w:id,o:sh(),oe:sh(),x};
+  const rts=(RT[WBANK[id][0]]||[]).filter(Array.isArray);
+  return{w:id,o:sh(),oe:sh(),x,ro:rts.map(sh),rx:rts.map(()=>sh().filter(i=>i).slice(0,2))};
 }
 // a word question: part 0 = definition, part 1 = origin
-const wOf=c=>{const r=WBANK[c.w];return{w:r[0],def:[r[1],r[2],r[3],r[4]],sent:r[5],ety:[r[6],r[7],r[8],r[9]],f:r[10]}};
+const wOf=c=>{const r=WBANK[c.w],rt=RT[r[0]]||[];
+  return{w:r[0],def:[r[1],r[2],r[3],r[4]],sent:r[5],ety:[r[6],r[7],r[8],r[9]],f:r[10],
+    pcs:rt.map(x=>typeof x==="string"?{t:x}:{t:x[0],src:x[1],ch:x.slice(2,6)}),rts:rt.filter(Array.isArray).map(x=>({t:x[0],src:x[1],ch:x.slice(2,6)}))}};
+// the origin half is "root building blocks" when the word has roots: pick the meaning of each root in turn
+const isRoots=s=>isWord(s)&&s.part===1&&!!(s.cur.ro&&s.cur.ro.length);
+let myRp=[],myEmo=null;
+const rootPicks=s=>(mode==="guest"&&activeP(s).pid===PID?myRp:s.rp)||[];
 const wpoints=(c,ms,t,h)=>{if(c!==0)return 0;const base=h?250:500;return Math.round((base+base*Math.max(0,1-ms/(t*1000)))/10)*10};
 const activeP=s=>s.players[((s.n-1)+(s.part||0))%s.players.length];
 const qOf=c=>{const r=QBANK[c.cat][c.id];return{q:r[0],ch:[r[1],r[2],r[3],r[4]],f:r[5]}};
@@ -304,7 +324,7 @@ const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*
 // ---- engine (runs on host or local device) ----
 function newGame(players){
   const game=draft.game==="word"?"word":"trivia";
-  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],
+  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emo:null,
      players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick():pick()};
   enterSpin();
 }
@@ -314,7 +334,7 @@ let holdUntil=0,holdT=null,hostTimeoutT=null;
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
 function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:SPIN_MS)}
-function toSpin(){G.cur=isWord(G)?wpick():pick();G.part=0;G.clue=false;G.wa=[null,null];G.phase="spin";G.step++;phaseAt=now();enterSpin()}
+function toSpin(){G.cur=isWord(G)?wpick():pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emo=null;G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
   clearTimeout(hostTimeoutT);
   go("question");
@@ -347,10 +367,16 @@ function wanswer(pid,c,ms,h){
   if(pid!==activeP(G).pid||G.wa[G.part])return;
   if(pid===PID)clearTimeout(hostTimeoutT);
   const p=G.players.find(x=>x.pid===pid),T=G.set.t;
-  c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,T*1000));
-  const hint=!!(h||G.clue),pts=wpoints(c,ms,T,hint);
-  G.wa[G.part]={pid,c,ms,h:hint,p:pts};p.score+=pts;p.rs[G.round-1]+=pts;
-  if(G.part===0){G.part=1;G.clue=false;toQuestion()}else go("reveal");
+  ms=Math.max(0,Math.min(+ms||0,T*1000));
+  const hint=!!(h||G.clue);let pts,cs;
+  if(isRoots(G)){
+    // each root is an equal share of the points; speed counts from the last pick
+    const R=G.cur.ro.length;cs=(Array.isArray(c)?c:G.rp||[]).slice(0,R).map(x=>[0,1,2,3].includes(x)?x:-1);while(cs.length<R)cs.push(-1);
+    const k=cs.filter(x=>x===0).length;pts=Math.round(k/R*wpoints(0,ms,T,hint)/10)*10;
+    c=k===R?0:cs.every(x=>x===-1)?-1:1;G.rp=cs;
+  }else{c=[0,1,2,3].includes(c)?c:-1;pts=wpoints(c,ms,T,hint)}
+  G.wa[G.part]={pid,c,cs,ms,h:hint,p:pts};p.score+=pts;p.rs[G.round-1]+=pts;
+  if(G.part===0){G.part=1;G.clue=false;G.rp=[];toQuestion()}else go("reveal");
 }
 function answer(pid,c,ms,h){
   if(!G||G.phase!=="question")return;
@@ -413,7 +439,12 @@ function onHostPeers({peers}){
     if(!p)continue;
     if(clean(s.name))p.name=clean(s.name);
     if(G.phase==="question"&&isWord(G)&&!G.clue&&s.clue&&s.clue.g===G.gid&&s.clue.n===G.n&&s.clue.pt===G.part&&p.pid===activeP(G).pid)G.clue=true;
-    if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&(!isWord(G)||s.ans.pt===G.part))answer(p.pid,s.ans.c,s.ans.ms,s.ans.h);
+    if(G.phase==="question"&&isWord(G)&&s.emo&&s.emo.k===emoKey(G)&&p.pid!==activeP(G).pid&&(!G.emo||G.emo.k!==s.emo.k||G.emo.c!==s.emo.c))G.emo={k:s.emo.k,c:s.emo.c,pid:p.pid};
+    if(G.phase==="question"&&isRoots(G)&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&s.ans.pt===1&&Array.isArray(s.ans.cs)&&p.pid===activeP(G).pid){
+      if(s.ans.cs.length<G.cur.ro.length){if(s.ans.cs.length>(G.rp||[]).length)G.rp=s.ans.cs.slice()}
+      else answer(p.pid,s.ans.cs,s.ans.ms,s.ans.h);
+    }
+    else if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&(!isWord(G)||s.ans.pt===G.part))answer(p.pid,s.ans.c,s.ans.ms,s.ans.h);
     p.seen=s.seen;
   }
   if(G.phase==="lobby")G.players=G.players.filter(p=>p.pid===PID||online.has(p.pid));
@@ -454,7 +485,7 @@ function onState(){
   }
   if(s.phase==="question"){
     const k=s.gid+":"+s.n+":"+(s.part||0);
-    if(qKey!==k){qKey=k;t0=now();myAns=null;clearTimeout(timeoutT);
+    if(qKey!==k){qKey=k;t0=now();myAns=null;myRp=[];clearTimeout(timeoutT);
       if(mode==="guest"&&(!isWord(s)||activeP(s).pid===PID))timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&HS.gid+":"+HS.n+":"+(HS.part||0)===qKey)pickAnswer(PID,-1)},s.set.t*1000);
     }
     startTick();
@@ -489,6 +520,7 @@ function pickAnswer(pid,c){
   const s=V();if(!s||s.phase!=="question"||held(s))return;
   const ms=Math.round(now()-t0);
   if(isWord(s)){if(mode==="local"||mode==="solo")pid=activeP(s).pid;else if(activeP(s).pid!==PID)return}
+  if(isRoots(s))return pickRoot(s,pid,c,ms);
   if(isWord(s)&&s.part===1&&clueOn(s)&&s.cur.x.includes(c))return;
   if(mode==="guest"){
     if(myAns)return;myAns={g:s.gid,n:s.n,c,ms,pt:s.part||0,h:clueOn(s)?1:0};sfx("lock");guestSend({ans:myAns});render();
@@ -498,10 +530,29 @@ function pickAnswer(pid,c){
     sfx("lock");answer(pid,c,ms);
   }
 }
+function pickRoot(s,pid,c,ms){
+  const R=s.cur.ro.length,cs=rootPicks(s).slice();
+  if(mode==="guest"&&myAns||mode!=="guest"&&s.wa[1]||cs.length>=R)return;
+  if(c===-1){while(cs.length<R)cs.push(-1)}
+  else{if(clueOn(s)&&s.cur.rx[cs.length].includes(c))return;cs.push(c);sfx(c===0?"lock":"wrong")}
+  const h=clueOn(s)?1:0;
+  if(mode==="guest"){myRp=cs;if(cs.length>=R)myAns={g:s.gid,n:s.n,c:0,ms,pt:1,h};guestSend({ans:{g:s.gid,n:s.n,pt:1,cs,ms,h}});render();return}
+  if(cs.length<R){G.rp=cs;publish();render()}else answer(pid,cs,ms,h);
+}
+// partner hints: the player who isn't answering can tap an answer to suggest it
+const emoKey=s=>s.gid+":"+s.n+":"+(s.part||0)+":"+(isRoots(s)?rootPicks(s).length:0);
+function sendEmo(c){
+  const s=V();if(!isWord(s)||s.phase!=="question"||!isOnline()||activeP(s).pid===PID||s.wa[s.part])return;
+  const k=emoKey(s);sfx("tick");
+  if(mode==="guest"){myEmo={k,c,pid:PID};guestSend({emo:{k,c}});render()}
+  else{G.emo={k,c,pid:PID};publish();render()}
+}
+const curEmo=s=>{const k=emoKey(s);if(mode==="guest"&&myEmo&&myEmo.k===k)return myEmo;return s.emo&&s.emo.k===k?s.emo:null};
 let clueKey="";
 const clueOn=s=>!!(s.clue||(mode==="guest"&&clueKey===s.gid+":"+s.n+":"+(s.part||0)));
 function useClue(){
   const s=V();if(!isWord(s)||s.phase!=="question"||held(s)||clueOn(s)||s.wa[s.part]||myAns)return;
+  if(isRoots(s)&&rootPicks(s).length>=s.cur.ro.length)return;
   if(isOnline()&&activeP(s).pid!==PID)return;
   sfx("half");
   if(mode==="guest"){clueKey=s.gid+":"+s.n+":"+(s.part||0);guestSend({clue:{g:s.gid,n:s.n,pt:s.part||0}});render()}
@@ -535,7 +586,7 @@ function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy)return;quietBusy=true;
   const s=G;
   if(s.phase==="spin"&&!isWord(s)){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
-  if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
+  if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;myRp=[];if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
 }
 const wheel=(lit,idle)=>`<div class="wheel${idle?" idle":""}">${CATS.map((c,i)=>`<div class="tile${i===lit?" lit":""}" style="background:${c.col}">${svg(i)}${esc(c.name)}</div>`).join("")}</div>`;
@@ -624,20 +675,33 @@ function wspin(s){
   return `<div class="card wq wintro">${head(s)}<div class="stage"><div class="word big1${fresh(k,1400)?" fall":""}">${esc(q.w)}</div></div></div>`;
 }
 function wquestion(s){
-  const q=wOf(s.cur),part=s.part||0,a=activeP(s),solo=s.players.length===1;
+  const q=wOf(s.cur),part=s.part||0,a=activeP(s),solo=s.players.length===1,roots=isRoots(s);
   const mine=a.pid===PID||mode==="local"||mode==="solo";
+  const watch=isOnline()&&!mine;
   const done=!!(s.wa[part]||(mode==="guest"&&myAns));
-  const clue=clueOn(s),ch=part?q.ety:q.def,ord=part?s.cur.oe:s.cur.o;
-  const gone=ci=>part===1&&clue&&s.cur.x.includes(ci);
-  const anim=fresh("q:"+s.gid+":"+s.n+":"+part,1600),rise=anim&&part===0;
-  const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${mode==="guest"&&myAns&&myAns.c===ci?" mine":""}" data-a="ans" data-p="${esc(a.pid)}" data-c="${ci}" ${!mine||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span></button>`).join("");
+  const clue=clueOn(s);
+  const picks=roots?rootPicks(s):[],ri=Math.min(picks.length,roots?s.cur.ro.length-1:0),rt=roots&&q.rts[ri];
+  const ch=roots?rt.ch:part?q.ety:q.def,ord=roots?s.cur.ro[ri]:part?s.cur.oe:s.cur.o;
+  const gone=ci=>part===1&&clue&&(roots?s.cur.rx[ri]:s.cur.x).includes(ci);
+  const anim=fresh("q:"+s.gid+":"+s.n+":"+part+":"+ri,1600),rise=anim&&part===0;
+  const emo=curEmo(s),emoBy=emo&&s.players.find(p=>p.pid===emo.pid);
+  const chipFor=ci=>emo&&emo.c===ci?`<span class="emo${fresh("emo:"+emo.k+":"+ci,700)?" pop":""}">👍 ${emoBy?nm(emoBy):""}</span>`:"";
+  const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${watch?" watch":""}${mode==="guest"&&myAns&&!roots&&myAns.c===ci?" mine":""}" data-a="${watch?"emo":"ans"}" data-p="${esc(a.pid)}" data-c="${ci}" ${(!mine&&!watch)||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span>${chipFor(ci)}</button>`).join("");
   const turn=solo?`Part ${part+1} of 2`:mode==="local"?`${esc(a.name)}'s turn`:a.pid===PID?"Your turn":`${esc(a.name)}'s turn`;
   const w0=s.wa[0],p0=w0&&s.players.find(p=>p.pid===w0.pid);
   const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}">Meaning${solo?"":` (${nm(p0)})`}: ${w0.c===0?"right":w0.c===-1?"out of time":"missed"} · +${w0.p}</div>`:"";
   const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue</button>`:clue?`<span class="tag half${fresh("clue:"+s.gid+":"+s.n+":"+part,1500)?" pop":""}">½ points</span>`:"";
+  let word=`<div class="word${rise?" rise":""}">${esc(q.w)}</div>`,ask=part?"Where does it come from?":"What does it mean?";
+  if(roots){
+    let k=0;
+    word=`<div class="pcs">${q.pcs.map(pc=>{if(!pc.src)return `<span class="pc plain">${esc(pc.t)}</span>`;const j=k++,c=picks[j];
+      const st=c==null?(j===picks.length?"cur":"todo"):c===0?"ok":"bad";
+      return `<span class="pc ${st}">${esc(pc.t)}<small>${c==null?"?":esc(q.rts[j].ch[0])}</small></span>`}).join("")}</div>`;
+    ask=`What does <b>${esc(rt.t)}</b> mean? <span class="src">${esc(rt.src)}</span>`;
+  }else ask=esc(ask);
   return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
-<div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}<div class="word${rise?" rise":""}">${esc(q.w)}</div><div class="ask${anim?" slide":""}">${part?"Where does it come from?":"What does it mean?"}</div>
-${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div></div>`;
+<div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}${word}<div class="ask${anim?" slide":""}">${ask}</div>
+${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div>${watch&&!done?`<p class="note" style="text-align:center;margin-top:8px">Tap the answer you think is right to give a 👍</p>`:""}</div>`;
 }
 function wreveal(s){
   const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
@@ -645,11 +709,14 @@ function wreveal(s){
     const what=a.c===-1?"Ran out of time":ok?`Right in ${sec}s`:`Picked “${esc(ch[a.c])}”`;
     return `<div class="pr ${ok?"ok":"no"}"><div class="n">${label}${solo?"":` · ${nm(p)}`}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
   const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
-  const n=w.filter(a=>a.c===0).length;
+  const rootsRow=a=>{const p=s.players.find(x=>x.pid===a.pid),cs=a.cs||[];
+    const parts=q.rts.map((rt,j)=>{const c=cs[j]??-1;return `<span class="${c===0?"rok":"rbad"}">${c===0?"✓":"✗"} <b>${esc(rt.t)}</b> = ${esc(rt.ch[0])}${c>0?`<span class="muted">, not ${esc(rt.ch[c])}</span>`:c<0?`<span class="muted"> (no pick)</span>`:""}</span>`}).join("");
+    return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">Origin${solo?"":` · ${nm(p)}`}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
+  const n=w.filter(a=>a.c===0).length+(w[1].cs&&w[1].c===1?.5:0);
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
-  return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span class="turn">${n===2?"Perfect word!":n===1?"Halfway there":"Tough one!"}</span><b>+${w[0].p+w[1].p}</b></div>
+  return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span class="turn">${n===2?"Perfect word!":n>=1?"Halfway there":n>0?"Almost!":"Tough one!"}</span><b>+${w[0].p+w[1].p}</b></div>
 <div class="word" style="margin-bottom:0">${esc(q.w)}</div>
-<div class="res" style="grid-template-columns:1fr">${row("Meaning",q.def[0],w[0],q.def)}${row("Origin",q.ety[0],w[1],q.ety)}</div>
+<div class="res" style="grid-template-columns:1fr">${row("Meaning",q.def[0],w[0],q.def)}${w[1].cs?rootsRow(w[1]):row("Origin",q.ety[0],w[1],q.ety)}</div>
 <div class="fact"><b>Word story</b>${esc(q.f)}</div>
 ${nextBtn(s,end?"See final results":last?"See round results":"Next word")}</div>`;
 }
@@ -805,6 +872,7 @@ app.addEventListener("click",e=>{
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
   else if(a==="clue")useClue();
+  else if(a==="emo")sendEmo(+b.dataset.c);
   else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
   else if(a==="again"){
     if(mode==="local"||mode==="solo"){newGame(G.players)}
