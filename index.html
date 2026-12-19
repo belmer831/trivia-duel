@@ -112,7 +112,11 @@ button:disabled{opacity:.5;cursor:default}
 .word{font:400 clamp(34px,7vw,56px)/1 "Lilita One",Nunito,sans-serif;letter-spacing:.5px;margin:10px 0 2px;color:var(--hot);overflow-wrap:anywhere}
 .ask{font-weight:900;font-size:clamp(18px,3vw,22px);margin:4px 0 12px}
 .turn{display:inline-block;font-weight:900;font-size:14px;padding:5px 12px;border-radius:99px;background:#7c3aed;color:#fff}
-.cluebtn{background:#ffb703;color:#3a2400;box-shadow:0 4px 0 #c78c00;margin-top:12px;width:100%}
+.cluebtn{background:#ffb703;color:#3a2400;box-shadow:0 3px 0 #c78c00;min-height:34px;padding:4px 14px;font-size:14px;border-radius:99px}
+.wq .word{font-size:clamp(30px,6vw,46px);margin:8px 0 0}.wq .ask{font-size:16px;margin:0 0 8px;color:var(--soft)}
+.wq .opts{gap:8px}.wq .opt{min-height:44px;font-size:16px;padding:7px 12px;line-height:1.25}.wq .opt .k{width:28px;height:28px;font-size:14px}
+.wq .clue{margin:0 0 8px;padding:8px 12px;font-size:16px;line-height:1.35}.wq .prev{margin:8px 0 0;padding:5px 10px}
+.wq .res{margin-top:8px}.wq .fact{margin-top:8px;padding:10px 12px;font-size:15px;line-height:1.4}
 .clue{margin-top:12px;padding:12px 14px;border-radius:16px;background:light-dark(#fff4d6,#2f2a5a);border-left:6px solid #ffb703;font-size:17px}
 .clue b{color:var(--hot)}
 .opt.gone{opacity:.25;text-decoration:line-through}
@@ -246,7 +250,8 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,game:ls.get("game","trivia")};
+let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),game:ls.get("game","trivia")};
+const secs=()=>draft.game==="word"?+draft.wt:+draft.t;
 let wused=new Set(ls.get("wseen",[]));
 const isWord=s=>!!(s&&s.set&&s.set.game==="word");
 const V=()=>mode==="guest"?HS:G;
@@ -282,7 +287,7 @@ const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*
 // ---- engine (runs on host or local device) ----
 function newGame(players){
   const game=draft.game==="word"?"word":"trivia";
-  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:+draft.t,game},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],
+  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],
      players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick():pick()};
   enterSpin();
 }
@@ -378,7 +383,7 @@ async function hostGame(){
   }
   if(!ok)return flash("Couldn't open a game room. Check your internet connection and try again, or play on one screen.");
   flashMsg="";
-  mode="host";G=null;G={phase:"lobby",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:+draft.t,game:draft.game},ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
+  mode="host";G=null;G={phase:"lobby",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game},ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
   nroom.onPeers(onHostPeers);publish();render();
 }
 function onHostPeers({peers}){
@@ -561,7 +566,7 @@ function settings(){
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
   const w=draft.game==="word";
   return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay (co-op)</option></select></div></div>
-<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":"Questions per round",[3,5,7,10])}${sel("t",w?"Seconds per answer":"Seconds per question",[10,15,20,30])}</div>`;
+<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>`;
 }
 function soloSetup(){
   return `<div class="card"><h2>Solo game</h2>
@@ -606,15 +611,14 @@ function wquestion(s){
   const done=!!(s.wa[part]||(mode==="guest"&&myAns));
   const clue=clueOn(s),ch=part?q.ety:q.def,ord=part?s.cur.oe:s.cur.o;
   const gone=ci=>part===1&&clue&&s.cur.x.includes(ci);
-  const opts=ord.map((ci,i)=>`<button class="opt${gone(ci)?" gone":""}${mode==="guest"&&myAns&&myAns.c===ci?" mine":""}" data-a="ans" data-p="${esc(a.pid)}" data-c="${ci}" ${!mine||done||gone(ci)?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span></button>`).join("");
-  const turn=solo?"":mode==="local"?`${esc(a.name)}'s turn`:a.pid===PID?"Your turn":`${esc(a.name)}'s turn. Help them out!`;
+  const opts=ord.map((ci,i)=>gone(ci)?"":`<button class="opt${mode==="guest"&&myAns&&myAns.c===ci?" mine":""}" data-a="ans" data-p="${esc(a.pid)}" data-c="${ci}" ${!mine||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span></button>`).join("");
+  const turn=solo?`Part ${part+1} of 2`:mode==="local"?`${esc(a.name)}'s turn`:a.pid===PID?"Your turn":`${esc(a.name)}'s turn`;
   const w0=s.wa[0],p0=w0&&s.players.find(p=>p.pid===w0.pid);
-  const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}">${solo?"Meaning":nm(p0)}: ${w0.c===0?"right":w0.c===-1?"out of time":"not quite"}, it means “${esc(q.def[0])}” · +${w0.p}${w0.h?' <span class="tag">clue</span>':""}</div>`:"";
-  const clueBox=part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:part===1&&clue?`<p class="note">Clue used: two wrong origins removed.</p>`:"";
-  const btn=!clue&&mine&&!done?`<button class="btn cluebtn" data-a="clue">${part?"Clue: remove 2 wrong answers":"Clue: see it in a sentence"} · half points</button>`:"";
-  return `<div class="card">${head(s)}<div class="meta" style="margin-top:12px">${turn?`<span class="turn">${turn}</span>`:`<span class="turn">Part ${part+1} of 2</span>`}<span id="tnum" style="font:400 26px 'Lilita One',sans-serif"></span></div>
-<div class="timer"><i id="tbar"></i></div>${prev}<div class="word">${esc(q.w)}</div><div class="ask">${part?"Where does the word come from?":"What does it mean?"}</div>
-<div class="opts">${opts}</div>${clueBox}${btn}${done&&part===0?`<p class="wait">Locked in…</p>`:""}</div>`;
+  const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}">Meaning${solo?"":` (${nm(p0)})`}: ${w0.c===0?"right":w0.c===-1?"out of time":"missed"} · +${w0.p}</div>`:"";
+  const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue · ½ pts</button>`:clue?`<span class="tag">clue used</span>`:"";
+  return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
+<div class="timer"><i id="tbar"></i></div>${prev}<div class="word">${esc(q.w)}</div><div class="ask">${part?"Where does it come from?":"What does it mean?"}</div>
+${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts">${opts}</div></div>`;
 }
 function wreveal(s){
   const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
@@ -624,8 +628,8 @@ function wreveal(s){
   const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
   const n=w.filter(a=>a.c===0).length;
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
-  return `<div class="card">${head(s)}<div class="meta" style="margin-top:12px"><span class="turn">${n===2?"Perfect word!":n===1?"Halfway there":"Tough one!"}</span><b>+${w[0].p+w[1].p}</b></div>
-<div class="word">${esc(q.w)}</div>
+  return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span class="turn">${n===2?"Perfect word!":n===1?"Halfway there":"Tough one!"}</span><b>+${w[0].p+w[1].p}</b></div>
+<div class="word" style="margin-bottom:0">${esc(q.w)}</div>
 <div class="res" style="grid-template-columns:1fr">${row("Meaning",q.def[0],w[0],q.def)}${row("Origin",q.ety[0],w[1],q.ety)}</div>
 <div class="fact"><b>Word story</b>${esc(q.f)}</div>
 ${nextBtn(s,end?"See final results":last?"See round results":"Next word")}</div>`;
@@ -754,8 +758,8 @@ ${isWord(s)&&s.players.length>1?`<h3>Who scored what</h3>`:""}${bars(s.players,p
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=e.target.value;if(f==="name"||f==="name2"||f==="game")ls.set(f,e.target.value);
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","game"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:+draft.t,game:draft.game};publish()}
+  draft[f]=e.target.value;if(["name","name2","game","wt"].includes(f))ls.set(f,e.target.value);
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","game"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game};publish()}
   if(f==="game")render();
 });
 app.addEventListener("pointerdown",e=>{
