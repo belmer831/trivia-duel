@@ -105,6 +105,21 @@ button:disabled{opacity:.5;cursor:default}
 .opts.sm .opt{min-height:40px;font-size:15px;padding:6px 10px}.opts.sm .opt .k{width:28px;height:28px}.fact{font-size:15px;line-height:1.4}main{padding:4px 10px 20px}.card{padding:14px;border-radius:18px}
 .qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
 @media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.code{font-size:38px}}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.modes button{background:rgba(255,255,255,.14);color:#fff;border:3px solid transparent;text-align:left;padding:12px 16px;border-radius:18px}
+.modes button b{display:block;font:400 24px/1.1 "Lilita One",Nunito,sans-serif}.modes button span{font-size:13px;font-weight:700;opacity:.9}
+.modes button[aria-pressed=true]{background:#fff;color:var(--bg2);border-color:var(--hot)}
+.word{font:400 clamp(34px,7vw,56px)/1 "Lilita One",Nunito,sans-serif;letter-spacing:.5px;margin:10px 0 2px;color:var(--hot);overflow-wrap:anywhere}
+.ask{font-weight:900;font-size:clamp(18px,3vw,22px);margin:4px 0 12px}
+.turn{display:inline-block;font-weight:900;font-size:14px;padding:5px 12px;border-radius:99px;background:#7c3aed;color:#fff}
+.cluebtn{background:#ffb703;color:#3a2400;box-shadow:0 4px 0 #c78c00;margin-top:12px;width:100%}
+.clue{margin-top:12px;padding:12px 14px;border-radius:16px;background:light-dark(#fff4d6,#2f2a5a);border-left:6px solid #ffb703;font-size:17px}
+.clue b{color:var(--hot)}
+.opt.gone{opacity:.25;text-decoration:line-through}
+.prev{margin:0 0 10px;padding:8px 12px;border-radius:12px;font-weight:800;font-size:14px;background:light-dark(#eef0fb,#202d75)}
+.prev.ok{background:var(--ok);color:#fff}.prev.no{background:var(--bad);color:#fff}
+.tag{font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;background:#ffb703;color:#3a2400;margin-left:6px;vertical-align:middle}
+@media(max-width:560px){.modes button{padding:10px 12px}.modes button b{font-size:20px}.word{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -112,6 +127,7 @@ button:disabled{opacity:.5;cursor:default}
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><span class="pill" id="pill">Loading…</span></header>
 <main id="app"><div class="card"><h2>Trivia Duel</h2><p>Loading the game…</p></div></main>
 <script src="questions.js"></script>
+<script src="words.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
 <script src="lb.js"></script>
@@ -209,13 +225,13 @@ paintToggles();
 // sound cues follow what this screen shows
 let cueKey="",lastCount=0;
 function cues(s){
-  if(!s)return;const ph=held(s)?"spin":s.phase,k=ph+":"+s.gid+":"+s.n+":"+s.round;
+  if(!s)return;const ph=held(s)?"spin":s.phase,k=ph+":"+s.gid+":"+s.n+":"+s.round+":"+(s.part||0);
   setMusicMode(ph==="question"?"think":"chill");
   if(k===cueKey)return;cueKey=k;lastCount=0;
-  if(ph==="question")sfx("go");
+  if(ph==="question")sfx(isWord(s)&&s.part===1&&s.wa&&s.wa[0]?(s.wa[0].c===0?"right":"wrong"):"go");
   else if(ph==="reveal"){
     const me=s.players.find(p=>p.pid===PID);
-    const ok=isOnline()?(me&&me.a&&me.a.c===0):s.players.some(p=>p.a&&p.a.c===0);
+    const ok=isWord(s)?!!(s.wa&&s.wa[1]&&s.wa[1].c===0):isOnline()?(me&&me.a&&me.a.c===0):s.players.some(p=>p.a&&p.a.c===0);
     sfx(ok?"right":"wrong");
   }else if(ph==="round")sfx("round");
   else if(ph==="over")sfx("win");
@@ -230,7 +246,9 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15};
+let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,game:ls.get("game","trivia")};
+let wused=new Set(ls.get("wseen",[]));
+const isWord=s=>!!(s&&s.set&&s.set.game==="word");
 const V=()=>mode==="guest"?HS:G;
 const held=s=>mode==="host"&&s.phase==="question"&&now()<holdUntil;
 const isOnline=()=>mode==="host"||mode==="guest";
@@ -245,13 +263,27 @@ function pick(){
   const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
   return{cat,id,o};
 }
+function wpick(){
+  let pool=WBANK.map((_,i)=>i).filter(i=>!wused.has(i));
+  if(!pool.length){wused.clear();pool=WBANK.map((_,i)=>i)}
+  const id=pool[Math.floor(Math.random()*pool.length)];
+  wused.add(id);ls.set("wseen",[...wused]);
+  const sh=()=>{const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o};
+  const x=sh().filter(i=>i).slice(0,2); // the two wrong origins a clue removes
+  return{w:id,o:sh(),oe:sh(),x};
+}
+// a word question: part 0 = definition, part 1 = origin
+const wOf=c=>{const r=WBANK[c.w];return{w:r[0],def:[r[1],r[2],r[3],r[4]],sent:r[5],ety:[r[6],r[7],r[8],r[9]],f:r[10]}};
+const wpoints=(c,ms,t,h)=>{if(c!==0)return 0;const base=h?250:500;return Math.round((base+base*Math.max(0,1-ms/(t*1000)))/10)*10};
+const activeP=s=>s.players[((s.n-1)+(s.part||0))%s.players.length];
 const qOf=c=>{const r=QBANK[c.cat][c.id];return{q:r[0],ch:[r[1],r[2],r[3],r[4]],f:r[5]}};
 const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*10:0;
 
 // ---- engine (runs on host or local device) ----
 function newGame(players){
-  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:+draft.t},round:1,qi:1,n:1,ack:[],
-     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:pick()};
+  const game=draft.game==="word"?"word":"trivia";
+  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:+draft.t,game},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],
+     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick():pick()};
   enterSpin();
 }
 let phaseAt=0;
@@ -260,16 +292,17 @@ let holdUntil=0,holdT=null,hostTimeoutT=null;
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
 function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,SPIN_MS)}
-function toSpin(){G.cur=pick();G.phase="spin";G.step++;phaseAt=now();enterSpin()}
+function toSpin(){G.cur=isWord(G)?wpick():pick();G.part=0;G.clue=false;G.wa=[null,null];G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
+  clearTimeout(hostTimeoutT);
   go("question");
   if(mode==="host"){
     // Show the question on the host's screen only once every guest has confirmed it is on theirs
     // (or after HOLD_MAX on a very bad connection), so both players start together.
-    timer=setTimeout(toReveal,HOLD_MAX+G.set.t*1000+60000); // hard cap; normally everyone answers or reports a timeout first
+    timer=setTimeout(expire,HOLD_MAX+G.set.t*1000+60000); // hard cap; normally everyone answers or reports a timeout first
     holdT=setTimeout(releaseHold,HOLD_MAX);
     checkHold();
-  }else timer=setTimeout(toReveal,G.set.t*1000+150);
+  }else timer=setTimeout(expire,G.set.t*1000+150);
 }
 function checkHold(){
   if(mode!=="host"||G.phase!=="question"||holdUntil!==Infinity)return;
@@ -281,12 +314,25 @@ function releaseHold(why){
   if(window.TD_DEBUG)console.log("TD release",why||"cap",Date.now(),JSON.stringify(G.players.map(p=>[p.name,p.seen,online.has(p.pid)])),G.gid+":"+G.step);
   if(mode!=="host"||G.phase!=="question"||holdUntil!==Infinity)return;
   holdUntil=t0=now();
-  hostTimeoutT=setTimeout(()=>{if(G.phase==="question"&&!G.players.find(p=>p.pid===PID).a)pickAnswer(PID,-1)},G.set.t*1000+50);
+  hostTimeoutT=setTimeout(()=>{if(G.phase!=="question")return;
+    if(isWord(G)?activeP(G).pid===PID&&!G.wa[G.part]:!G.players.find(p=>p.pid===PID).a)pickAnswer(PID,-1)},G.set.t*1000+50);
   render();
 }
 const away=p=>mode==="host"&&p.pid!==PID&&!online.has(p.pid);
-function answer(pid,c,ms){
+// time ran out: in wordplay the player whose turn it is gets a miss, in trivia everyone unanswered does
+function expire(){if(G.phase!=="question")return;if(isWord(G))answer(activeP(G).pid,-1,G.set.t*1000);else toReveal()}
+function wanswer(pid,c,ms,h){
+  if(pid!==activeP(G).pid||G.wa[G.part])return;
+  if(pid===PID)clearTimeout(hostTimeoutT);
+  const p=G.players.find(x=>x.pid===pid),T=G.set.t;
+  c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,T*1000));
+  const hint=!!(h||G.clue),pts=wpoints(c,ms,T,hint);
+  G.wa[G.part]={pid,c,ms,h:hint,p:pts};p.score+=pts;p.rs[G.round-1]+=pts;
+  if(G.part===0){G.part=1;G.clue=false;toQuestion()}else go("reveal");
+}
+function answer(pid,c,ms,h){
   if(!G||G.phase!=="question")return;
+  if(isWord(G))return wanswer(pid,c,ms,h);
   if(pid===PID)clearTimeout(hostTimeoutT);
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
   c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,G.set.t*1000));
@@ -295,6 +341,7 @@ function answer(pid,c,ms){
 }
 function toReveal(){
   if(G.phase!=="question")return;
+  if(isWord(G))return expire();
   const T=G.set.t;
   for(const p of G.players){if(!p.a)p.a={c:-1,ms:T*1000,p:0};p.a.p=points(p.a.c,p.a.ms,T);p.score+=p.a.p;p.rs[G.round-1]+=p.a.p}
   go("reveal");
@@ -331,7 +378,7 @@ async function hostGame(){
   }
   if(!ok)return flash("Couldn't open a game room. Check your internet connection and try again, or play on one screen.");
   flashMsg="";
-  mode="host";G=null;G={phase:"lobby",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:+draft.t},ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
+  mode="host";G=null;G={phase:"lobby",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:+draft.t,game:draft.game},ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
   nroom.onPeers(onHostPeers);publish();render();
 }
 function onHostPeers({peers}){
@@ -343,12 +390,13 @@ function onHostPeers({peers}){
     if(!p&&G.phase==="lobby"&&s.want&&G.players.length<4){p={pid:s.pid,name:clean(s.name)||"Player",score:0,rs:[0],a:null};G.players.push(p)}
     if(!p)continue;
     if(clean(s.name))p.name=clean(s.name);
-    if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n)answer(p.pid,s.ans.c,s.ans.ms);
+    if(G.phase==="question"&&isWord(G)&&!G.clue&&s.clue&&s.clue.g===G.gid&&s.clue.n===G.n&&s.clue.pt===G.part&&p.pid===activeP(G).pid)G.clue=true;
+    if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&(!isWord(G)||s.ans.pt===G.part))answer(p.pid,s.ans.c,s.ans.ms,s.ans.h);
     p.seen=s.seen;
   }
   if(G.phase==="lobby")G.players=G.players.filter(p=>p.pid===PID||online.has(p.pid));
   checkHold();
-  if(G.phase==="question"&&G.players.every(x=>x.a||away(x)))return toReveal();
+  if(G.phase==="question"&&!isWord(G)&&G.players.every(x=>x.a||away(x)))return toReveal();
   publish();render();
 }
 async function joinGame(){
@@ -378,14 +426,14 @@ function guestSend(patch){nroom&&nroom.presence(patch).catch(()=>{})}
 // ---- shared clocks / animation, driven by whatever state we see ----
 function onState(){
   const s=V();if(!s)return;
-  if(s.phase==="spin"){
+  if(s.phase==="spin"&&!isWord(s)){
     const k=s.gid+":"+s.n;
     if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}
   }
   if(s.phase==="question"){
-    const k=s.gid+":"+s.n;
+    const k=s.gid+":"+s.n+":"+(s.part||0);
     if(qKey!==k){qKey=k;t0=now();myAns=null;clearTimeout(timeoutT);
-      if(mode==="guest")timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&HS.gid+":"+HS.n===qKey)pickAnswer(PID,-1)},s.set.t*1000);
+      if(mode==="guest"&&(!isWord(s)||activeP(s).pid===PID))timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&HS.gid+":"+HS.n+":"+(HS.part||0)===qKey)pickAnswer(PID,-1)},s.set.t*1000);
     }
     startTick();
   }
@@ -405,7 +453,7 @@ function paintTimer(){
   if(bar)bar.style.width=(left/T*100)+"%";
   const sec=Math.ceil(left/1000);
   if(num)num.textContent=sec+"s";
-  const me=s.players.find(p=>p.pid===PID);const waiting=mode==="local"?s.players.some(p=>!p.a):!myAns;
+  const waiting=isWord(s)?!(s.wa&&s.wa[s.part])&&!myAns:mode==="local"?s.players.some(p=>!p.a):!myAns;
   if(sec<=5&&sec>0&&sec!==lastCount&&waiting&&!held(s)){lastCount=sec;sfx("count")}
   return true;
 }
@@ -418,13 +466,24 @@ function startTick(){
 function pickAnswer(pid,c){
   const s=V();if(!s||s.phase!=="question"||held(s))return;
   const ms=Math.round(now()-t0);
+  if(isWord(s)){if(mode==="local"||mode==="solo")pid=activeP(s).pid;else if(activeP(s).pid!==PID)return}
+  if(isWord(s)&&s.part===1&&clueOn(s)&&s.cur.x.includes(c))return;
   if(mode==="guest"){
-    if(myAns)return;myAns={g:s.gid,n:s.n,c,ms};sfx("lock");guestSend({ans:myAns});render();
+    if(myAns)return;myAns={g:s.gid,n:s.n,c,ms,pt:s.part||0,h:clueOn(s)?1:0};sfx("lock");guestSend({ans:myAns});render();
   }else{
     const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
     if(pid===PID)myAns={n:s.n,c,ms};
     sfx("lock");answer(pid,c,ms);
   }
+}
+let clueKey="";
+const clueOn=s=>!!(s.clue||(mode==="guest"&&clueKey===s.gid+":"+s.n+":"+(s.part||0)));
+function useClue(){
+  const s=V();if(!isWord(s)||s.phase!=="question"||held(s)||clueOn(s)||s.wa[s.part]||myAns)return;
+  if(isOnline()&&activeP(s).pid!==PID)return;
+  sfx("lock");
+  if(mode==="guest"){clueKey=s.gid+":"+s.n+":"+(s.part||0);guestSend({clue:{g:s.gid,n:s.n,pt:s.part||0}});render()}
+  else{G.clue=true;publish();render()}
 }
 function next(){if(mode!=="guest"&&G&&["reveal","round"].includes(G.phase))advance()}
 let flashMsg="";
@@ -453,8 +512,8 @@ let quietBusy=false;
 function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy)return;quietBusy=true;
   const s=G;
-  if(s.phase==="spin"){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
-  if(s.phase==="question"){const k=s.gid+":"+s.n;if(qKey!==k){qKey=k;myAns=null;if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
+  if(s.phase==="spin"&&!isWord(s)){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
+  if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
 }
 const wheel=(lit,idle)=>`<div class="wheel${idle?" idle":""}">${CATS.map((c,i)=>`<div class="tile${i===lit?" lit":""}" style="background:${c.col}">${svg(i)}${esc(c.name)}</div>`).join("")}</div>`;
@@ -472,13 +531,19 @@ function view(){
   if(mode==="guest"&&!s)return `<div class="card"><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
   if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="card"><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
-  return ({lobby,spin,question,reveal,round,over})[held(s)?"spin":s.phase](s);
+  const V2=isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
+  return V2[held(s)?"spin":s.phase](s);
 }
 function home(){
-  const on=roomState==="ok";
-  return `<section class="hero"><div><h2>Eight categories. One clock. Who knows more?</h2>
+  const on=roomState==="ok",w=draft.game==="word";
+  const mb=(g,t,d)=>`<button data-a="game" data-g="${g}" aria-pressed="${draft.game===g}"><b>${t}</b><span>${d}</span></button>`;
+  return `<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}</div>
+${w?`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
+<p>Each word has two parts. One of you picks what it means, then the other picks where it comes from, and you swap every word. Faster answers score more. Stuck? Take a clue for half points: a sentence using the word, or two wrong origins removed.</p></div>
+<div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`
+:`<section class="hero"><div><h2>Eight categories. One clock. Who knows more?</h2>
 <p>A roulette picks the category, you both answer the same question, and the faster correct answer scores more. Every reveal shows what the other player picked and drops a fun fact.</p></div>
-${wheel(-1,true)}</section>
+${wheel(-1,true)}</section>`}
 ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
 <div class="card" style="margin-bottom:16px"><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
 <div class="grid">
@@ -487,14 +552,16 @@ ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
 <div class="card"><h3>Join a game</h3><label for="cd">Game code</label><input id="cd" data-f="code" maxlength="4" placeholder="ABCD" value="${esc(draft.code)}" autocomplete="off" style="text-transform:uppercase">
 <button class="btn" data-a="join" style="margin-top:10px" ${on?"":"disabled"}>Join</button></div>
 <div class="card"><h3>Leaderboard</h3><p class="muted">${esc(lbSummary())}</p><button class="btn2" data-a="board">See leaderboard</button></div>
-<div class="card"><h3>Play solo</h3><p class="muted">Just you against the clock. Try to beat your best score.</p><button class="btn" data-a="solo-setup">Play solo</button></div>
-<div class="card"><h3>Play on one screen</h3><p class="muted">Sit side by side. One player answers with keys 1–4, the other with 7–0, or tap your own pad.</p><button class="btn" data-a="local-setup">Set up</button></div>
+<div class="card"><h3>Play solo</h3><p class="muted">${w?"Do both halves of every word yourself. Try to beat your best score.":"Just you against the clock. Try to beat your best score."}</p><button class="btn" data-a="solo-setup">Play solo</button></div>
+<div class="card"><h3>Play on one screen</h3><p class="muted">${w?"Sit side by side and take turns tapping the answers.":"Sit side by side. One player answers with keys 1–4, the other with 7–0, or tap your own pad."}</p><button class="btn" data-a="local-setup">Set up</button></div>
 </div>
 ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check your internet connection and reload. One-screen play still works.":"Connecting to online play…"}</p>`}`;
 }
 function settings(){
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
-  return `<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per","Questions per round",[3,5,7,10])}${sel("t","Seconds per question",[10,15,20,30])}</div>`;
+  const w=draft.game==="word";
+  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay (co-op)</option></select></div></div>
+<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":"Questions per round",[3,5,7,10])}${sel("t",w?"Seconds per answer":"Seconds per question",[10,15,20,30])}</div>`;
 }
 function soloSetup(){
   return `<div class="card"><h2>Solo game</h2>
@@ -518,10 +585,51 @@ function lobby(s){
 <p class="muted">${host?"Send this code to the other player. They open this same page and choose Join. Keep this page open: your browser runs the game.":"Waiting for the host to start the game."}</p>
 <div class="code">${esc(code)}</div>
 <h3 style="margin-top:16px">Players</h3><div class="status">${s.players.map(p=>`<span class="st done">${esc(p.name)}${p.pid===PID?" (you)":""}</span>`).join("")}${s.players.length<2?`<span class="st">Waiting for a player…</span>`:""}</div></div>
-<div class="card"><h3>Game settings</h3>${host?settings():`<p>${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.</p>`}
+<div class="card"><h3>Game settings</h3>${host?settings():`<p>${isWord(s)?`Wordplay (co-op): ${s.set.rounds} rounds × ${s.set.per} words, ${s.set.t} seconds per answer.`:`Trivia: ${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.`}</p>`}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Leave</button>${host?`<button class="btn" data-a="start" ${s.players.length<2?"disabled":""}>Start game</button>`:""}</div></div></div>`;
 }
-const head=s=>`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${p.score.toLocaleString()}</span>`).join("")}</span></div>`;
+const team=s=>s.players.reduce((a,p)=>a+p.score,0);
+const head=s=>isWord(s)?`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Word ${s.qi} of ${s.set.per}</span><span class="who"><span class="st done">${s.players.length>1?"Team":"Score"} ${team(s).toLocaleString()}</span></span></div>`
+:`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${p.score.toLocaleString()}</span>`).join("")}</span></div>`;
+// ---- wordplay views ----
+const nm=p=>p.pid===PID&&isOnline()?"You":esc(p.name);
+const sentence=t=>esc(t).replace(/\*(.+?)\*/g,"<b>$1</b>");
+function wspin(s){
+  const q=wOf(s.cur),solo=s.players.length===1;
+  const d=s.players[(s.n-1)%s.players.length],e=s.players[s.n%s.players.length];
+  const line=s.part===1?`Passing to ${nm(activeP(s))} for the origin…`:solo?"Meaning first, then origin.":`${nm(d)} ${d.pid===PID&&isOnline()?"pick":"picks"} the meaning, then ${nm(e)} ${e.pid===PID&&isOnline()?"pick":"picks"} the origin.`;
+  return `<div class="card">${head(s)}<div style="text-align:center;padding:18px 0 8px"><p class="muted" style="font-weight:800;margin:0">${s.part===1?"Part 2":"Next word"}</p><div class="word">${esc(q.w)}</div><p class="ask">${line}</p></div></div>`;
+}
+function wquestion(s){
+  const q=wOf(s.cur),part=s.part||0,a=activeP(s),solo=s.players.length===1;
+  const mine=a.pid===PID||mode==="local"||mode==="solo";
+  const done=!!(s.wa[part]||(mode==="guest"&&myAns));
+  const clue=clueOn(s),ch=part?q.ety:q.def,ord=part?s.cur.oe:s.cur.o;
+  const gone=ci=>part===1&&clue&&s.cur.x.includes(ci);
+  const opts=ord.map((ci,i)=>`<button class="opt${gone(ci)?" gone":""}${mode==="guest"&&myAns&&myAns.c===ci?" mine":""}" data-a="ans" data-p="${esc(a.pid)}" data-c="${ci}" ${!mine||done||gone(ci)?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span></button>`).join("");
+  const turn=solo?"":mode==="local"?`${esc(a.name)}'s turn`:a.pid===PID?"Your turn":`${esc(a.name)}'s turn. Help them out!`;
+  const w0=s.wa[0],p0=w0&&s.players.find(p=>p.pid===w0.pid);
+  const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}">${solo?"Meaning":nm(p0)}: ${w0.c===0?"right":w0.c===-1?"out of time":"not quite"}, it means “${esc(q.def[0])}” · +${w0.p}${w0.h?' <span class="tag">clue</span>':""}</div>`:"";
+  const clueBox=part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:part===1&&clue?`<p class="note">Clue used: two wrong origins removed.</p>`:"";
+  const btn=!clue&&mine&&!done?`<button class="btn cluebtn" data-a="clue">${part?"Clue: remove 2 wrong answers":"Clue: see it in a sentence"} · half points</button>`:"";
+  return `<div class="card">${head(s)}<div class="meta" style="margin-top:12px">${turn?`<span class="turn">${turn}</span>`:`<span class="turn">Part ${part+1} of 2</span>`}<span id="tnum" style="font:400 26px 'Lilita One',sans-serif"></span></div>
+<div class="timer"><i id="tbar"></i></div>${prev}<div class="word">${esc(q.w)}</div><div class="ask">${part?"Where does the word come from?":"What does it mean?"}</div>
+<div class="opts">${opts}</div>${clueBox}${btn}${done&&part===0?`<p class="wait">Locked in…</p>`:""}</div>`;
+}
+function wreveal(s){
+  const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
+  const row=(label,right,a,ch)=>{const p=s.players.find(x=>x.pid===a.pid),ok=a.c===0,sec=(a.ms/1000).toFixed(1);
+    const what=a.c===-1?"Ran out of time":ok?`Right in ${sec}s`:`Picked “${esc(ch[a.c])}”`;
+    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${label}${solo?"":` · ${nm(p)}`}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
+  const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
+  const n=w.filter(a=>a.c===0).length;
+  const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
+  return `<div class="card">${head(s)}<div class="meta" style="margin-top:12px"><span class="turn">${n===2?"Perfect word!":n===1?"Halfway there":"Tough one!"}</span><b>+${w[0].p+w[1].p}</b></div>
+<div class="word">${esc(q.w)}</div>
+<div class="res" style="grid-template-columns:1fr">${row("Meaning",q.def[0],w[0],q.def)}${row("Origin",q.ety[0],w[1],q.ety)}</div>
+<div class="fact"><b>Word story</b>${esc(q.f)}</div>
+${nextBtn(s,end?"See final results":last?"See round results":"Next word")}</div>`;
+}
 function spin(s){
   const lit=spinIdx;const landed=spinDone&&lit===s.cur.cat&&spinKey===s.gid+":"+s.n;
   const wait=held(s)?s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step).map(p=>p.name):[];
@@ -577,10 +685,10 @@ function round(s){
   const r=s.round-1;
   const lead=[...s.players].sort((a,b)=>b.rs[r]-a.rs[r]);
   const tie=lead.length>1&&lead[0].rs[r]===lead[1].rs[r];
-  const title=s.players.length===1?lead[0].rs[r].toLocaleString()+" points this round":tie?"This round is a tie!":esc(lead[0].name)+" takes round "+s.round+"!";
+  const title=isWord(s)?s.players.reduce((a,p)=>a+p.rs[r],0).toLocaleString()+(s.players.length>1?" team points this round":" points this round"):s.players.length===1?lead[0].rs[r].toLocaleString()+" points this round":tie?"This round is a tie!":esc(lead[0].name)+" takes round "+s.round+"!";
   return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
 <div class="big">${title}</div>
-<h3>This round</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
+<h3>${isWord(s)&&s.players.length>1?"Who scored what this round":"This round"}</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
 ${nextBtn(s,"Start round "+(s.round+1))}</div>`;
 }
 let soloSaved="",soloPrev=null,recorded="",showBoard=false;
@@ -606,7 +714,7 @@ function lbSummary(){
   return `${games.length} game${games.length>1?"s":""} played so far.`;
 }
 const lenLabel=l=>{const[r,q,t]=String(l||"").split("x");return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
-const modeLabel={solo:"Solo",duel:"Online",local:"One screen"};
+const modeLabel={solo:"Solo",duel:"Online",local:"One screen",word:"Wordplay"};
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 function board(){
   const{games,table,best}=lbStats();
@@ -623,30 +731,32 @@ ${games.length?`<div class="board">${games.slice(0,10).map(g=>{const top=Math.ma
 }
 function over(s){
   if(recorded!==s.gid&&window.TDLB){recorded=s.gid;
-    TDLB.add({id:s.gid,at:Date.now(),mode:mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,players:s.players.map(p=>({name:p.name,score:p.score}))})}
+    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,
+      players:isWord(s)?[{name:s.players.map(p=>clean(p.name)).join(" & "),score:team(s)}]:s.players.map(p=>({name:p.name,score:p.score}))})}
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
   const tie=lead.length>1&&lead[0].score===lead[1].score;
   const wins=p=>p.rs.filter((v,i)=>v>=Math.max(...s.players.map(x=>x.rs[i]))).length;
   const canReplay=mode!=="guest";
   let title=tie?"It's a tie!":esc(lead[0].name)+" wins!",sub="";
-  if(s.players.length===1){
-    const sc=lead[0].score,k=bestKey(s),prev=ls.get(k,null);
+  if(s.players.length===1||isWord(s)){
+    const sc=team(s),k=bestKey(s)+(isWord(s)?".word"+s.players.length:""),prev=ls.get(k,null);
     if(soloSaved!==s.gid){soloSaved=s.gid;soloPrev=prev;if(prev==null||sc>prev)ls.set(k,sc)}
-    title=sc.toLocaleString()+" points";
+    title=sc.toLocaleString()+(s.players.length>1?" team points":" points");
     sub=`<p style="font-weight:800">${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
   }
   return `<div class="card"><p class="muted" style="font-weight:800">Final results</p>
 <div class="big">${title}</div>${sub}
-${bars(s.players,p=>p.score)}
+${isWord(s)&&s.players.length>1?`<h3>Who scored what</h3>`:""}${bars(s.players,p=>p.score)}
 <h3 style="margin-top:18px">Round by round</h3>
-<div class="board">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1?wins(p)+" won":""}</span></div>`).join("")}</div>
+<div class="board">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1&&!isWord(s)?wins(p)+" won":""}</span></div>`).join("")}</div>
 <div class="row" style="margin-top:18px">${canReplay?`<button class="btn" data-a="again">Play again</button>`:`<p class="muted">The host can start a rematch.</p>`}<button class="btn2" data-a="board">Leaderboard</button><button class="btn2" data-a="leave">Back to start</button></div></div>`;
 }
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=e.target.value;if(f==="name"||f==="name2")ls.set(f,e.target.value);
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:+draft.t};publish()}
+  draft[f]=e.target.value;if(f==="name"||f==="name2"||f==="game")ls.set(f,e.target.value);
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","game"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:+draft.t,game:draft.game};publish()}
+  if(f==="game")render();
 });
 app.addEventListener("pointerdown",e=>{
   const b=e.target.closest('[data-a="ans"]');if(!b||b.disabled||e.button)return;
@@ -671,6 +781,8 @@ app.addEventListener("click",e=>{
   else if(a==="start"){if(G.players.length>=2){const ps=G.players;newGame(ps)}}
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
+  else if(a==="clue")useClue();
+  else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
   else if(a==="again"){
     if(mode==="local"||mode==="solo"){newGame(G.players)}
     else toLobby();
@@ -681,7 +793,10 @@ document.addEventListener("keydown",e=>{
   const s=V();if(!s)return;
   if(s.phase==="question"){
     const k=e.key.toLowerCase();
-    if(mode==="local"){
+    if(isWord(s)){
+      const m={"1":0,"2":1,"3":2,"4":3,"7":0,"8":1,"9":2,"0":3,a:0,b:1,c:2,d:3};
+      if(k in m)pickAnswer(PID,(s.part?s.cur.oe:s.cur.o)[m[k]]);else if(k==="h")useClue();
+    }else if(mode==="local"){
       const m1={"1":0,"2":1,"3":2,"4":3},m2={"7":0,"8":1,"9":2,"0":3};
       if(k in m1)pickAnswer("p1",s.cur.o[m1[k]]);
       else if(k in m2)pickAnswer("p2",s.cur.o[m2[k]]);

@@ -7,6 +7,16 @@ A two-player competitive trivia game that runs entirely in the browser.
 - The reveal shows the right answer, what the other player picked and a fun fact.
 - Games are played in rounds (default 3 rounds of 5 questions, 15 seconds each).
 
+## Wordplay mode (co-op prototype)
+
+Pick **Wordplay** at the top of the start page (or in the lobby settings). Players work as a team on each word:
+
+1. One player picks the word's **meaning**, then the other picks its **origin**. The roles swap every word.
+2. Answers are timed like trivia: 500 points plus up to 500 for speed.
+3. Either half can take a **clue** for half points (250 plus up to 250): for the meaning, the word used in a sentence; for the origin, two wrong answers are removed.
+
+Words live in `words.js` (30 starter words). Works online, on one screen and solo.
+
 ## Playing
 
 - **Two devices:** one player clicks *Host game* and shares the 4-letter code; the other opens the same page and clicks *Join*. Browsers try a direct WebRTC link via [PeerJS](https://peerjs.com/) and, at the same time, a relay through free public MQTT brokers over secure WebSockets; whichever reaches the host first is used. The relay is what makes it work on hotel Wi-Fi and mobile networks. The host's page runs the game, so keep it open.
@@ -15,6 +25,7 @@ A two-player competitive trivia game that runs entirely in the browser.
 ## Files
 
 - `index.html` – the game
+- `words.js` – the Wordplay word bank (`[word, meaning, 3 wrong meanings, sentence with *word*, origin, 3 wrong origins, word story]`); only append
 - `questions.js` – the question bank (`[question, correct, wrong, wrong, wrong, fun fact]` per entry); add questions here
 - `net.js` – the peer-to-peer room
 - `peerjs.min.js` – PeerJS 1.5.5 (MIT)
