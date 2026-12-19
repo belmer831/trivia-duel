@@ -161,7 +161,8 @@ button:disabled{opacity:.5;cursor:default}
 .lockin{width:100%;margin-top:12px}
 .ask .src{font-size:13px;font-weight:800;color:var(--soft)}
 .opt{position:relative}.opt.watch{cursor:pointer}
-.emo{position:absolute;right:8px;top:-10px;background:#ffb703;color:#3a2400;font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.emos{position:absolute;right:8px;top:-10px;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:4px;max-width:calc(100% - 16px);pointer-events:none}.frag .emos{right:auto;left:50%;transform:translateX(-50%);max-width:none;flex-wrap:nowrap}
+.emo{white-space:nowrap;background:#ffb703;color:#3a2400;font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .emo.pop{animation:pop .45s var(--el,0s) cubic-bezier(.3,1.4,.5,1) both}
 .rl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin:2px 0}.rok{color:var(--ok)}.rbad{color:var(--bad)}.rl b{color:var(--ink)}
 .ask.slide{animation:slidein .35s calc(.4s + var(--el,0s)) ease-out both}.opts.slide .opt{animation:slidein .4s calc(.5s + var(--i)*.09s + var(--el,0s)) cubic-bezier(.2,.8,.3,1) both}.wq .ask{font-size:16px;margin:0 0 8px;color:var(--soft)}
@@ -362,7 +363,7 @@ const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*
 function newGame(players){
   const game=draft.game==="word"?"word":"trivia";
   const drag=game==="word"&&dragOn();
-  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emo:null,
+  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
      players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick(drag):pick()};
   enterSpin();
 }
@@ -372,7 +373,7 @@ let holdUntil=0,holdT=null,hostTimeoutT=null;
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
 function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:SPIN_MS)}
-function toSpin(){G.cur=isWord(G)?wpick(G.set.drag):pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emo=null;G.phase="spin";G.step++;phaseAt=now();enterSpin()}
+function toSpin(){G.cur=isWord(G)?wpick(G.set.drag):pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emos={};G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
   clearTimeout(hostTimeoutT);
   go("question");
@@ -482,7 +483,7 @@ function onHostPeers({peers}){
     if(!p)continue;
     if(clean(s.name))p.name=clean(s.name);
     if(G.phase==="question"&&isWord(G)&&!G.clue&&s.clue&&s.clue.g===G.gid&&s.clue.n===G.n&&s.clue.pt===G.part&&p.pid===activeP(G).pid)G.clue=true;
-    if(G.phase==="question"&&isWord(G)&&s.emo&&s.emo.k===emoKey(G)&&p.pid!==activeP(G).pid&&(!G.emo||G.emo.k!==s.emo.k||G.emo.c!==s.emo.c))G.emo={k:s.emo.k,c:s.emo.c,pid:p.pid};
+    if(G.phase==="question"&&isWord(G)&&s.emo&&s.emo.k===emoKey(G)&&p.pid!==activeP(G).pid){const o=(G.emos||(G.emos={}))[p.pid];if(!o||o.k!==s.emo.k||o.c!==s.emo.c)G.emos[p.pid]={k:s.emo.k,c:s.emo.c}}
     if(G.phase==="question"&&isDrag(G)&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&s.ans.pt===1&&Array.isArray(s.ans.pl)&&p.pid===activeP(G).pid){
       if(!s.ans.fin){if(JSON.stringify(G.rp)!==JSON.stringify(s.ans.pl))G.rp=s.ans.pl.slice()}
       else answer(p.pid,s.ans.pl,s.ans.ms,s.ans.h);
@@ -641,9 +642,11 @@ function sendEmo(c){
   const s=V();if(!isWord(s)||s.phase!=="question"||!isOnline()||activeP(s).pid===PID||s.wa[s.part])return;
   const k=emoKey(s);sfx("tick");
   if(mode==="guest"){myEmo={k,c,pid:PID};guestSend({emo:{k,c}});render()}
-  else{G.emo={k,c,pid:PID};publish();render()}
+  else{(G.emos||(G.emos={}))[PID]={k,c};publish();render()}
 }
-const curEmo=s=>{const k=emoKey(s);if(mode==="guest"&&myEmo&&myEmo.k===k)return myEmo;return s.emo&&s.emo.k===k?s.emo:null};
+// every partner's current hint, one per player, in player order
+const curEmos=s=>{const k=emoKey(s),e=Object.assign({},s.emos||{});if(mode==="guest"&&myEmo&&myEmo.k===k)e[PID]=myEmo;
+  return s.players.filter(p=>e[p.pid]&&e[p.pid].k===k).map(p=>({pid:p.pid,c:e[p.pid].c,k,who:p}))};
 let clueKey="";
 const clueOn=s=>!!(s.clue||(mode==="guest"&&clueKey===s.gid+":"+s.n+":"+(s.part||0)));
 function useClue(){
@@ -804,8 +807,9 @@ function wquestion(s){
   const ch=roots?rt.ch:part?q.ety:q.def,ord=roots?s.cur.ro[ri]:part?s.cur.oe:s.cur.o;
   const gone=ci=>part===1&&clue&&(roots?s.cur.rx[ri]:s.cur.x).includes(ci);
   const qk="q:"+s.gid+":"+s.n+":"+part+":"+ri,anim=fresh(qk,1600),rise=anim&&part===0,cardEl=` data-ak="${qk}"`;
-  const emo=curEmo(s),emoBy=emo&&s.players.find(p=>p.pid===emo.pid);
-  const chipFor=ci=>emo&&emo.c===ci?`<span class="emo${fresh("emo:"+emo.k+":"+ci,700)?" pop":""}" data-ak="${"emo:"+emo.k+":"+ci}">👍 ${emoBy?nm(emoBy):""}</span>`:"";
+  const emos=curEmos(s);
+  const chipFor=(ci,short)=>{const on=emos.filter(e=>e.c===ci);if(!on.length)return "";
+    return `<span class="emos">${on.map(e=>{const ak="emo:"+e.k+":"+e.pid+":"+ci,n=nm(e.who);return `<span class="emo${fresh(ak,700)?" pop":""}" data-ak="${ak}">👍${n?" "+(short&&n!=="You"?esc(e.who.name.trim().charAt(0).toUpperCase()):n):""}</span>`}).join("")}</span>`};
   const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${watch?" watch":""}${mode==="guest"&&myAns&&!roots&&myAns.c===ci?" mine":""}" data-a="${watch?"emo":"ans"}" data-p="${esc(a.pid)}" data-c="${ci}" ${(!mine&&!watch)||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span>${chipFor(ci)}</button>`).join("");
   const myTurn=isOnline()&&a.pid===PID,tk="turn:"+s.gid+":"+s.n+":"+part,newTurn=fresh(tk,1600);
   if(myTurn&&newTurn&&!done&&!animAt["vib:"+tk]){animAt["vib:"+tk]=1;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
@@ -822,7 +826,7 @@ function wquestion(s){
     word=`<div class="pcs dragrow">${q.pcs.map(pc=>{if(!pc.src)return `<span class="dcol"><span class="pc plain">${esc(pc.t)}</span></span>`;const j=k++,pi=pl[j];
       return `<span class="dcol"><span class="pc ${pi==null?"todo":"set"}">${esc(pc.t)}</span><span class="slot${pi==null?"":" full"}" data-ri="${j}">${pi==null?"":`<span class="frag in"${canDrag?` data-drag="${j}" data-pi="${pi}"`:""}>${esc(ftext(pi))}</span>`}</span><span class="src">${esc(q.rts[j].src)}</span></span>`}).join("")}</div>`;
     const pool=s.cur.dp.map((f,pi)=>{if(clue&&s.cur.dx.includes(pi))return "";const used=pl.includes(pi);
-      return `<button class="frag${used?" used":""}${watch?" watch":""}" style="--i:${pi}" ${watch?`data-a="emo" data-c="${pi}"`:canDrag&&!used?`data-drag="pool" data-pi="${pi}"`:"disabled"} ${used||(!watch&&!canDrag)?"disabled":""}>${esc(ftext(pi))}${chipFor(pi)}</button>`}).join("");
+      return `<button class="frag${used?" used":""}${watch?" watch":""}" style="--i:${pi}" ${watch?`data-a="emo" data-c="${pi}"`:canDrag&&!used?`data-drag="pool" data-pi="${pi}"`:"disabled"} ${used||(!watch&&!canDrag)?"disabled":""}>${esc(ftext(pi))}${chipFor(pi,1)}</button>`}).join("");
     const full=!pl.includes(null);
     return `<div class="card wq${myTurn&&!done?" myturn":""}"${cardEl}>${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn${myTurn||mode==="local"?" me":watch?" them":""}${newTurn&&!solo?" pop":""}" data-ak="${tk}">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
 <div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}<div class="ask${anim?" slide":""}" style="margin-top:12px">${canDrag?"Drag a meaning under each part":"Building the meaning…"}</div>${word}
