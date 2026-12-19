@@ -123,6 +123,12 @@ button:disabled{opacity:.5;cursor:default}
 @keyframes rise{from{transform:translateY(32vh) scale(1.5);transform-origin:left center}to{transform:none}}
 .word.rise{animation:rise .55s cubic-bezier(.2,.8,.3,1) both;transform-origin:left center}
 @keyframes slidein{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+.tag.half{font-size:15px;padding:5px 12px;margin:0;position:relative}
+.timer.half i{background:#ffb703}
+@keyframes pop{0%{transform:scale(.4);opacity:0}45%{transform:scale(1.35)}70%{transform:scale(.92)}100%{transform:none}}
+.tag.pop{animation:pop .5s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes drop{0%{opacity:0;transform:translateY(-4px)}20%{opacity:1}100%{opacity:0;transform:translateY(34px)}}
+.tag.pop::after{content:"−50%";position:absolute;left:100%;top:0;margin-left:8px;font-weight:900;font-size:16px;color:var(--bad);white-space:nowrap;animation:drop 1.2s .15s ease-out both}
 .ask.slide{animation:slidein .35s .4s ease-out both}.opts.slide .opt{animation:slidein .4s calc(.5s + var(--i)*.09s) cubic-bezier(.2,.8,.3,1) both}.wq .ask{font-size:16px;margin:0 0 8px;color:var(--soft)}
 .wq .opts{gap:8px}.wq .opt{min-height:44px;font-size:16px;padding:7px 12px;line-height:1.25}.wq .opt .k{width:28px;height:28px;font-size:14px}
 .wq .clue{margin:0 0 8px;padding:8px 12px;font-size:16px;line-height:1.35}.wq .prev{margin:8px 0 0;padding:5px 10px}
@@ -197,6 +203,7 @@ function sfx(name){
     case"tick":tone(1400,t,.03,{vol:.05});break;
     case"land":seq([72,79],.09,{type:"triangle",vol:.18,dur:.25});break;
     case"go":seq([67,72,76,79],.06,{type:"square",vol:.08,dur:.12});break;
+    case"half":tone(880,t,.12,{type:"triangle",vol:.18,to:440});tone(660,t+.12,.2,{type:"triangle",vol:.15,to:330});break;
     case"lock":tone(660,t,.06,{type:"triangle",vol:.2});tone(990,t+.05,.08,{type:"triangle",vol:.15});break;
     case"count":tone(880,t,.05,{type:"sine",vol:.18});break;
     case"right":seq([72,76,79,84],.08,{type:"triangle",vol:.2,dur:.3});seq([60,64,67,72],.08,{type:"square",vol:.05,dur:.3});break;
@@ -496,7 +503,7 @@ const clueOn=s=>!!(s.clue||(mode==="guest"&&clueKey===s.gid+":"+s.n+":"+(s.part|
 function useClue(){
   const s=V();if(!isWord(s)||s.phase!=="question"||held(s)||clueOn(s)||s.wa[s.part]||myAns)return;
   if(isOnline()&&activeP(s).pid!==PID)return;
-  sfx("lock");
+  sfx("half");
   if(mode==="guest"){clueKey=s.gid+":"+s.n+":"+(s.part||0);guestSend({clue:{g:s.gid,n:s.n,pt:s.part||0}});render()}
   else{G.clue=true;publish();render()}
 }
@@ -627,9 +634,9 @@ function wquestion(s){
   const turn=solo?`Part ${part+1} of 2`:mode==="local"?`${esc(a.name)}'s turn`:a.pid===PID?"Your turn":`${esc(a.name)}'s turn`;
   const w0=s.wa[0],p0=w0&&s.players.find(p=>p.pid===w0.pid);
   const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}">Meaning${solo?"":` (${nm(p0)})`}: ${w0.c===0?"right":w0.c===-1?"out of time":"missed"} · +${w0.p}</div>`:"";
-  const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue</button>`:clue?`<span class="tag">clue used</span>`:"";
+  const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue</button>`:clue?`<span class="tag half${fresh("clue:"+s.gid+":"+s.n+":"+part,1500)?" pop":""}">½ points</span>`:"";
   return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
-<div class="timer"><i id="tbar"></i></div>${prev}<div class="word${rise?" rise":""}">${esc(q.w)}</div><div class="ask${anim?" slide":""}">${part?"Where does it come from?":"What does it mean?"}</div>
+<div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}<div class="word${rise?" rise":""}">${esc(q.w)}</div><div class="ask${anim?" slide":""}">${part?"Where does it come from?":"What does it mean?"}</div>
 ${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div></div>`;
 }
 function wreveal(s){
