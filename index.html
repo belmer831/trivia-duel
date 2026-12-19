@@ -113,7 +113,17 @@ button:disabled{opacity:.5;cursor:default}
 .ask{font-weight:900;font-size:clamp(18px,3vw,22px);margin:4px 0 12px}
 .turn{display:inline-block;font-weight:900;font-size:14px;padding:5px 12px;border-radius:99px;background:#7c3aed;color:#fff}
 .cluebtn{background:#ffb703;color:#3a2400;box-shadow:0 3px 0 #c78c00;min-height:34px;padding:4px 14px;font-size:14px;border-radius:99px}
-.wq .word{font-size:clamp(30px,6vw,46px);margin:8px 0 0}.wq .ask{font-size:16px;margin:0 0 8px;color:var(--soft)}
+.wq .word{font-size:clamp(30px,6vw,46px);margin:14px 0 0}
+.wq .meta+.timer{margin-top:10px}.wq>.meta:first-child{padding-top:4px}
+.card.wq{min-height:min(calc(100svh - 84px),640px);display:flex;flex-direction:column}
+.wintro .stage{flex:1;display:grid;place-items:center;overflow:hidden}
+.wq .word.big1{font-size:clamp(44px,11vw,72px);margin:0;text-align:center}
+@keyframes fall{0%{transform:translateY(-70vh) rotate(-8deg);opacity:0}55%{transform:translateY(0) rotate(2deg);opacity:1}72%{transform:translateY(-18px) rotate(-1deg)}86%{transform:translateY(0)}93%{transform:translateY(-5px)}100%{transform:none}}
+.word.fall{animation:fall 1.1s cubic-bezier(.3,.6,.4,1) both}
+@keyframes rise{from{transform:translateY(32vh) scale(1.5);transform-origin:left center}to{transform:none}}
+.word.rise{animation:rise .55s cubic-bezier(.2,.8,.3,1) both;transform-origin:left center}
+@keyframes slidein{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+.ask.slide{animation:slidein .35s .4s ease-out both}.opts.slide .opt{animation:slidein .4s calc(.5s + var(--i)*.09s) cubic-bezier(.2,.8,.3,1) both}.wq .ask{font-size:16px;margin:0 0 8px;color:var(--soft)}
 .wq .opts{gap:8px}.wq .opt{min-height:44px;font-size:16px;padding:7px 12px;line-height:1.25}.wq .opt .k{width:28px;height:28px;font-size:14px}
 .wq .clue{margin:0 0 8px;padding:8px 12px;font-size:16px;line-height:1.35}.wq .prev{margin:8px 0 0;padding:5px 10px}
 .wq .res{margin-top:8px}.wq .fact{margin-top:8px;padding:10px 12px;font-size:15px;line-height:1.4}
@@ -124,7 +134,7 @@ button:disabled{opacity:.5;cursor:default}
 .prev.ok{background:var(--ok);color:#fff}.prev.no{background:var(--bad);color:#fff}
 .tag{font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;background:#ffb703;color:#3a2400;margin-left:6px;vertical-align:middle}
 @media(max-width:560px){.modes button{padding:10px 12px}.modes button b{font-size:20px}.word{margin-top:6px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -296,7 +306,7 @@ function go(phase){G.phase=phase;G.step++;G.ack=[];phaseAt=now();clearTimeout(ti
 let holdUntil=0,holdT=null,hostTimeoutT=null;
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
-function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,SPIN_MS)}
+function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:SPIN_MS)}
 function toSpin(){G.cur=isWord(G)?wpick():pick();G.part=0;G.clue=false;G.wa=[null,null];G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
   clearTimeout(hostTimeoutT);
@@ -537,7 +547,7 @@ function view(){
   if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="card"><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
   const V2=isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
-  return V2[held(s)?"spin":s.phase](s);
+  return V2[held(s)&&!(isWord(s)&&s.part===1)?"spin":s.phase](s);
 }
 function home(){
   const on=roomState==="ok",w=draft.game==="word";
@@ -599,11 +609,12 @@ const head=s=>isWord(s)?`<div class="meta"><span class="muted" style="font-weigh
 // ---- wordplay views ----
 const nm=p=>p.pid===PID&&isOnline()?"You":esc(p.name);
 const sentence=t=>esc(t).replace(/\*(.+?)\*/g,"<b>$1</b>");
+// entrance animations play once per word/part: a class is added only for the first moments after that screen first shows
+const animAt={};
+const fresh=(k,ms)=>{if(!(k in animAt))animAt[k]=now();return now()-animAt[k]<ms};
 function wspin(s){
-  const q=wOf(s.cur),solo=s.players.length===1;
-  const d=s.players[(s.n-1)%s.players.length],e=s.players[s.n%s.players.length];
-  const line=s.part===1?`Passing to ${nm(activeP(s))} for the origin…`:solo?"Meaning first, then origin.":`${nm(d)} ${d.pid===PID&&isOnline()?"pick":"picks"} the meaning, then ${nm(e)} ${e.pid===PID&&isOnline()?"pick":"picks"} the origin.`;
-  return `<div class="card">${head(s)}<div style="text-align:center;padding:18px 0 8px"><p class="muted" style="font-weight:800;margin:0">${s.part===1?"Part 2":"Next word"}</p><div class="word">${esc(q.w)}</div><p class="ask">${line}</p></div></div>`;
+  const q=wOf(s.cur),k="in:"+s.gid+":"+s.n;
+  return `<div class="card wq wintro">${head(s)}<div class="stage"><div class="word big1${fresh(k,1400)?" fall":""}">${esc(q.w)}</div></div></div>`;
 }
 function wquestion(s){
   const q=wOf(s.cur),part=s.part||0,a=activeP(s),solo=s.players.length===1;
@@ -611,14 +622,15 @@ function wquestion(s){
   const done=!!(s.wa[part]||(mode==="guest"&&myAns));
   const clue=clueOn(s),ch=part?q.ety:q.def,ord=part?s.cur.oe:s.cur.o;
   const gone=ci=>part===1&&clue&&s.cur.x.includes(ci);
-  const opts=ord.map((ci,i)=>gone(ci)?"":`<button class="opt${mode==="guest"&&myAns&&myAns.c===ci?" mine":""}" data-a="ans" data-p="${esc(a.pid)}" data-c="${ci}" ${!mine||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span></button>`).join("");
+  const anim=fresh("q:"+s.gid+":"+s.n+":"+part,1600),rise=anim&&part===0;
+  const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${mode==="guest"&&myAns&&myAns.c===ci?" mine":""}" data-a="ans" data-p="${esc(a.pid)}" data-c="${ci}" ${!mine||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span></button>`).join("");
   const turn=solo?`Part ${part+1} of 2`:mode==="local"?`${esc(a.name)}'s turn`:a.pid===PID?"Your turn":`${esc(a.name)}'s turn`;
   const w0=s.wa[0],p0=w0&&s.players.find(p=>p.pid===w0.pid);
   const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}">Meaning${solo?"":` (${nm(p0)})`}: ${w0.c===0?"right":w0.c===-1?"out of time":"missed"} · +${w0.p}</div>`:"";
-  const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue · ½ pts</button>`:clue?`<span class="tag">clue used</span>`:"";
+  const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue</button>`:clue?`<span class="tag">clue used</span>`:"";
   return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
-<div class="timer"><i id="tbar"></i></div>${prev}<div class="word">${esc(q.w)}</div><div class="ask">${part?"Where does it come from?":"What does it mean?"}</div>
-${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts">${opts}</div></div>`;
+<div class="timer"><i id="tbar"></i></div>${prev}<div class="word${rise?" rise":""}">${esc(q.w)}</div><div class="ask${anim?" slide":""}">${part?"Where does it come from?":"What does it mean?"}</div>
+${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div></div>`;
 }
 function wreveal(s){
   const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
