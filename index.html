@@ -141,6 +141,16 @@ button:disabled{opacity:.5;cursor:default}
 .pc.cur{border-color:var(--hot);color:var(--hot);background:light-dark(#fff0f0,#3a2460);transform:translateY(-3px)}
 .pc.ok{border-color:var(--ok);background:var(--ok);color:#fff}.pc.bad{border-color:var(--bad);background:var(--bad);color:#fff}
 .pc.plain{border-color:transparent;padding-left:2px;padding-right:2px}
+.dragrow{gap:8px;align-items:flex-start}.dcol{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+.dcol .src{font-size:11px;font-weight:800;color:var(--soft);text-align:center}
+.slot{min-height:44px;min-width:86px;border-radius:12px;border:3px dashed var(--line);display:grid;place-items:center;padding:3px;transition:border-color .15s,background .15s}
+.slot.over{border-color:var(--hot);background:light-dark(#fff0f0,#3a2460)}.slot.full{border-style:solid;border-color:var(--hot)}
+.frag{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:40px;padding:6px 12px;border-radius:12px;background:var(--bg);color:#fff;font-weight:800;font-size:15px;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none;position:relative;cursor:grab;border:0}
+.frag.in{width:100%;background:var(--hot)}.frag.used{visibility:hidden}.frag.watch{cursor:pointer;background:light-dark(#5a6290,#2a3780)}
+.frag:disabled{opacity:1;cursor:default}.frag.ghost{box-shadow:0 10px 24px rgba(0,0,0,.35);transform:scale(1.06) rotate(-2deg);opacity:.95}
+.pool{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding:10px;border-radius:16px;background:light-dark(#f2f4fd,#202d75)}
+.pool.slide .frag{animation:slidein .4s calc(.4s + var(--i)*.06s) cubic-bezier(.2,.8,.3,1) both}
+.lockin{width:100%;margin-top:12px}
 .ask .src{font-size:13px;font-weight:800;color:var(--soft)}
 .opt{position:relative}.opt.watch{cursor:pointer}
 .emo{position:absolute;right:8px;top:-10px;background:#ffb703;color:#3a2400;font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
@@ -154,7 +164,7 @@ button:disabled{opacity:.5;cursor:default}
 .clue b{color:var(--hot)}
 .opt.gone{opacity:.25;text-decoration:line-through}
 .prev{margin:0 0 10px;padding:8px 12px;border-radius:12px;font-weight:800;font-size:14px;background:light-dark(#eef0fb,#202d75)}
-.prev{display:flex;justify-content:space-between;gap:10px}.prev b{font-weight:900}
+.prev{display:flex;justify-content:space-between;gap:10px}.prev>span:last-child{flex:none}.prev b{font-weight:900}
 .prev.ok{background:var(--ok);color:#fff}.prev.no{background:var(--bad);color:#fff}
 .tag{font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;background:#ffb703;color:#3a2400;margin-left:6px;vertical-align:middle}
 @media(max-width:560px){.modes button{padding:10px 12px}.modes button b{font-size:20px}.word{margin-top:6px}}
@@ -287,6 +297,8 @@ let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
 let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),game:ls.get("game","trivia")};
 const secs=()=>draft.game==="word"?+draft.wt:+draft.t;
+draft.wdrag=ls.get("wdrag","0");
+const dragOn=()=>draft.game==="word"&&draft.wdrag==="1";
 let wused=new Set(ls.get("wseen",[]));
 const isWord=s=>!!(s&&s.set&&s.set.game==="word");
 const V=()=>mode==="guest"?HS:G;
@@ -304,7 +316,7 @@ function pick(){
   return{cat,id,o};
 }
 const RT=typeof WROOTS!=="undefined"?WROOTS:{};
-function wpick(){
+function wpick(drag){
   const ok=WBANK.map((_,i)=>i).filter(i=>RT[WBANK[i][0]]); // prototype: only words split into roots
   let pool=ok.filter(i=>!wused.has(i));
   if(!pool.length){for(const i of ok)wused.delete(i);pool=ok}
@@ -313,7 +325,16 @@ function wpick(){
   const sh=()=>{const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o};
   const x=sh().filter(i=>i).slice(0,2); // the two wrong origins a clue removes
   const rts=(RT[WBANK[id][0]]||[]).filter(Array.isArray);
-  return{w:id,o:sh(),oe:sh(),x,ro:rts.map(sh),rx:rts.map(()=>sh().filter(i=>i).slice(0,2))};
+  const cur={w:id,o:sh(),oe:sh(),x,ro:rts.map(sh),rx:rts.map(()=>sh().filter(i=>i).slice(0,2))};
+  if(drag&&rts.length){
+    // drag & build: a pool of meaning pieces = each root's right meaning + decoys from the roots' wrong meanings
+    const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+    const dec=mix(rts.flatMap((_,ri)=>[1,2,3].map(j=>[ri,j])));
+    const nd=Math.min(dec.length,Math.max(6,rts.length+3)-rts.length);
+    cur.dp=mix([...rts.map((_,ri)=>[ri,0]),...dec.slice(0,nd)]);
+    cur.dx=cur.dp.map((f,i)=>f[1]?i:-1).filter(i=>i>=0).slice(0,2); // the two decoys a clue removes
+  }
+  return cur;
 }
 // a word question: part 0 = definition, part 1 = origin
 const wOf=c=>{const r=WBANK[c.w],rt=RT[r[0]]||[];
@@ -321,8 +342,9 @@ const wOf=c=>{const r=WBANK[c.w],rt=RT[r[0]]||[];
     pcs:rt.map(x=>typeof x==="string"?{t:x}:{t:x[0],src:x[1],ch:x.slice(2,6)}),rts:rt.filter(Array.isArray).map(x=>({t:x[0],src:x[1],ch:x.slice(2,6)}))}};
 // the origin half is "root building blocks" when the word has roots: pick the meaning of each root in turn
 const isRoots=s=>isWord(s)&&s.part===1&&!!(s.cur.ro&&s.cur.ro.length);
+const isDrag=s=>isRoots(s)&&!!s.cur.dp;
 let myRp=[],myEmo=null;
-const rootPicks=s=>(mode==="guest"&&activeP(s).pid===PID?myRp:s.rp)||[];
+const rootPicks=s=>(isDrag(s)?(activeP(s).pid===PID||mode==="local"||mode==="solo"):mode==="guest"&&activeP(s).pid===PID)?myRp:(s.rp||[]);
 const wpoints=(c,ms,t,h)=>{if(c!==0)return 0;const base=h?250:500;return Math.round((base+base*Math.max(0,1-ms/(t*1000)))/10)*10};
 const activeP=s=>s.players[((s.n-1)+(s.part||0))%s.players.length];
 const qOf=c=>{const r=QBANK[c.cat][c.id];return{q:r[0],ch:[r[1],r[2],r[3],r[4]],f:r[5]}};
@@ -331,8 +353,9 @@ const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*
 // ---- engine (runs on host or local device) ----
 function newGame(players){
   const game=draft.game==="word"?"word":"trivia";
-  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emo:null,
-     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick():pick()};
+  const drag=game==="word"&&dragOn();
+  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emo:null,
+     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick(drag):pick()};
   enterSpin();
 }
 let phaseAt=0;
@@ -341,7 +364,7 @@ let holdUntil=0,holdT=null,hostTimeoutT=null;
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
 function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:SPIN_MS)}
-function toSpin(){G.cur=isWord(G)?wpick():pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emo=null;G.phase="spin";G.step++;phaseAt=now();enterSpin()}
+function toSpin(){G.cur=isWord(G)?wpick(G.set.drag):pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emo=null;G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
   clearTimeout(hostTimeoutT);
   go("question");
@@ -378,11 +401,16 @@ function wanswer(pid,c,ms,h){
   const hint=!!(h||G.clue);let pts,cs;
   if(isRoots(G)){
     // each root is an equal share of the points; speed counts from the last pick
-    const R=G.cur.ro.length;cs=(Array.isArray(c)?c:G.rp||[]).slice(0,R).map(x=>[0,1,2,3].includes(x)?x:-1);while(cs.length<R)cs.push(-1);
+    const R=G.cur.ro.length;
+    if(G.cur.dp){ // drag & build: c is the placement (pool index per root slot); a piece is right if it's that root's meaning
+      const pl=(Array.isArray(c)?c:G.rp||[]).slice(0,R).map(x=>Number.isInteger(x)&&G.cur.dp[x]?x:null);while(pl.length<R)pl.push(null);
+      G.wpl=pl;c=pl.map((x,ri)=>x==null?-1:(G.cur.dp[x][0]===ri&&G.cur.dp[x][1]===0?0:1));
+    }
+    cs=(Array.isArray(c)?c:G.rp||[]).slice(0,R).map(x=>[0,1,2,3].includes(x)?x:-1);while(cs.length<R)cs.push(-1);
     const k=cs.filter(x=>x===0).length;pts=Math.round(k/R*wpoints(0,ms,T,hint)/10)*10;
     c=k===R?0:cs.every(x=>x===-1)?-1:1;G.rp=cs;
   }else{c=[0,1,2,3].includes(c)?c:-1;pts=wpoints(c,ms,T,hint)}
-  G.wa[G.part]={pid,c,cs,ms,h:hint,p:pts};p.score+=pts;p.rs[G.round-1]+=pts;
+  G.wa[G.part]={pid,c,cs,ms,h:hint,p:pts};if(cs&&G.cur.dp){G.wa[G.part].pl=G.wpl;delete G.wpl}p.score+=pts;p.rs[G.round-1]+=pts;
   if(G.part===0){G.part=1;G.clue=false;G.rp=[];toQuestion()}else go("reveal");
 }
 function answer(pid,c,ms,h){
@@ -433,7 +461,7 @@ async function hostGame(){
   }
   if(!ok)return flash("Couldn't open a game room. Check your internet connection and try again, or play on one screen.");
   flashMsg="";
-  mode="host";G=null;G={phase:"lobby",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game},ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
+  mode="host";G=null;G={phase:"lobby",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game,drag:dragOn()},ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
   nroom.onPeers(onHostPeers);publish();render();
 }
 function onHostPeers({peers}){
@@ -447,7 +475,11 @@ function onHostPeers({peers}){
     if(clean(s.name))p.name=clean(s.name);
     if(G.phase==="question"&&isWord(G)&&!G.clue&&s.clue&&s.clue.g===G.gid&&s.clue.n===G.n&&s.clue.pt===G.part&&p.pid===activeP(G).pid)G.clue=true;
     if(G.phase==="question"&&isWord(G)&&s.emo&&s.emo.k===emoKey(G)&&p.pid!==activeP(G).pid&&(!G.emo||G.emo.k!==s.emo.k||G.emo.c!==s.emo.c))G.emo={k:s.emo.k,c:s.emo.c,pid:p.pid};
-    if(G.phase==="question"&&isRoots(G)&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&s.ans.pt===1&&Array.isArray(s.ans.cs)&&p.pid===activeP(G).pid){
+    if(G.phase==="question"&&isDrag(G)&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&s.ans.pt===1&&Array.isArray(s.ans.pl)&&p.pid===activeP(G).pid){
+      if(!s.ans.fin){if(JSON.stringify(G.rp)!==JSON.stringify(s.ans.pl))G.rp=s.ans.pl.slice()}
+      else answer(p.pid,s.ans.pl,s.ans.ms,s.ans.h);
+    }
+    else if(G.phase==="question"&&isRoots(G)&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&s.ans.pt===1&&Array.isArray(s.ans.cs)&&p.pid===activeP(G).pid){
       if(s.ans.cs.length<G.cur.ro.length){if(s.ans.cs.length>(G.rp||[]).length)G.rp=s.ans.cs.slice()}
       else answer(p.pid,s.ans.cs,s.ans.ms,s.ans.h);
     }
@@ -527,6 +559,7 @@ function pickAnswer(pid,c){
   const s=V();if(!s||s.phase!=="question"||held(s))return;
   const ms=Math.round(now()-t0);
   if(isWord(s)){if(mode==="local"||mode==="solo")pid=activeP(s).pid;else if(activeP(s).pid!==PID)return}
+  if(isDrag(s)){if(c===-1)dragCommit(true);return}
   if(isRoots(s))return pickRoot(s,pid,c,ms);
   if(isWord(s)&&s.part===1&&clueOn(s)&&s.cur.x.includes(c))return;
   if(mode==="guest"){
@@ -546,8 +579,56 @@ function pickRoot(s,pid,c,ms){
   if(mode==="guest"){myRp=cs;if(cs.length>=R)myAns={g:s.gid,n:s.n,c:0,ms,pt:1,h};guestSend({ans:{g:s.gid,n:s.n,pt:1,cs,ms,h}});render();return}
   if(cs.length<R){G.rp=cs;publish();render()}else answer(pid,cs,ms,h);
 }
+// ---- drag & build ----
+function dragSync(fin){
+  const s=V();if(!isDrag(s))return;const ms=Math.round(now()-t0),h=clueOn(s)?1:0,pl=myRp.slice();
+  if(mode==="guest"){if(fin)myAns={g:s.gid,n:s.n,c:0,ms,pt:1,h};guestSend({ans:{g:s.gid,n:s.n,pt:1,pl,ms,h,fin:fin?1:0}});render();return}
+  if(fin)answer(activeP(s).pid,pl,ms,h);else{G.rp=pl;publish();render()}
+}
+function dragPlace(pi,ri){ // put pool piece pi into slot ri (ri==null: first empty slot; pi==null: empty the slot)
+  const s=V();if(!isDrag(s)||held(s)||s.wa[1]||myAns)return;
+  if(!(activeP(s).pid===PID||mode==="local"||mode==="solo"))return;
+  const R=s.cur.ro.length;while(myRp.length<R)myRp.push(null);
+  if(pi!=null&&clueOn(s)&&s.cur.dx.includes(pi))return;
+  const from=pi==null?-1:myRp.indexOf(pi);
+  if(ri==null){if(from>=0)return;ri=myRp.indexOf(null);if(ri<0)return}
+  if(pi==null){myRp[ri]=null}
+  else{if(from>=0)myRp[from]=myRp[ri];myRp[ri]=pi}
+  sfx("lock");dragSync(false);
+}
+function dragCommit(timeout){
+  const s=V();if(!isDrag(s)||s.wa[1]||myAns)return;
+  if(!(activeP(s).pid===PID||mode==="local"||mode==="solo"))return;
+  if(!timeout&&(myRp.length<s.cur.ro.length||myRp.includes(null)))return;
+  dragSync(true);
+}
+// pointer dragging of pieces: drag onto a slot to place, onto the pool to take back; a tap places in the first empty slot
+let drag=null;
+app.addEventListener("pointerdown",e=>{
+  const b=e.target.closest("[data-drag]");if(!b||b.disabled||e.button)return;
+  e.preventDefault();
+  const r=b.getBoundingClientRect(),g=b.cloneNode(true);
+  g.className+=" ghost";g.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;pointer-events:none;z-index:50;margin:0`;
+  drag={pi:+b.dataset.pi,from:b.dataset.drag,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,g,moved:false,id:e.pointerId};
+});
+addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.moved=true;document.body.appendChild(drag.g)}
+  if(drag.moved){drag.g.style.left=(e.clientX-drag.dx)+"px";drag.g.style.top=(e.clientY-drag.dy)+"px";
+    document.querySelectorAll(".slot.over").forEach(x=>x.classList.remove("over"));
+    const t=document.elementFromPoint(e.clientX,e.clientY),sl=t&&t.closest(".slot");if(sl)sl.classList.add("over")}
+});
+const endDrag=e=>{
+  if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;d.g.remove();
+  document.querySelectorAll(".slot.over").forEach(x=>x.classList.remove("over"));
+  if(e.type==="pointercancel")return;
+  if(!d.moved){if(d.from==="pool")dragPlace(d.pi,null);else dragPlace(null,+d.from);return}
+  const t=document.elementFromPoint(e.clientX,e.clientY),sl=t&&t.closest(".slot");
+  if(sl)dragPlace(d.pi,+sl.dataset.ri);else if(d.from!=="pool")dragPlace(null,+d.from);
+};
+addEventListener("pointerup",endDrag);addEventListener("pointercancel",endDrag);
 // partner hints: the player who isn't answering can tap an answer to suggest it
-const emoKey=s=>s.gid+":"+s.n+":"+(s.part||0)+":"+(isRoots(s)?rootPicks(s).length:0);
+const emoKey=s=>s.gid+":"+s.n+":"+(s.part||0)+":"+(isRoots(s)&&!isDrag(s)?rootPicks(s).length:0);
 function sendEmo(c){
   const s=V();if(!isWord(s)||s.phase!=="question"||!isOnline()||activeP(s).pid===PID||s.wa[s.part])return;
   const k=emoKey(s);sfx("tick");
@@ -559,7 +640,7 @@ let clueKey="";
 const clueOn=s=>!!(s.clue||(mode==="guest"&&clueKey===s.gid+":"+s.n+":"+(s.part||0)));
 function useClue(){
   const s=V();if(!isWord(s)||s.phase!=="question"||held(s)||clueOn(s)||s.wa[s.part]||myAns)return;
-  if(isRoots(s)&&rootPicks(s).length>=s.cur.ro.length)return;
+  if(isRoots(s)&&!isDrag(s)&&rootPicks(s).length>=s.cur.ro.length)return;
   if(isOnline()&&activeP(s).pid!==PID)return;
   sfx("half");
   if(mode==="guest"){clueKey=s.gid+":"+s.n+":"+(s.part||0);guestSend({clue:{g:s.gid,n:s.n,pt:s.part||0}});render()}
@@ -641,6 +722,7 @@ function settings(){
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
   const w=draft.game==="word";
   return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay (co-op)</option></select></div></div>
+${w?`<div class="row"><div><label for="wdrag">Origin style</label><select id="wdrag" data-f="wdrag"><option value="0" ${draft.wdrag==="1"?"":"selected"}>Pick each root's meaning</option><option value="1" ${draft.wdrag==="1"?"selected":""}>Drag & build</option></select></div></div>`:""}
 <div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>`;
 }
 function soloSetup(){
@@ -665,7 +747,7 @@ function lobby(s){
 <p class="muted">${host?"Send this code to the other player. They open this same page and choose Join. Keep this page open: your browser runs the game.":"Waiting for the host to start the game."}</p>
 <div class="code">${esc(code)}</div>
 <h3 style="margin-top:16px">Players</h3><div class="status">${s.players.map(p=>`<span class="st done">${esc(p.name)}${p.pid===PID?" (you)":""}</span>`).join("")}${s.players.length<2?`<span class="st">Waiting for a player…</span>`:""}</div></div>
-<div class="card"><h3>Game settings</h3>${host?settings():`<p>${isWord(s)?`Wordplay (co-op): ${s.set.rounds} rounds × ${s.set.per} words, ${s.set.t} seconds per answer.`:`Trivia: ${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.`}</p>`}
+<div class="card"><h3>Game settings</h3>${host?settings():`<p>${isWord(s)?`Wordplay (co-op${s.set.drag?", drag & build":""}): ${s.set.rounds} rounds × ${s.set.per} words, ${s.set.t} seconds per answer.`:`Trivia: ${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.`}</p>`}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Leave</button>${host?`<button class="btn" data-a="start" ${s.players.length<2?"disabled":""}>Start game</button>`:""}</div></div></div>`;
 }
 const team=s=>s.players.reduce((a,p)=>a+p.score,0);
@@ -687,7 +769,7 @@ function wquestion(s){
   const watch=isOnline()&&!mine;
   const done=!!(s.wa[part]||(mode==="guest"&&myAns));
   const clue=clueOn(s);
-  const picks=roots?rootPicks(s):[],ri=Math.min(picks.length,roots?s.cur.ro.length-1:0),rt=roots&&q.rts[ri];
+  const picks=roots?rootPicks(s):[],ri=isDrag(s)?0:Math.min(picks.length,roots?s.cur.ro.length-1:0),rt=roots&&q.rts[ri];
   const ch=roots?rt.ch:part?q.ety:q.def,ord=roots?s.cur.ro[ri]:part?s.cur.oe:s.cur.o;
   const gone=ci=>part===1&&clue&&(roots?s.cur.rx[ri]:s.cur.x).includes(ci);
   const anim=fresh("q:"+s.gid+":"+s.n+":"+part+":"+ri,1600),rise=anim&&part===0;
@@ -701,6 +783,21 @@ function wquestion(s){
   const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}"><span>${w0.c===0?"✓":"✗"} It means: <b>${esc(q.def[0])}</b></span><span>+${w0.p}</span></div>`:"";
   const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue</button>`:clue?`<span class="tag half${fresh("clue:"+s.gid+":"+s.n+":"+part,1500)?" pop":""}">½ points</span>`:"";
   let word=`<div class="word${rise?" rise":""}">${esc(q.w)}</div>`,ask=part?"Where does it come from?":"What does it mean?";
+  if(isDrag(s)){
+    const R=s.cur.ro.length,pl=picks.slice();while(pl.length<R)pl.push(null);
+    const ftext=pi=>{const f=s.cur.dp[pi];return q.rts[f[0]].ch[f[1]]};
+    const canDrag=mine&&!done;
+    let k=0;
+    word=`<div class="pcs dragrow">${q.pcs.map(pc=>{if(!pc.src)return `<span class="dcol"><span class="pc plain">${esc(pc.t)}</span></span>`;const j=k++,pi=pl[j];
+      return `<span class="dcol"><span class="pc ${pi==null?"todo":"cur"}">${esc(pc.t)}</span><span class="slot${pi==null?"":" full"}" data-ri="${j}">${pi==null?"":`<span class="frag in"${canDrag?` data-drag="${j}" data-pi="${pi}"`:""}>${esc(ftext(pi))}</span>`}</span><span class="src">${esc(q.rts[j].src)}</span></span>`}).join("")}</div>`;
+    const pool=s.cur.dp.map((f,pi)=>{if(clue&&s.cur.dx.includes(pi))return "";const used=pl.includes(pi);
+      return `<button class="frag${used?" used":""}${watch?" watch":""}" style="--i:${pi}" ${watch?`data-a="emo" data-c="${pi}"`:canDrag&&!used?`data-drag="pool" data-pi="${pi}"`:"disabled"} ${used||(!watch&&!canDrag)?"disabled":""}>${esc(ftext(pi))}${chipFor(pi)}</button>`}).join("");
+    const full=!pl.includes(null);
+    return `<div class="card wq${myTurn&&!done?" myturn":""}">${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn${myTurn||mode==="local"?" me":watch?" them":""}${newTurn&&!solo?" pop":""}">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
+<div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}<div class="ask${anim?" slide":""}" style="margin-top:12px">${canDrag?"Drag a meaning under each part":"Building the meaning…"}</div>${word}
+<div class="pool${anim?" slide":""}">${pool}</div>
+${canDrag?`<button class="btn lockin" data-a="commit" ${full?"":"disabled"}>Lock it in</button>`:watch&&!done?`<p class="note" style="text-align:center;margin-top:8px">Tap a piece you think fits to give a 👍</p>`:""}</div>`;
+  }
   if(roots){
     let k=0;
     word=`<div class="pcs">${q.pcs.map(pc=>{if(!pc.src)return `<span class="pc plain">${esc(pc.t)}</span>`;const j=k++,c=picks[j];
@@ -720,7 +817,8 @@ function wreveal(s){
     return `<div class="pr ${ok?"ok":"no"}"><div class="n">${label}${solo?"":` · ${nm(p)}`}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
   const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
   const rootsRow=a=>{const p=s.players.find(x=>x.pid===a.pid),cs=a.cs||[];
-    const parts=q.rts.map((rt,j)=>{const c=cs[j]??-1;return `<span class="${c===0?"rok":"rbad"}">${c===0?"✓":"✗"} <b>${esc(rt.t)}</b> = ${esc(rt.ch[0])}${c>0?`<span class="muted">, not ${esc(rt.ch[c])}</span>`:c<0?`<span class="muted"> (no pick)</span>`:""}</span>`}).join("");
+    const wrongTxt=(j,c)=>{if(a.pl){const pi=a.pl[j],f=pi!=null&&s.cur.dp[pi];return f?q.rts[f[0]].ch[f[1]]:null}return c>0?q.rts[j].ch[c]:null};
+    const parts=q.rts.map((rt,j)=>{const c=cs[j]??-1,wt=c===0?null:wrongTxt(j,c);return `<span class="${c===0?"rok":"rbad"}">${c===0?"✓":"✗"} <b>${esc(rt.t)}</b> = ${esc(rt.ch[0])}${wt?`<span class="muted">, not ${esc(wt)}</span>`:c!==0?`<span class="muted"> (no pick)</span>`:""}</span>`}).join("");
     return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">Origin${solo?"":` · ${nm(p)}`}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
   const n=w.filter(a=>a.c===0).length+(w[1].cs&&w[1].c===1?.5:0);
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
@@ -854,8 +952,8 @@ ${isWord(s)&&s.players.length>1?`<h3>Who scored what</h3>`:""}${bars(s.players,p
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=e.target.value;if(["name","name2","game","wt"].includes(f))ls.set(f,e.target.value);
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","game"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game};publish()}
+  draft[f]=e.target.value;if(["name","name2","game","wt","wdrag"].includes(f))ls.set(f,e.target.value);
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","game","wdrag"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game,drag:dragOn()};publish()}
   if(f==="game")render();
 });
 app.addEventListener("pointerdown",e=>{
@@ -883,6 +981,7 @@ app.addEventListener("click",e=>{
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
   else if(a==="clue")useClue();
+  else if(a==="commit")dragCommit(false);
   else if(a==="emo"){if(!e.detail)sendEmo(+b.dataset.c)} // taps are handled on pointerdown; this is keyboard
   else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
   else if(a==="again"){
