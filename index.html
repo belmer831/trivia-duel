@@ -77,9 +77,14 @@ button:disabled{opacity:.5;cursor:default}
 .pr.ok .pts{color:var(--ok)}.pr.no .pts{color:var(--bad)}
 .board{display:grid;gap:8px;margin-top:12px}
 .bar{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) 5em;gap:10px;align-items:center;font-weight:800}
-.srow{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto 3em;gap:10px;align-items:center;font-weight:700}
-.srow .tr{height:16px;border-radius:99px;background:light-dark(#eef0fb,#0e1857);overflow:hidden}.srow .tr i{display:block;height:100%;background:#3b5bff;border-radius:99px}
-.srow span:last-child{text-align:right}.srow.tot{border-top:2px solid var(--line);padding-top:8px;margin-top:2px}.srow.tot .tr i{background:var(--ok)}
+.tbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin-top:8px;background:repeating-linear-gradient(135deg,light-dark(#eef0fb,#1b2668) 0 6px,light-dark(#e0e4f6,#2a3780) 6px 12px);box-shadow:inset 0 0 0 2px light-dark(#d3d8f2,#2a3780)}
+.tbar i{display:flex;align-items:center;justify-content:center;color:#fff;font:800 12px Nunito,sans-serif;white-space:nowrap;overflow:hidden;font-style:normal;transition:width .6s}
+.tbar.big{height:34px;margin-top:10px}.rgrid .tbar{height:16px;margin:0}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--soft);margin-top:8px}.leg span{display:flex;align-items:center;gap:6px}
+.leg b{width:12px;height:12px;border-radius:4px}.leg b.gap{background:repeating-linear-gradient(135deg,light-dark(#eef0fb,#1b2668) 0 3px,light-dark(#d3d8f2,#2a3780) 3px 6px);box-shadow:inset 0 0 0 1px light-dark(#c9cfee,#3a4790)}
+.rgrid{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:10px;align-items:center;font-weight:700;font-size:14px}.rgrid .num{text-align:right;white-space:nowrap}.rgrid .sep{grid-column:1/-1;height:2px;background:var(--line)}
+.whead{font-size:14px;flex-wrap:nowrap}.whead>span{white-space:nowrap}
+.big .of{font-size:.55em;color:var(--soft)}
 .lbrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;font-weight:700;padding:6px 0;border-bottom:1px solid var(--line)}
 .bar .tr{height:22px;border-radius:99px;background:light-dark(#eef0fb,#0e1857);overflow:hidden}
 .bar .tr i{display:block;height:100%;background:var(--hot);border-radius:99px;transition:width .6s}
@@ -759,12 +764,22 @@ const WMAX=2000;
 const wordsDone=s=>(s.round-1)*s.set.per+s.qi-(["reveal","round","over"].includes(s.phase)?0:1);
 const teamRound=(s,i)=>s.players.reduce((a,p)=>a+(p.rs[i]||0),0);
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"";
-function scoreTable(s,n){ // team score vs possible for the first n rounds, plus a total row
-  const max=s.set.per*WMAX,row=(label,v,m,tot)=>`<div class="srow${tot?" tot":""}"><span>${label}</span><span class="tr"><i style="width:${m?v/m*100:0}%"></i></span><span><b>${v.toLocaleString()}</b> / ${m.toLocaleString()}</span><span class="muted">${pct(v,m)}</span></div>`;
-  let sum=0;const rows=[];for(let i=0;i<n;i++){const v=teamRound(s,i);sum+=v;rows.push(row("Round "+(i+1),v,max))}
-  return `<div class="board">${rows.join("")}${row("Total",sum,n*max,true)}</div>`;
+// one team bar: a block per player (their share, no numbers) and a striped gap for what was still possible
+const PCOL=["#ff5a5f","#2340d6","#16a34a","#a16207"];
+function teamBar(s,val,max,big){ // val(p) = a player's points for this bar
+  const segs=s.players.map((p,i)=>{const v=val(p),w=max?v/max*100:0;return w>0?`<i style="width:${w}%;background:${PCOL[i%4]}">${big&&w>9?esc(p.name):""}</i>`:""}).join("");
+  const t=s.players.reduce((a,p)=>a+val(p),0);
+  return `<div class="tbar${big?" big":""}" role="img" aria-label="Team ${t.toLocaleString()} of ${max.toLocaleString()}">${segs}</div>`;
 }
-const head=s=>isWord(s)?`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Word ${s.qi} of ${s.set.per}</span><span class="who"><span class="st done">${s.players.length>1?"Team":"Score"} ${team(s).toLocaleString()}${wordsDone(s)?` / ${(wordsDone(s)*WMAX).toLocaleString()}`:""}</span></span></div>`
+const legend=s=>`<div class="leg">${s.players.length>1?s.players.map((p,i)=>`<span><b style="background:${PCOL[i%4]}"></b>${esc(p.name)}</span>`).join(""):""}<span><b class="gap"></b>Still possible</span></div>`;
+function roundRows(s,upto,total){ // a row per round (future rounds empty), then optionally a total row
+  const m=s.set.per*WMAX,rows=[];
+  for(let i=0;i<s.set.rounds;i++){const done=i<upto,v=done?teamRound(s,i):0;
+    rows.push(`<span${done?"":' class="muted"'}>Round ${i+1}</span>${teamBar(s,p=>done?(p.rs[i]||0):0,m)}<span class="num${done?"":" muted"}">${done?`<b>${v.toLocaleString()}</b> / ${m.toLocaleString()}`:i===upto?"next":"—"}</span>`)}
+  if(total){const M=s.set.rounds*m;rows.push(`<div class="sep"></div><span><b>Total</b></span>${teamBar(s,p=>p.score,M)}<span class="num"><b>${team(s).toLocaleString()}</b> / ${M.toLocaleString()}</span>`)}
+  return `<div class="rgrid">${rows.join("")}</div>`;
+}
+const head=s=>isWord(s)?`<div class="meta whead"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Word ${s.qi} of ${s.set.per}</span><span style="font-weight:900">${s.players.length>1?"Team":"Score"} ${team(s).toLocaleString()}${wordsDone(s)?` <span class="muted" style="font-weight:700">/ ${(wordsDone(s)*WMAX).toLocaleString()}</span>`:""}</span></div>${teamBar(s,p=>p.score,Math.max(1,wordsDone(s))*WMAX)}`
 :`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${p.score.toLocaleString()}</span>`).join("")}</span></div>`;
 // ---- wordplay views ----
 const nm=p=>p.pid===PID&&isOnline()?"You":esc(p.name);
@@ -830,12 +845,12 @@ function wreveal(s){
   const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
   const row=(label,right,a,ch)=>{const p=s.players.find(x=>x.pid===a.pid),ok=a.c===0,sec=(a.ms/1000).toFixed(1);
     const what=a.c===-1?"Ran out of time":ok?`Right in ${sec}s`:`Picked “${esc(ch[a.c])}”`;
-    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${label}${solo?"":` · ${nm(p)}`}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
+    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${label}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
   const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
   const rootsRow=a=>{const p=s.players.find(x=>x.pid===a.pid),cs=a.cs||[];
     const wrongTxt=(j,c)=>{if(a.pl){const pi=a.pl[j],f=pi!=null&&s.cur.dp[pi];return f?q.rts[f[0]].ch[f[1]]:null}return c>0?q.rts[j].ch[c]:null};
     const parts=q.rts.map((rt,j)=>{const c=cs[j]??-1,wt=c===0?null:wrongTxt(j,c);return `<span class="${c===0?"rok":"rbad"}">${c===0?"✓":"✗"} <b>${esc(rt.t)}</b> = ${esc(rt.ch[0])}${wt?`<span class="muted">, not ${esc(wt)}</span>`:c!==0?`<span class="muted"> (no pick)</span>`:""}</span>`}).join("");
-    return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">Origin${solo?"":` · ${nm(p)}`}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
+    return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">Origin${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
   const n=w.filter(a=>a.c===0).length+(w[1].cs&&w[1].c===1?.5:0);
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
   return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span class="turn">${n===2?"Perfect word!":n>=1?"Halfway there":n>0?"Almost!":"Tough one!"}</span><b>+${w[0].p+w[1].p}</b></div>
@@ -902,8 +917,8 @@ function round(s){
   const title=isWord(s)?s.players.reduce((a,p)=>a+p.rs[r],0).toLocaleString()+(s.players.length>1?" team points this round":" points this round"):s.players.length===1?lead[0].rs[r].toLocaleString()+" points this round":tie?"This round is a tie!":esc(lead[0].name)+" takes round "+s.round+"!";
   if(isWord(s)){const v=teamRound(s,r),m=s.set.per*WMAX;
     return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
-<div class="big">${v.toLocaleString()} of ${m.toLocaleString()}</div><p style="font-weight:800">${s.players.length>1?"Your team":"You"} scored ${pct(v,m)} of the points possible this round.</p>
-${scoreTable(s,s.round)}${nextBtn(s,"Start round "+(s.round+1))}</div>`}
+<div class="big">${v.toLocaleString()} <span class="of">of ${m.toLocaleString()}</span></div><p style="font-weight:800">${s.players.length>1?"Your team":"You"} scored ${pct(v,m)} of the points possible.</p>
+${teamBar(s,p=>p.rs[r]||0,m,true)}${legend(s)}<h3 style="margin-top:16px">Game so far</h3>${roundRows(s,s.round,false)}${nextBtn(s,"Start round "+(s.round+1))}</div>`}
   return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
 <div class="big">${title}</div>
 <h3>${isWord(s)&&s.players.length>1?"Who scored what this round":"This round"}</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
@@ -959,12 +974,12 @@ function over(s){
   if(s.players.length===1||isWord(s)){
     const sc=team(s),k=bestKey(s)+(isWord(s)?".word"+s.players.length:""),prev=ls.get(k,null);
     if(soloSaved!==s.gid){soloSaved=s.gid;soloPrev=prev;if(prev==null||sc>prev)ls.set(k,sc)}
-    title=isWord(s)?`${sc.toLocaleString()} of ${(s.set.rounds*s.set.per*WMAX).toLocaleString()}`:sc.toLocaleString()+(s.players.length>1?" team points":" points");
-    sub=`<p style="font-weight:800">${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
+    title=isWord(s)?`${sc.toLocaleString()} <span class="of">of ${(s.set.rounds*s.set.per*WMAX).toLocaleString()}</span>`:sc.toLocaleString()+(s.players.length>1?" team points":" points");
+    sub=`<p style="font-weight:800">${isWord(s)?pct(sc,s.set.rounds*s.set.per*WMAX)+(s.players.length>1?" as a team. ":". "):""}${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
   }
   return `<div class="card"><p class="muted" style="font-weight:800">Final results</p>
 <div class="big">${title}</div>${sub}
-${isWord(s)?`<h3>Round by round</h3>${scoreTable(s,s.set.rounds)}${s.players.length>1?`<h3 style="margin-top:18px">Who scored what</h3>${bars(s.players,p=>p.score)}`:""}`:`${bars(s.players,p=>p.score)}
+${isWord(s)?`${teamBar(s,p=>p.score,s.set.rounds*s.set.per*WMAX,true)}${legend(s)}<h3 style="margin-top:16px">Round by round</h3>${roundRows(s,s.set.rounds,true)}`:`${bars(s.players,p=>p.score)}
 <h3 style="margin-top:18px">Round by round</h3>
 <div class="board">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1&&!isWord(s)?wins(p)+" won":""}</span></div>`).join("")}</div>`}
 <div class="row" style="margin-top:18px">${canReplay?`<button class="btn" data-a="again">Play again</button>`:`<p class="muted">The host can start a rematch.</p>`}<button class="btn2" data-a="board">Leaderboard</button><button class="btn2" data-a="leave">Back to start</button></div></div>`;
