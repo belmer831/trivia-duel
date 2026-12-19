@@ -369,13 +369,14 @@ function newGame(players){
 }
 let phaseAt=0;
 function go(phase){G.phase=phase;G.step++;G.ack=[];phaseAt=now();clearTimeout(timer);publish();render();if(mode==="host"&&["reveal","round"].includes(phase))setTimeout(render,READ_MAX+50)}
-let holdUntil=0,holdT=null,hostTimeoutT=null;
+let holdUntil=0,holdT=null,hostTimeoutT=null,awayT=null;
+const AWAY_GRACE=3000; // a player whose connection dropped still gets the whole clock (plus this) before the question ends without them
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
 function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:SPIN_MS)}
 function toSpin(){G.cur=isWord(G)?wpick(G.set.drag):pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emos={};G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
-  clearTimeout(hostTimeoutT);
+  clearTimeout(hostTimeoutT);clearTimeout(awayT);
   go("question");
   if(mode==="host"){
     // Show the question on the host's screen only once every guest has confirmed it is on theirs
@@ -397,9 +398,14 @@ function releaseHold(why){
   holdUntil=t0=now();
   hostTimeoutT=setTimeout(()=>{if(G.phase!=="question")return;
     if(isWord(G)?activeP(G).pid===PID&&!G.wa[G.part]:!G.players.find(p=>p.pid===PID).a)pickAnswer(PID,-1)},G.set.t*1000+50);
+  awayT=setTimeout(()=>{if(G.phase==="question"&&!isWord(G)&&allIn())toReveal()},G.set.t*1000+AWAY_GRACE);
   render();
 }
 const away=p=>mode==="host"&&p.pid!==PID&&!online.has(p.pid);
+// the question is over once everyone answered; a player the host hasn't heard from lately only counts as out
+// once the clock has fully run out, so a one-way connection hiccup can't cut their turn short
+const hostTimeUp=()=>mode==="host"&&holdUntil!==Infinity&&now()-t0>=G.set.t*1000+AWAY_GRACE;
+const allIn=()=>G.players.every(x=>x.a||(away(x)&&hostTimeUp()));
 // time ran out: in wordplay the player whose turn it is gets a miss, in trivia everyone unanswered does
 function expire(){if(G.phase!=="question")return;if(isWord(G))answer(activeP(G).pid,-1,G.set.t*1000);else toReveal()}
 function wanswer(pid,c,ms,h){
@@ -429,13 +435,13 @@ function answer(pid,c,ms,h){
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
   c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,G.set.t*1000));
   p.a={c,ms,p:0};
-  if(G.players.every(x=>x.a||away(x)))toReveal();else{publish();render()}
+  if(allIn())toReveal();else{publish();render()}
 }
 function toReveal(){
   if(G.phase!=="question")return;
   if(isWord(G))return expire();
   const T=G.set.t;
-  for(const p of G.players){if(!p.a)p.a={c:-1,ms:T*1000,p:0};p.a.p=points(p.a.c,p.a.ms,T);p.score+=p.a.p;p.rs[G.round-1]+=p.a.p}
+  for(const p of G.players){if(!p.a)p.a=away(p)?{c:-1,ms:T*1000,p:0,off:1}:{c:-1,ms:T*1000,p:0};p.a.p=points(p.a.c,p.a.ms,T);p.score+=p.a.p;p.rs[G.round-1]+=p.a.p}
   go("reveal");
 }
 function advance(){
@@ -497,7 +503,7 @@ function onHostPeers({peers}){
   }
   if(G.phase==="lobby")G.players=G.players.filter(p=>p.pid===PID||online.has(p.pid));
   checkHold();
-  if(G.phase==="question"&&!isWord(G)&&G.players.every(x=>x.a||away(x)))return toReveal();
+  if(G.phase==="question"&&!isWord(G)&&allIn())return toReveal();
   publish();render();
 }
 async function joinGame(){
@@ -894,11 +900,11 @@ function reveal(s){
     return `<div class="opt ${cls}"><span class="k">${L[i]}</span><span class="t">${esc(q.ch[ci])}</span><span class="who">${pickers(ci).map(p=>`<span class="av" title="${esc(p.name)}">${esc(clean(p.name))}</span>`).join("")}</span></div>`;
   }).join("");
   const line=p=>{const a=p.a||{c:-1,ms:T*1000,p:0};const ok=a.c===0;const sec=(a.ms/1000).toFixed(1);
-    const what=a.c===-1?"Ran out of time":ok?`Correct in ${sec}s`:`Picked ${esc(q.ch[a.c])} in ${sec}s`;
+    const what=a.c===-1?(a.off?"Connection dropped":"Ran out of time"):ok?`Correct in ${sec}s`:`Picked ${esc(q.ch[a.c])} in ${sec}s`;
     return `<div class="pr ${ok?"ok":"no"}"><div class="n">${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</div><div class="pts">+${a.p}</div><div class="muted w">${what}</div></div>`};
   const ordered=isOnline()?[...s.players].sort((a,b)=>(b.pid===PID)-(a.pid===PID)):s.players;
   const mine=me&&me.a;
-  const verdict=(isOnline()||mode==="solo")&&mine?(mine.c===0?"You got it!":mine.c===-1?"Time's up!":"Not quite!"):"The answer is…";
+  const verdict=(isOnline()||mode==="solo")&&mine?(mine.c===0?"You got it!":mine.c===-1?(mine.off?"Connection dropped":"Time's up!"):"Not quite!"):"The answer is…";
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
   return `<div class="card">${head(s)}<div class="meta" style="margin-top:14px">${chip(s.cur.cat)}<b>${esc(verdict)}</b></div>
 <div class="qtext sm">${esc(q.q)}</div><div class="opts sm">${opts}</div>
