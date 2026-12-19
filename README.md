@@ -17,7 +17,7 @@ Pick **Wordplay** at the top of the start page (or in the lobby settings). Playe
 
 The origin half is **root building blocks**: the word is split into its roots (com + panion) and you pick what each root means, one at a time. Each root is an equal share of the points. Online, the partner who isn't answering can tap an answer to show a 👍 hint.
 
-Words live in `words.js`; roots in `WROOTS` there. Only words with roots are played for now (24). Works online, on one screen and solo.
+Words live in `words.js`; roots in `WROOTS` there. Only words with roots are played for now (70). Works online, on one screen and solo.
 
 ## Playing
 

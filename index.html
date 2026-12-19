@@ -112,6 +112,12 @@ button:disabled{opacity:.5;cursor:default}
 .word{font:400 clamp(34px,7vw,56px)/1 "Lilita One",Nunito,sans-serif;letter-spacing:.5px;margin:10px 0 2px;color:var(--hot);overflow-wrap:anywhere}
 .ask{font-weight:900;font-size:clamp(18px,3vw,22px);margin:4px 0 12px}
 .turn{display:inline-block;font-weight:900;font-size:14px;padding:5px 12px;border-radius:99px;background:#7c3aed;color:#fff}
+.turn.me{font-size:18px;padding:6px 16px;background:var(--hot);box-shadow:0 3px 0 #c23a3f}
+.turn.them{background:light-dark(#e6e9f8,#2a3780);color:var(--soft)}
+.turn.pop{animation:pop .5s cubic-bezier(.3,1.4,.5,1) both}
+.card.myturn{box-shadow:0 0 0 4px var(--hot),0 10px 0 rgba(0,0,0,.18);animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 3px var(--hot),0 10px 0 rgba(0,0,0,.18)}to{box-shadow:0 0 0 6px rgba(255,90,95,.55),0 10px 0 rgba(0,0,0,.18)}}
+.opt.watch{background:light-dark(#f7f8fd,#1b2668)}
 .cluebtn{background:#ffb703;color:#3a2400;box-shadow:0 3px 0 #c78c00;min-height:34px;padding:4px 14px;font-size:14px;border-radius:99px}
 .wq .word{font-size:clamp(30px,6vw,46px);margin:14px 0 0}
 .wq .meta+.timer{margin-top:10px}.wq>.meta:first-child{padding-top:4px}
@@ -148,6 +154,7 @@ button:disabled{opacity:.5;cursor:default}
 .clue b{color:var(--hot)}
 .opt.gone{opacity:.25;text-decoration:line-through}
 .prev{margin:0 0 10px;padding:8px 12px;border-radius:12px;font-weight:800;font-size:14px;background:light-dark(#eef0fb,#202d75)}
+.prev{display:flex;justify-content:space-between;gap:10px}.prev b{font-weight:900}
 .prev.ok{background:var(--ok);color:#fff}.prev.no{background:var(--bad);color:#fff}
 .tag{font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;background:#ffb703;color:#3a2400;margin-left:6px;vertical-align:middle}
 @media(max-width:560px){.modes button{padding:10px 12px}.modes button b{font-size:20px}.word{margin-top:6px}}
@@ -687,9 +694,11 @@ function wquestion(s){
   const emo=curEmo(s),emoBy=emo&&s.players.find(p=>p.pid===emo.pid);
   const chipFor=ci=>emo&&emo.c===ci?`<span class="emo${fresh("emo:"+emo.k+":"+ci,700)?" pop":""}">👍 ${emoBy?nm(emoBy):""}</span>`:"";
   const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${watch?" watch":""}${mode==="guest"&&myAns&&!roots&&myAns.c===ci?" mine":""}" data-a="${watch?"emo":"ans"}" data-p="${esc(a.pid)}" data-c="${ci}" ${(!mine&&!watch)||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span>${chipFor(ci)}</button>`).join("");
-  const turn=solo?`Part ${part+1} of 2`:mode==="local"?`${esc(a.name)}'s turn`:a.pid===PID?"Your turn":`${esc(a.name)}'s turn`;
+  const myTurn=isOnline()&&a.pid===PID,tk="turn:"+s.gid+":"+s.n+":"+part,newTurn=fresh(tk,900);
+  if(myTurn&&newTurn&&!done&&!animAt["vib:"+tk]){animAt["vib:"+tk]=1;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+  const turn=solo?`Part ${part+1} of 2`:mode==="local"?`${esc(a.name)}'s turn`:myTurn?"Your turn!":`${esc(a.name)}'s turn`;
   const w0=s.wa[0],p0=w0&&s.players.find(p=>p.pid===w0.pid);
-  const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}">Meaning${solo?"":` (${nm(p0)})`}: ${w0.c===0?"right":w0.c===-1?"out of time":"missed"} · +${w0.p}</div>`:"";
+  const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}"><span>${w0.c===0?"✓":"✗"} It means: <b>${esc(q.def[0])}</b></span><span>+${w0.p}</span></div>`:"";
   const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue</button>`:clue?`<span class="tag half${fresh("clue:"+s.gid+":"+s.n+":"+part,1500)?" pop":""}">½ points</span>`:"";
   let word=`<div class="word${rise?" rise":""}">${esc(q.w)}</div>`,ask=part?"Where does it come from?":"What does it mean?";
   if(roots){
@@ -699,7 +708,8 @@ function wquestion(s){
       return `<span class="pc ${st}">${esc(pc.t)}<small>${c==null?"?":esc(q.rts[j].ch[0])}</small></span>`}).join("")}</div>`;
     ask=`What does <b>${esc(rt.t)}</b> mean? <span class="src">${esc(rt.src)}</span>`;
   }else ask=esc(ask);
-  return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
+  const tcls=myTurn||mode==="local"?" me":watch?" them":"";
+  return `<div class="card wq${myTurn&&!done?" myturn":""}">${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn${tcls}${newTurn&&!solo?" pop":""}">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
 <div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}${word}<div class="ask${anim?" slide":""}">${ask}</div>
 ${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div>${watch&&!done?`<p class="note" style="text-align:center;margin-top:8px">Tap the answer you think is right to give a 👍</p>`:""}</div>`;
 }
@@ -849,8 +859,9 @@ app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
   if(f==="game")render();
 });
 app.addEventListener("pointerdown",e=>{
-  const b=e.target.closest('[data-a="ans"]');if(!b||b.disabled||e.button)return;
-  pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
+  const b=e.target.closest('[data-a="ans"],[data-a="emo"]');if(!b||b.disabled||e.button)return;
+  // the same tap's click can land on the next screen's button (an answer re-renders the screen), so act here only
+  if(b.dataset.a==="emo")sendEmo(+b.dataset.c);else pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
 });
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b||b.disabled)return;
@@ -872,7 +883,7 @@ app.addEventListener("click",e=>{
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
   else if(a==="clue")useClue();
-  else if(a==="emo")sendEmo(+b.dataset.c);
+  else if(a==="emo"){if(!e.detail)sendEmo(+b.dataset.c)} // taps are handled on pointerdown; this is keyboard
   else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
   else if(a==="again"){
     if(mode==="local"||mode==="solo"){newGame(G.players)}
