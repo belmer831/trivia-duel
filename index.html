@@ -51,9 +51,8 @@ button:disabled{opacity:.5;cursor:default}
 .wheel.many .tile svg{width:22px;height:22px;margin-bottom:4px}
 .wheel.pick .tile{border:0;font-family:inherit;cursor:pointer;opacity:.45;position:relative}
 .wheel.pick .tile.on{opacity:1;outline:3px solid #fff;box-shadow:0 0 0 5px rgba(0,0,0,.25)}
-.wheel.pick .tile.on::after{content:"\2713";position:absolute;top:2px;right:5px;font-size:13px}
 .cpk{margin-top:14px}.cpk-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.btn2.sm{padding:8px 14px;width:auto;margin:0}
+.btn2.sm{padding:8px 14px;width:auto;margin:0;white-space:nowrap;flex:none}
 .packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .packs button{border:2px solid rgba(0,0,0,.12);background:#f4f5fb;color:#1b1f3b;border-radius:14px;padding:10px 8px;font:inherit;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:62px}
 .packs button b{font-size:14px;line-height:1.15}
@@ -904,14 +903,14 @@ function onStateQuiet(){ // host/local: start clocks without recursion
 const wheel=(lit,idle,list=ALL)=>`<div class="wheel${idle?" idle":""}${list.length>12?" many":""}">${list.map(i=>`<div class="tile${i===lit?" lit":""}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</div>`).join("")}</div>`;
 // category basket: optional; tap a pack or tiles before the game starts
 function catPicker(){
-  const b=draft.cats,pk=packOf(b);
-  const sum=b.length?(pk?`${pk.name}: ${b.map(i=>CATS[i].name).join(", ")}`:`Your mix (${b.length}): ${b.map(i=>CATS[i].name).join(", ")}`):`Every category, mixed together`;
+  const b=draft.cats.length===CATS.length?[]:draft.cats,pk=packOf(b),on=i=>draft.blank?false:!b.length||b.includes(i); // an empty basket means every category, so every tile lights up
+  const sum=b.length?(pk?`${pk.name}: ${b.map(i=>CATS[i].name).join(", ")}`:`Your mix (${b.length}): ${b.map(i=>CATS[i].name).join(", ")}`):draft.blank?`No tiles picked yet. Tap the ones you want (if you start with none, you get every category).`:`Every category, mixed together`;
   const dots=c=>`<span class="pdots">${c.map(i=>`<i style="background:${CATS[i].col}"></i>`).join("")}</span>`;
   return `<div class="cpk"><label style="margin:0 0 6px">Category pack</label>
-<div class="packs" role="group" aria-label="Category packs"><button data-a="cats-clear" aria-pressed="${!b.length}"><b>All ${CATS.length}</b>${dots(ALL)}</button>${PACKS.map((p,k)=>`<button data-a="pack" data-k="${k}" aria-pressed="${pk===p}"><b>${esc(p.name)}</b>${dots(p.c)}</button>`).join("")}<button data-a="cats-open" aria-pressed="${!!b.length&&!pk}" aria-expanded="${draft.pickOpen}"><b>${draft.pickOpen?"Hide tiles":"Custom mix"}</b><span class="muted" style="font-size:12px">tap tiles to pick</span></button></div>
+<div class="packs" role="group" aria-label="Category packs"><button data-a="cats-clear" aria-pressed="${!b.length&&!draft.blank}"><b>All ${CATS.length}</b>${dots(ALL)}</button>${PACKS.map((p,k)=>`<button data-a="pack" data-k="${k}" aria-pressed="${pk===p}"><b>${esc(p.name)}</b>${dots(p.c)}</button>`).join("")}<button data-a="cats-open" aria-pressed="${!!b.length&&!pk}" aria-expanded="${draft.pickOpen}"><b>${draft.pickOpen?"Hide tiles":"Custom mix"}</b><span class="muted" style="font-size:12px">tap tiles to pick</span></button></div>
 <p class="muted" style="margin:8px 0 0;font-size:14px;font-weight:700">${esc(sum)}</p>
-${draft.pickOpen?`<p class="muted" style="margin:8px 0;font-size:14px">Tap tiles to add or remove them. Starting from a pack works too.</p>
-<div class="wheel many pick" role="group" aria-label="Categories">${ALL.map(i=>`<button class="tile${b.includes(i)?" on":""}" data-a="cat" data-c="${i}" aria-pressed="${b.includes(i)}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</button>`).join("")}</div>`:""}</div>`;
+${draft.pickOpen?`<div class="cpk-h" style="margin:8px 0"><p class="muted" style="margin:0;font-size:14px">Tap tiles to add or remove them.</p><button class="btn2 sm" data-a="cats-none">Clear tiles</button></div>
+<div class="wheel many pick" role="group" aria-label="Categories">${ALL.map(i=>`<button class="tile${on(i)?" on":""}" data-a="cat" data-c="${i}" aria-pressed="${on(i)}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</button>`).join("")}</div>`:""}</div>`;
 }
 function catsChanged(){ls.set("cats",draft.cats);if(mode==="host"&&G&&G.phase==="lobby"){G.set=setNow();publish()}render()}
 const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${esc(CATS[c].name)}</span>`;
@@ -1253,9 +1252,10 @@ app.addEventListener("click",e=>{
   else if(a==="emo"){if(!e.detail)sendEmo(+b.dataset.c)} // taps are handled on pointerdown; this is keyboard
   else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
   else if(a==="cats-open"){draft.pickOpen=!draft.pickOpen;render()}
-  else if(a==="cat"){const c=+b.dataset.c;draft.cats=draft.cats.includes(c)?draft.cats.filter(x=>x!==c):[...draft.cats,c];catsChanged()}
-  else if(a==="pack"){draft.cats=[...PACKS[+b.dataset.k].c];catsChanged()}
-  else if(a==="cats-clear"){draft.cats=[];catsChanged()}
+  else if(a==="cat"){const c=+b.dataset.c,cur=draft.blank?[]:draft.cats.length?draft.cats:ALL;draft.blank=false;draft.cats=cur.includes(c)?cur.filter(x=>x!==c):[...cur,c];if(draft.cats.length===CATS.length)draft.cats=[];catsChanged()}
+  else if(a==="pack"){draft.cats=[...PACKS[+b.dataset.k].c];draft.blank=false;catsChanged()}
+  else if(a==="cats-clear"){draft.cats=[];draft.blank=false;catsChanged()}
+  else if(a==="cats-none"){draft.cats=[];draft.blank=true;catsChanged()}
   else if(a==="again"){
     if(mode==="local"||mode==="solo"){newGame(G.players)}
     else toLobby();
