@@ -46,6 +46,17 @@ button:disabled{opacity:.5;cursor:default}
 .tile svg{display:block;margin:0 auto 6px;width:30px;height:30px}
 .tile.lit{opacity:1;transform:scale(1.08);outline:4px solid #fff}
 .wheel.idle .tile{opacity:1}
+.wheel.many{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.wheel.many .tile{font-size:10.5px;padding:7px 3px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.wheel.many .tile svg{width:22px;height:22px;margin-bottom:4px}
+.wheel.pick .tile{border:0;font-family:inherit;cursor:pointer;opacity:.45;position:relative}
+.wheel.pick .tile.on{opacity:1;outline:3px solid #fff;box-shadow:0 0 0 5px rgba(0,0,0,.25)}
+.wheel.pick .tile.on::after{content:"\2713";position:absolute;top:2px;right:5px;font-size:13px}
+.cpk{margin-top:14px}.cpk-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn2.sm{padding:8px 14px;width:auto;margin:0}
+.packs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.packs button{border:2px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;opacity:.75}
+.packs button[aria-pressed="true"]{opacity:1;background:#fff;color:#111}
 .chip{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:900;font-size:14px;padding:6px 12px;border-radius:99px}
 .chip svg{width:18px;height:18px}
 .qtext{font:400 clamp(24px,4vw,34px)/1.15 "Lilita One",Nunito,sans-serif;margin:14px 0 16px}
@@ -112,7 +123,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:560px){header{padding:10px 12px 4px;gap:6px;flex-wrap:nowrap}header h1{font-size:22px;white-space:nowrap}.tog,.pill{font-size:12px;min-height:30px;padding:4px 9px}
 .opts.sm .opt{min-height:40px;font-size:15px;padding:6px 10px}.opts.sm .opt .k{width:28px;height:28px}.fact{font-size:15px;line-height:1.4}main{padding:4px 10px 20px}.card{padding:14px;border-radius:18px}
 .qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
-@media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.code{font-size:38px}}
+@media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.wheel.many{grid-template-columns:repeat(4,minmax(0,1fr))}.wheel.many .tile{font-size:10px;padding:6px 2px}.code{font-size:38px}}
 .modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 16px}
 .ct{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:#f4f6ff;border:2px solid #dfe4f7;padding:10%;box-shadow:0 4px 0 rgba(0,0,0,.14);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .ct svg{width:100%;height:100%;display:block}
@@ -221,8 +232,39 @@ const CATS=[
  {name:"Food & Drink",col:"#e11d48",ic:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2.5 1.5-3 5-3 8h3"/>'},
  {name:"Sports & Games",col:"#ea580c",ic:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>'},
  {name:"Pop Culture",col:"#0891b2",ic:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'},
- {name:"Arts & Literature",col:"#a16207",ic:'<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/>'}
+ {name:"Arts & Literature",col:"#a16207",ic:'<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/>'},
+ {name:"Movies & TV",col:"#dc2626",ic:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>'},
+ {name:"Music",col:"#db2777",ic:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>'},
+ {name:"Cartoons & Animation",col:"#c026d3",ic:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.5"/><circle cx="15" cy="10" r="1.5"/><path d="M8 15c2 2 6 2 8 0"/>'},
+ {name:"Superheroes & Comics",col:"#1d4ed8",ic:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'},
+ {name:"Video Games",col:"#4f46e5",ic:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="14" r="1"/>'},
+ {name:"Space & Astronomy",col:"#312e81",ic:'<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10.5" ry="3.5" transform="rotate(-20 12 12)"/>'},
+ {name:"Dinosaurs",col:"#4d7c0f",ic:'<path d="M12 21c-2 0-3-2-3-4s1-4 3-4 3 2 3 4-1 4-3 4zM12 13V4M9.5 14.5 5 9M14.5 14.5 19 9"/>'},
+ {name:"Oceans & Weather",col:"#0e7490",ic:'<path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.5 3.5 0 0 1 17 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>'},
+ {name:"The Human Body",col:"#be185d",ic:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>'},
+ {name:"Flags & Landmarks",col:"#0f766e",ic:'<path d="M5 21V4M5 4h13l-2.5 4 2.5 4H5"/>'},
+ {name:"American History",col:"#9a3412",ic:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>'},
+ {name:"Myths & Legends",col:"#6d28d9",ic:'<path d="M12 21V4M5 4v4a7 7 0 0 0 14 0V4M10 6l2-2 2 2"/>'},
+ {name:"Holidays & Traditions",col:"#15803d",ic:'<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M3 13h18M12 9v12M12 9C10 5 6 5 6 7.5S12 9 12 9s6 1 6-1.5S14 5 12 9"/>'},
+ {name:"Inventions & Technology",col:"#475569",ic:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>'},
+ {name:"Words & Language",col:"#0369a1",ic:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'},
+ {name:"Riddles & Brain Teasers",col:"#374151",ic:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>'}
 ];
+// theme packs: one tap fills the basket with 8 categories
+const PACKS=[
+ {name:"Classic",c:[0,1,2,3,4,5,6,7]},
+ {name:"Movie Night",c:[8,10,11,9,6,12,19,20]},
+ {name:"Explorer",c:[13,14,15,16,1,2,0,17]},
+ {name:"Time Travelers",c:[3,18,19,21,17,20,7,4]},
+ {name:"Brain Gym",c:[23,22,2,21,13,16,0,7]},
+ {name:"Kids' Pick",c:[1,14,10,11,12,4,13,20]},
+ {name:"Game Night Mix",c:[6,8,9,12,5,4,23,20]}
+];
+const ALL=CATS.map((_,i)=>i);
+// the categories a game draws from: the basket, or every category when the basket is empty
+const catsOf=s=>{const c=(s&&s.set&&s.set.cats||[]).filter(i=>i>=0&&i<CATS.length&&QBANK[i]&&QBANK[i].length);return c.length?c:ALL};
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+const packOf=c=>PACKS.find(p=>sameSet(p.c,c));
 const svg=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CATS[i].ic}</svg>`;
 const L="ABCD", SPIN_MS=3000;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -327,7 +369,7 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct",20),game:ls.get("game","trivia")};
+let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),pickOpen:false,name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct",20),game:ls.get("game","trivia")};
 const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:+draft.t;
 draft.wdrag=ls.get("wdrag","0");
 const dragOn=()=>draft.game==="word"&&draft.wdrag==="1";
@@ -338,8 +380,9 @@ const held=s=>mode==="host"&&s.phase==="question"&&now()<holdUntil;
 const isOnline=()=>mode==="host"||mode==="guest";
 
 // ---- question picking ----
+const setNow=()=>({rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game,drag:dragOn(),cats:draft.game==="trivia"?[...draft.cats]:[]});
 function pick(){
-  const cat=Math.floor(Math.random()*CATS.length);
+  const cs=catsOf(G),cat=cs[Math.floor(Math.random()*cs.length)];
   let pool=QBANK[cat].map((_,i)=>i).filter(i=>!used.has(cat*1000+i));
   if(!pool.length){for(const x of[...used])if(Math.floor(x/1000)===cat)used.delete(x);pool=QBANK[cat].map((_,i)=>i)}
   const id=pool[Math.floor(Math.random()*pool.length)];
@@ -518,8 +561,9 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</d
 function newGame(players){
   const game=["word","color"].includes(draft.game)?draft.game:"trivia";
   const drag=game==="word"&&dragOn();
-  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
-     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick(drag):game==="color"?cpick(players):pick()};
+  G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag,cats:game==="trivia"?[...draft.cats]:[]},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
+     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:null};
+  G.cur=game==="word"?wpick(drag):game==="color"?cpick(players):pick();
   enterSpin();
 }
 let phaseAt=0;
@@ -631,7 +675,7 @@ async function hostGame(){
   }
   if(!ok)return flash("Couldn't open a game room. Check your internet connection and try again, or play on one screen.");
   flashMsg="";
-  mode="host";G=null;G={phase:"lobby",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game,drag:dragOn()},ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
+  mode="host";G=null;G={phase:"lobby",step:1,set:setNow(),ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
   nroom.onPeers(onHostPeers);publish();render();
 }
 function onHostPeers({peers}){
@@ -694,7 +738,7 @@ function onState(){
   const s=V();if(!s)return;
   if(s.phase==="spin"&&!isWord(s)&&!isColor(s)){
     const k=s.gid+":"+s.n;
-    if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}
+    if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n,catsOf(s))}
   }
   if(s.phase==="question"){
     const k=s.gid+":"+s.n+":"+(s.part||0);
@@ -706,10 +750,10 @@ function onState(){
   render();
 }
 let spinDone=false;
-function runSpin(cat,n){
+function runSpin(cat,n,list){
   clearTimeout(spinT);
-  const start=n%8,S=16+((cat-start+8)%8);let i=0;spinDone=false;
-  const step=()=>{spinIdx=(start+i)%8;if(i>=S)spinDone=true;render();if(i>=S){sfx("land");return}sfx("tick");i++;spinT=setTimeout(step,40+190*(i/S)**2)};
+  const L=list.length,ci=Math.max(0,list.indexOf(cat)),start=n%L,S=Math.max(16,L)+((ci-start+L)%L);let i=0;spinDone=false;
+  const step=()=>{spinIdx=list[(start+i)%L];if(i>=S)spinDone=true;render();if(i>=S){sfx("land");return}sfx("tick");i++;spinT=setTimeout(step,40+190*(i/S)**2)};
   step();
 }
 function paintTimer(){
@@ -851,11 +895,22 @@ let quietBusy=false;
 function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy)return;quietBusy=true;
   const s=G;
-  if(s.phase==="spin"&&!isWord(s)&&!isColor(s)){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
+  if(s.phase==="spin"&&!isWord(s)&&!isColor(s)){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n,catsOf(s))}}
   if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;myRp=[];if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
 }
-const wheel=(lit,idle)=>`<div class="wheel${idle?" idle":""}">${CATS.map((c,i)=>`<div class="tile${i===lit?" lit":""}" style="background:${c.col}">${svg(i)}${esc(c.name)}</div>`).join("")}</div>`;
+const wheel=(lit,idle,list=ALL)=>`<div class="wheel${idle?" idle":""}${list.length>12?" many":""}">${list.map(i=>`<div class="tile${i===lit?" lit":""}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</div>`).join("")}</div>`;
+// category basket: optional; tap a pack or tiles before the game starts
+function catPicker(){
+  const b=draft.cats,pk=packOf(b);
+  const sum=b.length?(pk?`${pk.name} pack (${b.length} categories)`:`${b.length} categor${b.length===1?"y":"ies"} in your basket`):`All ${CATS.length} categories`;
+  return `<div class="cpk"><div class="cpk-h"><div><label style="margin:0">Categories</label><div class="muted" style="font-weight:800">${esc(sum)}</div></div>
+<button class="btn2 sm" data-a="cats-open" aria-expanded="${draft.pickOpen}">${draft.pickOpen?"Done":"Choose"}</button></div>
+${draft.pickOpen?`<p class="muted" style="margin:8px 0">Tap a pack, or tap tiles to add or remove them. An empty basket plays every category.</p>
+<div class="packs" role="group" aria-label="Theme packs">${PACKS.map((p,k)=>`<button data-a="pack" data-k="${k}" aria-pressed="${pk===p}">${esc(p.name)}</button>`).join("")}<button data-a="cats-clear" aria-pressed="${!b.length}">All categories</button></div>
+<div class="wheel many pick" role="group" aria-label="Categories">${ALL.map(i=>`<button class="tile${b.includes(i)?" on":""}" data-a="cat" data-c="${i}" aria-pressed="${b.includes(i)}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</button>`).join("")}</div>`:""}</div>`;
+}
+function catsChanged(){ls.set("cats",draft.cats);if(mode==="host"&&G&&G.phase==="lobby"){G.set=setNow();publish()}render()}
 const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${esc(CATS[c].name)}</span>`;
 function bars(players,key){
   const max=Math.max(1,...players.map(key));
@@ -882,8 +937,8 @@ ${cl?`<section class="hero"><div><h2>Three tiles. One board. Grab yours!</h2>
 <div class="card" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:w?`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
 <p>Each word has two parts. One of you picks what it means, then the other picks where it comes from, and you swap every word. Faster answers score more. Stuck? Take a clue for half points: a sentence using the word, or two wrong origins removed.</p></div>
 <div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`
-:`<section class="hero"><div><h2>Eight categories. One clock. Who knows more?</h2>
-<p>A roulette picks the category, you both answer the same question, and the faster correct answer scores more. Every reveal shows what the other player picked and drops a fun fact.</p></div>
+:`<section class="hero"><div><h2>${CATS.length} categories. One clock. Who knows more?</h2>
+<p>Play them all, or pick a theme pack or your own mix. A roulette picks the category, you both answer the same question, and the faster correct answer scores more. Every reveal shows what the other player picked and drops a fun fact.</p></div>
 ${wheel(-1,true)}</section>`}
 ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
 <div class="card" style="margin-bottom:16px"><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
@@ -903,7 +958,7 @@ function settings(){
   const w=draft.game==="word",cl=draft.game==="color";
   return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay (co-op)</option><option value="color" ${cl?"selected":""}>Color Scramble</option></select></div></div>
 ${w?`<div class="row"><div><label for="wdrag">Origin style</label><select id="wdrag" data-f="wdrag"><option value="0" ${draft.wdrag==="1"?"":"selected"}>Pick each root's meaning</option><option value="1" ${draft.wdrag==="1"?"selected":""}>Drag & build</option></select></div></div>`:""}
-<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[10,15,20,30]):sel("t","Seconds per question",[10,15,20,30])}</div>`;
+<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[10,15,20,30]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
 }
 function soloSetup(){
   return `<div class="card"><h2>Solo game</h2>
@@ -927,7 +982,7 @@ function lobby(s){
 <p class="muted">${host?"Send this code to the other player. They open this same page and choose Join. Keep this page open: your browser runs the game.":"Waiting for the host to start the game."}</p>
 <div class="code">${esc(code)}</div>
 <h3 style="margin-top:16px">Players</h3><div class="status">${s.players.map(p=>`<span class="st done">${esc(p.name)}${p.pid===PID?" (you)":""}</span>`).join("")}${s.players.length<2?`<span class="st">Waiting for a player…</span>`:""}</div></div>
-<div class="card"><h3>Game settings</h3>${host?settings():`<p>${isColor(s)?`Color Scramble: ${s.set.rounds} rounds × ${s.set.per} patterns, ${s.set.t} seconds each.`:isWord(s)?`Wordplay (co-op${s.set.drag?", drag & build":""}): ${s.set.rounds} rounds × ${s.set.per} words, ${s.set.t} seconds per answer.`:`Trivia: ${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.`}</p>`}
+<div class="card"><h3>Game settings</h3>${host?settings():`<p>${isColor(s)?`Color Scramble: ${s.set.rounds} rounds × ${s.set.per} patterns, ${s.set.t} seconds each.`:isWord(s)?`Wordplay (co-op${s.set.drag?", drag & build":""}): ${s.set.rounds} rounds × ${s.set.per} words, ${s.set.t} seconds per answer.`:`Trivia: ${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.<br>Categories: ${esc(catsOf(s).length===CATS.length?"all "+CATS.length:packOf(catsOf(s))?packOf(catsOf(s)).name+" pack":catsOf(s).map(i=>CATS[i].name).join(", "))}`}</p>`}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Leave</button>${host?`<button class="btn" data-a="start" ${s.players.length<2?"disabled":""}>Start game</button>`:""}</div></div></div>`;
 }
 const team=s=>s.players.reduce((a,p)=>a+p.score,0);
@@ -1035,7 +1090,7 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next word")}</div>
 function spin(s){
   const lit=spinIdx;const landed=spinDone&&lit===s.cur.cat&&spinKey===s.gid+":"+s.n;
   const wait=held(s)?s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step).map(p=>p.name):[];
-  return `<div class="card">${head(s)}<h2 style="margin-top:14px">${landed||held(s)?`Category: ${esc(CATS[s.cur.cat].name)}`:"Spinning for a category…"}</h2>${wheel(held(s)?s.cur.cat:lit,false)}${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}</div>`;
+  return `<div class="card">${head(s)}<h2 style="margin-top:14px">${landed||held(s)?`Category: ${esc(CATS[s.cur.cat].name)}`:"Spinning for a category…"}</h2>${wheel(held(s)?s.cur.cat:lit,false,catsOf(s))}${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}</div>`;
 }
 function question(s){
   const q=qOf(s.cur);
@@ -1161,7 +1216,7 @@ ${isWord(s)?`${teamBar(s,p=>p.score,s.set.rounds*s.set.per*WMAX,true)}${legend(s
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
   draft[f]=e.target.value;if(["name","name2","game","wt","ct","wdrag"].includes(f))ls.set(f,e.target.value);
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","ct","game","wdrag"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game,drag:dragOn()};publish()}
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","ct","game","wdrag"].includes(f)){G.set=setNow();publish()}
   if(f==="game")render();
 });
 app.addEventListener("pointerdown",e=>{
@@ -1194,6 +1249,10 @@ app.addEventListener("click",e=>{
   else if(a==="commit")dragCommit(false);
   else if(a==="emo"){if(!e.detail)sendEmo(+b.dataset.c)} // taps are handled on pointerdown; this is keyboard
   else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
+  else if(a==="cats-open"){draft.pickOpen=!draft.pickOpen;render()}
+  else if(a==="cat"){const c=+b.dataset.c;draft.cats=draft.cats.includes(c)?draft.cats.filter(x=>x!==c):[...draft.cats,c];catsChanged()}
+  else if(a==="pack"){draft.cats=[...PACKS[+b.dataset.k].c];catsChanged()}
+  else if(a==="cats-clear"){draft.cats=[];catsChanged()}
   else if(a==="again"){
     if(mode==="local"||mode==="solo"){newGame(G.players)}
     else toLobby();
