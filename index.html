@@ -113,7 +113,26 @@ button:disabled{opacity:.5;cursor:default}
 .opts.sm .opt{min-height:40px;font-size:15px;padding:6px 10px}.opts.sm .opt .k{width:28px;height:28px}.fact{font-size:15px;line-height:1.4}main{padding:4px 10px 20px}.card{padding:14px;border-radius:18px}
 .qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
 @media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.code{font-size:38px}}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
+.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 16px}
+.ct{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:#f4f6ff;border:2px solid #dfe4f7;padding:10%;box-shadow:0 4px 0 rgba(0,0,0,.14);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ct svg{width:100%;height:100%;display:block}
+button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:scale(.93)}
+.ct.bad{background:#ffe1e2;border-color:var(--bad);animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.cboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px auto 0;max-width:min(100%,calc(100svh - 330px));animation:cshuf 2s linear both}
+@keyframes cshuf{0%{opacity:.15;transform:scale(.96)}9%{opacity:1;transform:none}100%{opacity:1}}
+.shb{height:5px;border-radius:5px;background:var(--line);margin:10px auto 0;overflow:hidden;max-width:min(100%,calc(100svh - 330px))}.shb i{display:block;height:100%;background:var(--soft);animation:shb 2s linear both}
+@keyframes shb{from{width:100%}to{width:0}}
+.cpat{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}.cpat .ct{width:46px;padding:6px}.cpat.big .ct{width:72px;padding:9px}
+.cpat .arr{font-size:22px;color:var(--soft)}.cpat .ct.cur{outline:3px solid var(--hot);outline-offset:2px}.cpat .ct.got{opacity:.35;position:relative}
+.cpat .ct.got::after{content:"✓";position:absolute;font:900 26px Nunito,sans-serif;color:var(--ok)}
+.res .cpat{justify-content:flex-start;margin:2px 0 4px}.res .cpat .ct{width:30px;padding:3px;border-radius:8px;box-shadow:none}.res .cpat .ct.got{opacity:1}.res .cpat .ct.got::after{content:none}.res .cpat .arr{font-size:14px}
+.cpanes.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cnum{font:400 24px 'Lilita One',sans-serif}.cpen{color:var(--bad);font-weight:900;margin-right:8px}
+.cdone{display:grid;place-items:center;gap:6px;min-height:200px;text-align:center}.cdone b{font:400 30px 'Lilita One',sans-serif}.cdone.ok b{color:var(--ok)}.cdone.no b{color:var(--bad)}
+.cpreps{display:flex;justify-content:center;gap:28px;flex-wrap:wrap}.cprep h3{text-align:center;margin:12px 0 0}
+.cprep .pop{animation:pop .5s var(--el,0s) cubic-bezier(.3,1.4,.5,1) both}
+.place{display:inline-block;min-width:34px;font-weight:900;color:var(--hot)}
 .modes button{background:rgba(255,255,255,.14);color:#fff;border:3px solid transparent;text-align:left;padding:12px 16px;border-radius:18px}
 .modes button b{display:block;font:400 24px/1.1 "Lilita One",Nunito,sans-serif}.modes button span{font-size:13px;font-weight:700;opacity:.9}
 .modes button[aria-pressed=true]{background:#fff;color:var(--bg2);border-color:var(--hot)}
@@ -176,7 +195,7 @@ button:disabled{opacity:.5;cursor:default}
 .prev{display:flex;justify-content:space-between;gap:10px}.prev>span:last-child{flex:none}.prev b{font-weight:900}
 .prev.ok{background:var(--ok);color:#fff}.prev.no{background:var(--bad);color:#fff}
 .tag{font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;background:#ffb703;color:#3a2400;margin-left:6px;vertical-align:middle}
-@media(max-width:560px){.modes button{padding:10px 12px}.modes button b{font-size:20px}.word{margin-top:6px}}
+@media(max-width:560px){.modes{gap:6px}.modes button{padding:8px 8px}.modes button b{font-size:17px}.modes button span{font-size:11px}.cboard{gap:6px}.word{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -304,8 +323,8 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),game:ls.get("game","trivia")};
-const secs=()=>draft.game==="word"?+draft.wt:+draft.t;
+let draft={name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct",20),game:ls.get("game","trivia")};
+const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:+draft.t;
 draft.wdrag=ls.get("wdrag","0");
 const dragOn=()=>draft.game==="word"&&draft.wdrag==="1";
 let wused=new Set(ls.get("wseen",[]));
@@ -359,12 +378,109 @@ const activeP=s=>s.players[((s.n-1)+(s.part||0))%s.players.length];
 const qOf=c=>{const r=QBANK[c.cat][c.id];return{q:r[0],ch:[r[1],r[2],r[3],r[4]],f:r[5]}};
 const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*10:0;
 
+// ---- Color Scramble: each player gets a 3-tile pattern (shape + color) to tap in order on a 4x4 board
+// that reshuffles every 2 s. A wrong tap knocks 2 s off your clock. Scored on time, like trivia.
+const isColor=s=>!!(s&&s.set&&s.set.game==="color");
+const CCOL=[["red","#e5484d"],["blue","#2563eb"],["green","#16a34a"],["yellow","#f5b301"]];
+const CSHP=[["circle",'<circle cx="12" cy="12" r="9"/>'],["square",'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>'],
+  ["triangle",'<path d="M12 2.8 22 20.2H2z" stroke-linejoin="round"/>'],["star",'<path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.8L12 17.3l-6 3.4 1.3-6.8-5-4.7 6.8-.8z" stroke-linejoin="round"/>']];
+const CN=16,CLEN=3,SHUF=2000,CPEN=2000;
+const cname=id=>CCOL[id%4][0]+" "+CSHP[Math.floor(id/4)][0];
+const cshape=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${CCOL[id%4][1]}" stroke="rgba(0,0,0,.28)" stroke-width="1.2">${CSHP[Math.floor(id/4)][1]}</g></svg>`;
+function cpick(){
+  const pats=[0,1,2,3].map(()=>{const a=[...Array(CN).keys()];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,CLEN)});
+  return{seed:Math.floor(Math.random()*1e9),pats};
+}
+// the board layout for a 2-second slot; every device works it out from the seed, so nothing is sent while you play
+function clayout(seed,slot){
+  let x=(seed+slot*7919)>>>0;const r=()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  const a=[...Array(CN).keys()];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;
+}
+const cpat=(s,pid)=>{const i=Math.max(0,s.players.findIndex(p=>p.pid===pid));return s.cur.pats[i%s.cur.pats.length]};
+const cmine=s=>mode==="local"?s.players.map(p=>p.pid):[PID]; // the players this device taps for
+let CS={k:"",p:{}},cslot=-1;
+const cst=pid=>{if(CS.k!==qKey)CS={k:qKey,p:{}};return CS.p[pid]||(CS.p[pid]={i:0,pen:0,x:0,done:false,bad:null,pl:0})};
+const cel=pid=>now()-t0+cst(pid).pen; // your time so far, misses included
+const cleft=(s,pid)=>Math.max(0,s.set.t*1000-cel(pid));
+function cfinish(pid,c){
+  const s=V(),st=cst(pid);if(st.done)return;st.done=true;
+  const ms=Math.round(Math.min(s.set.t*1000,cel(pid)));
+  if(c===0)sfx("right");
+  if(mode==="guest"){myAns={g:s.gid,n:s.n,c,ms,h:st.x};guestSend({ans:myAns});render();return}
+  if(pid===PID)myAns={n:s.n,c,ms};
+  answer(pid,c,ms,st.x);
+}
+function ctap(pid,id){
+  const s=V();if(!isColor(s)||s.phase!=="question"||held(s)||!cmine(s).includes(pid))return;
+  const st=cst(pid);if(st.done||(mode==="guest"&&myAns))return;
+  const pat=cpat(s,pid);
+  if(id===pat[st.i]){st.i++;if(st.i>=CLEN)return cfinish(pid,0);sfx("lock")}
+  else{st.pen+=CPEN;st.x++;st.bad={id,at:now()};sfx("wrong");try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+    if(cleft(s,pid)<=0)return cfinish(pid,-1);setTimeout(render,460)}
+  render();
+}
+// called every 100 ms while a pattern is open: timers, running out of time, and the reshuffle
+function cpaint(s){
+  if(held(s))return;
+  const T=s.set.t*1000;
+  for(const pid of cmine(s)){const st=cst(pid),left=st.done?0:cleft(s,pid);
+    const bar=document.getElementById("tb-"+pid),num=document.getElementById("tn-"+pid);
+    if(bar)bar.style.width=(left/T*100)+"%";if(num&&!st.done)num.textContent=Math.ceil(left/1000)+"s";
+    if(!st.done&&left<=0&&!(mode==="guest"&&myAns))cfinish(pid,-1);
+    const sec=Math.ceil(left/1000);if(pid===cmine(s)[0]&&!st.done&&sec<=5&&sec>0&&sec!==lastCount){lastCount=sec;sfx("count")}
+  }
+  const sl=Math.floor((now()-t0)/SHUF);if(sl!==cslot){cslot=sl;if(sl>0)sfx("tick");render()}
+}
+const ctile=(id,cls,extra)=>`<span class="ct${cls?" "+cls:""}"${extra||""}>${cshape(id)}</span>`;
+const cstrip=(pat,i,big)=>`<div class="cpat${big?" big":""}" aria-label="Pattern: ${pat.map(cname).join(", ")}">${pat.map((id,j)=>`${j?'<b class="arr">›</b>':""}${ctile(id,j<i?"got":j===i?"cur":"",` title="${cname(id)}"`)}`).join("")}</div>`;
+const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><span class="who">${s.players.length>1?s.players.map(p=>`<span class="st">${esc(p.name)} ${p.score.toLocaleString()}</span>`).join(""):`<span class="st">${s.players[0].score.toLocaleString()}</span>`}</span></div>`;
+function cspin(s){
+  const k="cs:"+s.gid+":"+s.n,a=fresh(k,1200)?" pop":"";
+  const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${esc(p.name)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
+  return `<div class="card">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. The board reshuffles every 2 seconds.</p><div class="cpreps">${pads}</div></div>`;
+}
+function cboard(s,pid){
+  const st=cst(pid),el=now()-t0,sl=Math.max(0,Math.floor(el/SHUF)),lay=clayout(s.cur.seed+(mode==="local"&&pid==="p2"?1:0),sl);
+  const dly=` style="animation-delay:-${Math.round(el%SHUF)}ms"`;
+  const bad=st.bad&&now()-st.bad.at<450?st.bad.id:-1;
+  return `<div class="cboard" data-sl="${sl}"${dly}>${lay.map(id=>`<button class="ct${id===bad?" bad":""}" data-a="ct" data-p="${esc(pid)}" data-t="${id}" aria-label="${cname(id)}" ${st.done?"disabled":""}>${cshape(id)}</button>`).join("")}</div><div class="shb"><i${dly}></i></div>`;
+}
+function cpane(s,pid){
+  const p=s.players.find(x=>x.pid===pid),st=cst(pid),pat=cpat(s,pid),pen=st.pen?`<span class="cpen">−${st.pen/1000}s</span>`:"";
+  const head=`<div class="meta" style="margin-top:8px">${mode==="local"?`<b>${esc(p.name)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
+<div class="timer"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,st.i,false)}`;
+  if(st.done){const a=p.a&&p.a.c!=null?p.a:(mode==="guest"?myAns:null)||{c:-1,ms:0};
+    return `<div class="cpane">${head}<div class="cdone ${a.c===0?"ok":"no"}"><b>${a.c===0?`Done in ${(a.ms/1000).toFixed(1)}s!`:"Out of time"}</b><span class="muted">${s.players.length>1?"Waiting for the others…":""}</span></div></div>`}
+  return `<div class="cpane">${head}${cboard(s,pid)}</div>`;
+}
+function cquestion(s){
+  const others=s.players.filter(p=>!cmine(s).includes(p.pid));
+  const status=others.length?`<div class="status">${others.map(p=>`<span class="st${p.a?" done":""}">${esc(p.name)}: ${p.a?"done!":"racing…"}</span>`).join("")}</div>`:"";
+  return `<div class="card cq">${chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${status}</div>`;
+}
+function creveal(s){
+  const T=s.set.t;const me=s.players.find(p=>p.pid===PID);
+  const rk=[...s.players].sort((a,b)=>{const x=a.a||{c:-1},y=b.a||{c:-1};return(x.c===0?0:1)-(y.c===0?0:1)||(x.ms||0)-(y.ms||0)});
+  const fin=rk.filter(p=>p.a&&p.a.c===0);
+  const place=p=>{const i=fin.indexOf(p);return i<0?"—":["1st","2nd","3rd","4th"][i]};
+  const row=p=>{const a=p.a||{c:-1,ms:T*1000,p:0};const ok=a.c===0,x=a.x||0;
+    const what=(ok?`Done in ${(a.ms/1000).toFixed(1)}s`:a.off?"Connection dropped":"Ran out of time")+(x?` · ${x} miss${x>1?"es":""} (−${x*CPEN/1000}s)`:"");
+    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${s.players.length>1?`<span class="place">${place(p)}</span> `:""}${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</div><div class="pts">+${a.p||0}</div><div class="w">${cstrip(cpat(s,p.pid),ok?CLEN:0,false)}<span class="muted">${what}</span></div></div>`};
+  const mine=(isOnline()||mode==="solo")&&me&&me.a;
+  const verdict=mine?(mine.c!==0?(mine.off?"Connection dropped":"Time's up!"):s.players.length===1?"Done!":fin[0]===me?"You were first!":`You finished ${place(me)}`)
+    :fin.length?`${esc(fin[0].name)} was first!`:"Nobody made it!";
+  const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
+  return `<div class="card">${chead(s)}<div class="meta" style="margin-top:14px"><b style="font:400 26px 'Lilita One',sans-serif">${verdict}</b></div>
+<div class="res" style="grid-template-columns:1fr">${rk.map(row).join("")}</div>
+${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</div>`;
+}
+
 // ---- engine (runs on host or local device) ----
 function newGame(players){
-  const game=draft.game==="word"?"word":"trivia";
+  const game=["word","color"].includes(draft.game)?draft.game:"trivia";
   const drag=game==="word"&&dragOn();
   G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
-     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick(drag):pick()};
+     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:game==="word"?wpick(drag):game==="color"?cpick():pick()};
   enterSpin();
 }
 let phaseAt=0;
@@ -373,8 +489,8 @@ let holdUntil=0,holdT=null,hostTimeoutT=null,awayT=null;
 const AWAY_GRACE=3000; // a player whose connection dropped still gets the whole clock (plus this) before the question ends without them
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
-function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:SPIN_MS)}
-function toSpin(){G.cur=isWord(G)?wpick(G.set.drag):pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emos={};G.phase="spin";G.step++;phaseAt=now();enterSpin()}
+function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:isColor(G)?3000:SPIN_MS)}
+function toSpin(){G.cur=isWord(G)?wpick(G.set.drag):isColor(G)?cpick():pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emos={};G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
   clearTimeout(hostTimeoutT);clearTimeout(awayT);
   go("question");
@@ -434,7 +550,7 @@ function answer(pid,c,ms,h){
   if(pid===PID)clearTimeout(hostTimeoutT);
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
   c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,G.set.t*1000));
-  p.a={c,ms,p:0};
+  p.a={c,ms,p:0};if(isColor(G))p.a.x=Math.max(0,+h||0);
   if(allIn())toReveal();else{publish();render()}
 }
 function toReveal(){
@@ -533,7 +649,7 @@ function guestSend(patch){nroom&&nroom.presence(patch).catch(()=>{})}
 // ---- shared clocks / animation, driven by whatever state we see ----
 function onState(){
   const s=V();if(!s)return;
-  if(s.phase==="spin"&&!isWord(s)){
+  if(s.phase==="spin"&&!isWord(s)&&!isColor(s)){
     const k=s.gid+":"+s.n;
     if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}
   }
@@ -555,6 +671,7 @@ function runSpin(cat,n){
 }
 function paintTimer(){
   const s=V();if(!s||s.phase!=="question")return false;
+  if(isColor(s)){cpaint(s);return true}
   const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(now()-t0)));
   const bar=document.getElementById("tbar"),num=document.getElementById("tnum");
   if(bar)bar.style.width=(left/T*100)+"%";
@@ -572,6 +689,7 @@ function startTick(){
 // ---- player actions ----
 function pickAnswer(pid,c){
   const s=V();if(!s||s.phase!=="question"||held(s))return;
+  if(isColor(s)){if(c===-1)cfinish(pid,-1);return}
   const ms=Math.round(now()-t0);
   if(isWord(s)){if(mode==="local"||mode==="solo")pid=activeP(s).pid;else if(activeP(s).pid!==PID)return}
   if(isDrag(s)){if(c===-1)dragCommit(true);return}
@@ -690,7 +808,7 @@ let quietBusy=false;
 function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy)return;quietBusy=true;
   const s=G;
-  if(s.phase==="spin"&&!isWord(s)){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
+  if(s.phase==="spin"&&!isWord(s)&&!isColor(s)){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n)}}
   if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;myRp=[];if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
 }
@@ -709,14 +827,16 @@ function view(){
   if(mode==="guest"&&!s)return `<div class="card"><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
   if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="card"><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
-  const V2=isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
+  const V2=isColor(s)?{lobby,spin:cspin,question:cquestion,reveal:creveal,round,over}:isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
   return V2[held(s)&&!(isWord(s)&&s.part===1)?"spin":s.phase](s);
 }
 function home(){
-  const on=roomState==="ok",w=draft.game==="word";
+  const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color";
   const mb=(g,t,d)=>`<button data-a="game" data-g="${g}" aria-pressed="${draft.game===g}"><b>${t}</b><span>${d}</span></button>`;
-  return `<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}</div>
-${w?`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
+  return `<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}</div>
+${cl?`<section class="hero"><div><h2>Three tiles. Two seconds. Go!</h2>
+<p>You each get a pattern of three tiles, a shape and a color. Tap them in order on the board, but it reshuffles every 2 seconds, so you have to find them again. A wrong tap costs 2 seconds. Fastest finish scores most.</p></div>
+<div class="card" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:w?`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
 <p>Each word has two parts. One of you picks what it means, then the other picks where it comes from, and you swap every word. Faster answers score more. Stuck? Take a clue for half points: a sentence using the word, or two wrong origins removed.</p></div>
 <div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`
 :`<section class="hero"><div><h2>Eight categories. One clock. Who knows more?</h2>
@@ -730,17 +850,17 @@ ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
 <div class="card"><h3>Join a game</h3><label for="cd">Game code</label><input id="cd" data-f="code" maxlength="4" placeholder="ABCD" value="${esc(draft.code)}" autocomplete="off" style="text-transform:uppercase">
 <button class="btn" data-a="join" style="margin-top:10px" ${on?"":"disabled"}>Join</button></div>
 <div class="card"><h3>Leaderboard</h3><p class="muted">${esc(lbSummary())}</p><button class="btn2" data-a="board">See leaderboard</button></div>
-<div class="card"><h3>Play solo</h3><p class="muted">${w?"Do both halves of every word yourself. Try to beat your best score.":"Just you against the clock. Try to beat your best score."}</p><button class="btn" data-a="solo-setup">Play solo</button></div>
-<div class="card"><h3>Play on one screen</h3><p class="muted">${w?"Sit side by side and take turns tapping the answers.":"Sit side by side. One player answers with keys 1–4, the other with 7–0, or tap your own pad."}</p><button class="btn" data-a="local-setup">Set up</button></div>
+<div class="card"><h3>Play solo</h3><p class="muted">${w?"Do both halves of every word yourself. Try to beat your best score.":cl?"Race the clock through every pattern. Try to beat your best score.":"Just you against the clock. Try to beat your best score."}</p><button class="btn" data-a="solo-setup">Play solo</button></div>
+<div class="card"><h3>Play on one screen</h3><p class="muted">${w?"Sit side by side and take turns tapping the answers.":cl?"Two boards side by side. Best on a tablet or laptop.":"Sit side by side. One player answers with keys 1–4, the other with 7–0, or tap your own pad."}</p><button class="btn" data-a="local-setup">Set up</button></div>
 </div>
 ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check your internet connection and reload. One-screen play still works.":"Connecting to online play…"}</p>`}`;
 }
 function settings(){
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
-  const w=draft.game==="word";
-  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay (co-op)</option></select></div></div>
+  const w=draft.game==="word",cl=draft.game==="color";
+  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay (co-op)</option><option value="color" ${cl?"selected":""}>Color Scramble</option></select></div></div>
 ${w?`<div class="row"><div><label for="wdrag">Origin style</label><select id="wdrag" data-f="wdrag"><option value="0" ${draft.wdrag==="1"?"":"selected"}>Pick each root's meaning</option><option value="1" ${draft.wdrag==="1"?"selected":""}>Drag & build</option></select></div></div>`:""}
-<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>`;
+<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[10,15,20,30]):sel("t","Seconds per question",[10,15,20,30])}</div>`;
 }
 function soloSetup(){
   return `<div class="card"><h2>Solo game</h2>
@@ -749,7 +869,7 @@ ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
 }
-const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t;
+const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":"");
 function localSetup(){
   return `<div class="card"><h2>One-screen game</h2>
 <div class="row"><div><label for="n1">Player 1 (keys 1–4)</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
@@ -764,7 +884,7 @@ function lobby(s){
 <p class="muted">${host?"Send this code to the other player. They open this same page and choose Join. Keep this page open: your browser runs the game.":"Waiting for the host to start the game."}</p>
 <div class="code">${esc(code)}</div>
 <h3 style="margin-top:16px">Players</h3><div class="status">${s.players.map(p=>`<span class="st done">${esc(p.name)}${p.pid===PID?" (you)":""}</span>`).join("")}${s.players.length<2?`<span class="st">Waiting for a player…</span>`:""}</div></div>
-<div class="card"><h3>Game settings</h3>${host?settings():`<p>${isWord(s)?`Wordplay (co-op${s.set.drag?", drag & build":""}): ${s.set.rounds} rounds × ${s.set.per} words, ${s.set.t} seconds per answer.`:`Trivia: ${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.`}</p>`}
+<div class="card"><h3>Game settings</h3>${host?settings():`<p>${isColor(s)?`Color Scramble: ${s.set.rounds} rounds × ${s.set.per} patterns, ${s.set.t} seconds each.`:isWord(s)?`Wordplay (co-op${s.set.drag?", drag & build":""}): ${s.set.rounds} rounds × ${s.set.per} words, ${s.set.t} seconds per answer.`:`Trivia: ${s.set.rounds} rounds × ${s.set.per} questions, ${s.set.t} seconds each.`}</p>`}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Leave</button>${host?`<button class="btn" data-a="start" ${s.players.length<2?"disabled":""}>Start game</button>`:""}</div></div></div>`;
 }
 const team=s=>s.players.reduce((a,p)=>a+p.score,0);
@@ -957,7 +1077,7 @@ function lbSummary(){
   return `${games.length} game${games.length>1?"s":""} played so far.`;
 }
 const lenLabel=l=>{const[r,q,t]=String(l||"").split("x");return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
-const modeLabel={solo:"Solo",duel:"Online",local:"One screen",word:"Wordplay"};
+const modeLabel={solo:"Solo",duel:"Online",local:"One screen",word:"Wordplay",color:"Color Scramble",csolo:"Color Scramble solo"};
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 function board(){
   const{games,table,best}=lbStats();
@@ -974,7 +1094,7 @@ ${games.length?`<div class="board">${games.slice(0,10).map(g=>{const top=Math.ma
 }
 function over(s){
   if(recorded!==s.gid&&window.TDLB){recorded=s.gid;
-    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,
+    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":isColor(s)?(mode==="solo"?"csolo":"color"):mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,
       players:isWord(s)?[{name:s.players.map(p=>clean(p.name)).join(" & "),score:team(s)}]:s.players.map(p=>({name:p.name,score:p.score}))})}
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
   const tie=lead.length>1&&lead[0].score===lead[1].score;
@@ -997,11 +1117,12 @@ ${isWord(s)?`${teamBar(s,p=>p.score,s.set.rounds*s.set.per*WMAX,true)}${legend(s
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=e.target.value;if(["name","name2","game","wt","wdrag"].includes(f))ls.set(f,e.target.value);
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","game","wdrag"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game,drag:dragOn()};publish()}
+  draft[f]=e.target.value;if(["name","name2","game","wt","ct","wdrag"].includes(f))ls.set(f,e.target.value);
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","ct","game","wdrag"].includes(f)){G.set={rounds:+draft.rounds,per:+draft.per,t:secs(),game:draft.game,drag:dragOn()};publish()}
   if(f==="game")render();
 });
 app.addEventListener("pointerdown",e=>{
+  const t=e.target.closest('[data-a="ct"]');if(t&&!t.disabled&&!e.button){e.preventDefault();return ctap(t.dataset.p,+t.dataset.t)}
   const b=e.target.closest('[data-a="ans"],[data-a="emo"]');if(!b||b.disabled||e.button)return;
   // the same tap's click can land on the next screen's button (an answer re-renders the screen), so act here only
   if(b.dataset.a==="emo")sendEmo(+b.dataset.c);else pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
@@ -1023,6 +1144,7 @@ app.addEventListener("click",e=>{
     mode="local";newGame([{pid:"p1",name:n1},{pid:"p2",name:n2}]);
   }
   else if(a==="start"){if(G.players.length>=2){const ps=G.players;newGame(ps)}}
+  else if(a==="ct"){if(!e.detail)ctap(b.dataset.p,+b.dataset.t)} // keyboard; taps act on pointerdown
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
   else if(a==="clue")useClue();
@@ -1038,6 +1160,7 @@ document.addEventListener("keydown",e=>{
   if(e.target.matches&&e.target.matches("input,select,textarea"))return;
   const s=V();if(!s)return;
   if(s.phase==="question"){
+    if(isColor(s))return;
     const k=e.key.toLowerCase();
     if(isWord(s)){
       const m={"1":0,"2":1,"3":2,"4":3,"7":0,"8":1,"9":2,"0":3,a:0,b:1,c:2,d:3};
