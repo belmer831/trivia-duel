@@ -2,7 +2,7 @@
 
 A two-player competitive trivia game that runs entirely in the browser.
 
-- A roulette picks one of 8 categories: Geography, Animals, Science, World History, Food & Drink, Sports & Games, Pop Culture, Arts & Literature.
+- A roulette picks one of 24 categories. Before a game you can optionally choose a theme pack (Classic, Movie Night, Explorer, Time Travelers, Brain Gym, Kids' Pick, Game Night Mix) or tap your own mix of categories; an empty basket plays them all.
 - Both players answer the same question against the clock. Correct answers score 500 points plus up to 500 more for speed; wrong answers and timeouts score 0.
 - The reveal shows the right answer, what the other player picked and a fun fact.
 - Games are played in rounds (default 3 rounds of 5 questions, 15 seconds each).
