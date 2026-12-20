@@ -54,9 +54,11 @@ button:disabled{opacity:.5;cursor:default}
 .wheel.pick .tile.on::after{content:"\2713";position:absolute;top:2px;right:5px;font-size:13px}
 .cpk{margin-top:14px}.cpk-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .btn2.sm{padding:8px 14px;width:auto;margin:0}
-.packs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.packs button{border:2px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;opacity:.75}
-.packs button[aria-pressed="true"]{opacity:1;background:#fff;color:#111}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.packs button{border:2px solid rgba(0,0,0,.12);background:#f4f5fb;color:#1b1f3b;border-radius:14px;padding:10px 8px;font:inherit;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:62px}
+.packs button b{font-size:14px;line-height:1.15}
+.packs button[aria-pressed="true"]{border-color:#ef4444;background:#fff1f1;box-shadow:0 0 0 2px #ef4444}
+.pdots{display:flex;flex-wrap:wrap;gap:3px}.pdots i{width:9px;height:9px;border-radius:50%;display:block}
 .chip{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:900;font-size:14px;padding:6px 12px;border-radius:99px}
 .chip svg{width:18px;height:18px}
 .qtext{font:400 clamp(24px,4vw,34px)/1.15 "Lilita One",Nunito,sans-serif;margin:14px 0 16px}
@@ -123,7 +125,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:560px){header{padding:10px 12px 4px;gap:6px;flex-wrap:nowrap}header h1{font-size:22px;white-space:nowrap}.tog,.pill{font-size:12px;min-height:30px;padding:4px 9px}
 .opts.sm .opt{min-height:40px;font-size:15px;padding:6px 10px}.opts.sm .opt .k{width:28px;height:28px}.fact{font-size:15px;line-height:1.4}main{padding:4px 10px 20px}.card{padding:14px;border-radius:18px}
 .qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
-@media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.wheel.many{grid-template-columns:repeat(4,minmax(0,1fr))}.wheel.many .tile{font-size:10px;padding:6px 2px}.code{font-size:38px}}
+@media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.wheel.many{grid-template-columns:repeat(4,minmax(0,1fr))}.packs{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel.many .tile{font-size:10px;padding:6px 2px}.code{font-size:38px}}
 .modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 16px}
 .ct{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:#f4f6ff;border:2px solid #dfe4f7;padding:10%;box-shadow:0 4px 0 rgba(0,0,0,.14);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .ct svg{width:100%;height:100%;display:block}
@@ -216,7 +218,7 @@ button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:sc
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><span class="pill" id="pill">Loading…</span></header>
 <main id="app"><div class="card"><h2>Trivia Duel</h2><p>Loading the game…</p></div></main>
-<script src="questions.js"></script>
+<script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
@@ -903,11 +905,12 @@ const wheel=(lit,idle,list=ALL)=>`<div class="wheel${idle?" idle":""}${list.leng
 // category basket: optional; tap a pack or tiles before the game starts
 function catPicker(){
   const b=draft.cats,pk=packOf(b);
-  const sum=b.length?(pk?`${pk.name} pack (${b.length} categories)`:`${b.length} categor${b.length===1?"y":"ies"} in your basket`):`All ${CATS.length} categories`;
-  return `<div class="cpk"><div class="cpk-h"><div><label style="margin:0">Categories</label><div class="muted" style="font-weight:800">${esc(sum)}</div></div>
-<button class="btn2 sm" data-a="cats-open" aria-expanded="${draft.pickOpen}">${draft.pickOpen?"Done":"Choose"}</button></div>
-${draft.pickOpen?`<p class="muted" style="margin:8px 0">Tap a pack, or tap tiles to add or remove them. An empty basket plays every category.</p>
-<div class="packs" role="group" aria-label="Theme packs">${PACKS.map((p,k)=>`<button data-a="pack" data-k="${k}" aria-pressed="${pk===p}">${esc(p.name)}</button>`).join("")}<button data-a="cats-clear" aria-pressed="${!b.length}">All categories</button></div>
+  const sum=b.length?(pk?`${pk.name}: ${b.map(i=>CATS[i].name).join(", ")}`:`Your mix (${b.length}): ${b.map(i=>CATS[i].name).join(", ")}`):`Every category, mixed together`;
+  const dots=c=>`<span class="pdots">${c.map(i=>`<i style="background:${CATS[i].col}"></i>`).join("")}</span>`;
+  return `<div class="cpk"><label style="margin:0 0 6px">Category pack</label>
+<div class="packs" role="group" aria-label="Category packs"><button data-a="cats-clear" aria-pressed="${!b.length}"><b>All ${CATS.length}</b>${dots(ALL)}</button>${PACKS.map((p,k)=>`<button data-a="pack" data-k="${k}" aria-pressed="${pk===p}"><b>${esc(p.name)}</b>${dots(p.c)}</button>`).join("")}<button data-a="cats-open" aria-pressed="${!!b.length&&!pk}" aria-expanded="${draft.pickOpen}"><b>${draft.pickOpen?"Hide tiles":"Custom mix"}</b><span class="muted" style="font-size:12px">tap tiles to pick</span></button></div>
+<p class="muted" style="margin:8px 0 0;font-size:14px;font-weight:700">${esc(sum)}</p>
+${draft.pickOpen?`<p class="muted" style="margin:8px 0;font-size:14px">Tap tiles to add or remove them. Starting from a pack works too.</p>
 <div class="wheel many pick" role="group" aria-label="Categories">${ALL.map(i=>`<button class="tile${b.includes(i)?" on":""}" data-a="cat" data-c="${i}" aria-pressed="${b.includes(i)}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</button>`).join("")}</div>`:""}</div>`;
 }
 function catsChanged(){ls.set("cats",draft.cats);if(mode==="host"&&G&&G.phase==="lobby"){G.set=setNow();publish()}render()}
