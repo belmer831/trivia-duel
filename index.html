@@ -122,6 +122,8 @@ button:disabled{opacity:.5;cursor:default}
 .nextbar .btn{width:100%}.wait{font-weight:800;color:var(--soft);text-align:center;margin:8px 0}
 .tog{background:rgba(255,255,255,.16);color:#fff;font-size:13px;min-height:36px;padding:4px 12px;border-radius:99px}
 .tog[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+.setw{position:relative}.setb{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:800;min-height:32px;height:32px;padding:0 12px 0 10px;border-radius:99px}.setb svg{width:20px;height:20px}
+.setm{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1c2a6b;box-shadow:0 8px 24px rgba(0,0,0,.35);min-width:130px}.setm[hidden]{display:none}.setm .tog{text-align:left}
 @media(max-width:560px){header{padding:10px 12px 4px;gap:6px;flex-wrap:nowrap}header h1{font-size:22px;white-space:nowrap}.tog,.pill{font-size:12px;min-height:30px;padding:4px 9px}
 .opts.sm .opt{min-height:40px;font-size:15px;padding:6px 10px}.opts.sm .opt .k{width:28px;height:28px}.fact{font-size:15px;line-height:1.4}main{padding:4px 10px 20px}.card{padding:14px;border-radius:18px}
 .qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
@@ -213,28 +215,28 @@ button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:sc
 .tag{font-size:12px;font-weight:900;padding:2px 8px;border-radius:99px;background:#ffb703;color:#3a2400;margin-left:6px;vertical-align:middle}
 @media(max-width:560px){.modes{gap:6px}.modes button{padding:8px 8px}.modes button b{font-size:17px}.modes button span{font-size:11px}.cboard{gap:6px}.word{margin-top:6px}}
 /* ---- category scenes (concept guide: docs/STYLE.md). A themed card is a phone-shaped stage: art top + bottom, UI floats between ---- */
-.card.th{--top:min(54cqw,24svh);--bot:min(40cqw,17svh);position:relative;isolation:isolate;overflow:hidden;max-width:460px;margin:0 auto;padding:0;container-type:inline-size;
+.card.th{--top:min(45.8cqw,180px);--bot:min(40cqw,17svh);position:relative;isolation:isolate;overflow:hidden;max-width:460px;margin:0 auto;padding:0;container-type:inline-size;
 background:var(--th-bg,#0f3d4b);color:#fff;min-height:min(calc(100svh - 84px),980px);display:flex;flex-direction:column;box-shadow:0 10px 0 rgba(0,0,0,.25)}
 .thbg{position:absolute;left:0;right:0;height:217cqw;z-index:-1;background-size:100% auto;background-repeat:no-repeat;pointer-events:none}
 .thbg.b{bottom:0;background-position:center bottom;-webkit-mask-image:linear-gradient(to top,#000 60cqw,transparent 100cqw);mask-image:linear-gradient(to top,#000 60cqw,transparent 100cqw)}
-.thbg.t{top:calc(var(--top) - 62cqw);background-position:center top;-webkit-mask-image:linear-gradient(#000 70cqw,transparent 105cqw);mask-image:linear-gradient(#000 70cqw,transparent 105cqw)}
-.thw{flex:1;display:flex;flex-direction:column;padding:var(--top) 16px var(--bot)}
-.thtop{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:62%}
-.thp{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:14px;line-height:1.1;padding:6px 12px;border-radius:99px;background:rgba(12,20,60,.82);color:#fff;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.thp.cat{font-size:15px;padding:7px 14px}.thp.cat svg{width:20px;height:20px}
+.thbg.t{top:0;background-position:center top;-webkit-mask-image:linear-gradient(#000 70cqw,transparent 105cqw);mask-image:linear-gradient(#000 70cqw,transparent 105cqw)}
+.thw{flex:1;display:flex;flex-direction:column;padding:var(--top) 18px var(--bot)}
+.thtop{position:absolute;top:12px;right:18px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:62%}
+.thp{display:inline-flex;align-items:center;gap:7px;font-weight:900;font-size:14px;line-height:1.1;height:24px;padding:0 12px;border-radius:99px;background:rgba(12,20,60,.82);color:#fff;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.thp.cat{font-size:15px;height:32px;padding:0 14px}.thp.pl{height:30px;min-width:142px;font-size:15px}.thp.pl .nm{flex:1}.thst .thp{height:28px}.thp.cat svg{width:20px;height:20px}
 .thp .dot,.thres .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--pc)}
 .thp .nm{color:var(--pc)}.thp .sc{min-width:2.6em;text-align:right}
-.thtime{display:flex;align-items:center;gap:12px}.thtime .timer{flex:1;margin:0;height:12px;background:rgba(8,14,50,.75)}
-.thtime #tnum{font:900 24px/1 Nunito,sans-serif;min-width:2.2em;text-align:right;text-shadow:0 2px 6px rgba(0,0,0,.5)}
-.th .qtext{font:900 clamp(21px,6.2cqw,27px)/1.2 Nunito,sans-serif;margin:8px 0 12px;text-shadow:0 2px 8px rgba(0,0,0,.55)}
-.th .opts{grid-template-columns:1fr;gap:9px}
-.th .opt{background:rgba(36,48,120,.92);color:#fff;border:2px solid rgba(255,255,255,.08);box-shadow:0 4px 0 rgba(6,10,40,.55);min-height:54px;padding:8px 12px;font-size:18px;border-radius:14px}
-.th .opt .k{background:#0f1a4f;color:#fff}
+.thtime{display:flex;align-items:center;gap:10px;height:10px}.thtime .timer{flex:1;margin:0;height:10px;background:rgba(8,14,50,.75)}
+.thtime #tnum{font:900 24px/1 Nunito,sans-serif;width:38px;flex:none;text-align:right;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.th .qtext{font:900 22px/26px Nunito,sans-serif;margin:14px 0 12px;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+.th .opts{grid-template-columns:1fr;gap:8px}
+.th .opt{background:rgba(36,48,120,.92);color:#fff;border:2px solid rgba(255,255,255,.08);box-shadow:0 4px 0 rgba(6,10,40,.55);min-height:52px;padding:8px 12px;font-size:17px;line-height:20px;border-radius:14px}
+.th .opt .k{background:#0f1a4f;color:#fff;width:32px;height:32px}
 @media(hover:hover){.th button.opt:hover:not(:disabled){border-color:#ffd166}}
 .th .opt.mine{border-color:#ffd166;background:rgba(58,52,120,.95)}.th .opt.dim{opacity:.6}
 .th .opt.right{background:#138a5c;border-color:#5ff0a8}.th .opt.wrong{background:#b8323a;border-color:#ff8a90}
 .th .opt .tag2{font-size:13px;font-weight:800;color:#b9ffd9;white-space:nowrap}.th .opt.wrong .tag2{color:#ffd0d3}
-.thst{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.thst .thp{font-size:14px;color:#ffd166}.thst .thp.idle{color:#fff}
+.thst{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.thst .thp{padding:0 16px}.thst .thp{font-size:14px;color:#ffd166}.thst .thp.idle{color:#fff}
 .thhead{font:900 22px/1.15 Nunito,sans-serif;color:#ffd166;margin:4px 0 0;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 .th .qtext.sm{font-size:clamp(19px,5.4cqw,23px);margin:4px 0 10px}
 .thres{margin-top:9px;padding:8px 14px;border-radius:14px;background:rgba(12,20,60,.86);display:grid;gap:4px}
@@ -245,13 +247,16 @@ background:var(--th-bg,#0f3d4b);color:#fff;min-height:min(calc(100svh - 84px),98
 .th .fact{margin-top:9px;background:rgba(12,20,60,.86);border:0;border-radius:14px;padding:10px 14px;font-size:15px;line-height:1.4;color:#fff}
 .th .fact b{color:#ffd166;font-size:15px}
 .th .nextbar{position:static;background:none;margin:12px 0 0;padding:0}.th .nextbar .btn{width:auto;min-width:52%}.th .nextbar .wait{text-align:left;color:#fff;display:inline-block;background:rgba(12,20,60,.82);padding:6px 14px;border-radius:99px;font-size:14px}
-.th .pads{margin-top:10px;grid-template-columns:1fr 1fr;gap:8px}.th .pad{background:rgba(12,20,60,.86);padding:8px}.th .pad .h{font-size:13px;margin-bottom:6px;gap:6px}.th .pad .bs{gap:6px}.th .pad button{background:#2a3a8f;min-height:38px;padding:4px}.th .opts:has(+.pads) .opt{min-height:46px}
-@media(max-height:700px){.card.th{--top:min(54cqw,20svh);--bot:min(40cqw,12svh)}.th .opt{min-height:46px;font-size:16px}.th .qtext{font-size:20px;margin:6px 0 8px}.thst{margin-top:8px}}
+.th .pads{margin-top:10px;grid-template-columns:1fr 1fr;gap:8px}.th .pad{background:rgba(12,20,60,.86);padding:8px}.th .pad .h{font-size:13px;margin-bottom:6px;gap:6px}.th .pad .bs{gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}.th .pad button{background:#2a3a8f;min-height:38px;padding:4px}.th .opts:has(+.pads) .opt{min-height:46px}
+@media(max-height:700px){.card.th{--top:min(45.8cqw,24svh);--bot:min(40cqw,12svh)}.th .qtext{margin:12px 0 10px}.thst{margin-top:8px}}
+@media(max-width:560px){header{height:46px;padding:0 16px 0 14px;flex-wrap:nowrap}
+body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.thm main{padding:0}
+body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><span class="pill" id="pill">Loading…</span></header>
+<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
 <main id="app"><div class="card"><h2>Trivia Duel</h2><p>Loading the game…</p></div></main>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
@@ -382,6 +387,11 @@ document.getElementById("tsfx").addEventListener("click",()=>{A.sfx=!A.sfx;ls.se
 document.getElementById("tmus").addEventListener("click",()=>{A.music=!A.music;ls.set("music",A.music);audioOn();if(A.mus)A.mus.gain.value=A.music?.5:0;paintToggles()});
 for(const ev of["pointerdown","keydown"])addEventListener(ev,audioOn,{capture:true,passive:true});
 paintToggles();
+{const b=document.getElementById("tset"),m=document.getElementById("setm");
+const show=v=>{m.hidden=!v;b.setAttribute("aria-expanded",v)};
+b.addEventListener("click",e=>{e.stopPropagation();show(m.hidden)});
+addEventListener("click",e=>{if(!m.hidden&&!m.contains(e.target))show(false)});
+addEventListener("keydown",e=>{if(e.key==="Escape")show(false)})}
 // sound cues follow what this screen shows
 let cueKey="",lastCount=0;
 function cues(s){
@@ -924,7 +934,7 @@ function render(){
   const html=view();
   if(html!==last){
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
-    app.innerHTML=html;last=html;setEl(app);paintTimer();
+    app.innerHTML=html;last=html;document.body.classList.toggle("thm",!!app.querySelector(".card.th"));setEl(app);paintTimer();
     if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(sel,sel)}catch(x){}}}
   }
 }
@@ -1126,14 +1136,18 @@ function wreveal(s){
 ${nextBtn(s,end?"See final results":last?"See round results":"Next word")}</div>`;
 }
 // ---- category scenes: art that frames the question card (see docs/STYLE.md). Add a category by id. ----
-const THEMES={14:{bg:"#0f3d4b",img:{q:"assets/themes/dino-question.webp",l:"assets/themes/dino-locked.webp",r:"assets/themes/dino-reveal.webp"}}};
+const THEMES={
+ 1:{bg:"#04313c",img:{q:"assets/themes/animals-question.webp",l:"assets/themes/animals-locked.webp",r:"assets/themes/animals-reveal.webp"}},
+ 2:{bg:"#1d022b",img:{q:"assets/themes/science-question.webp",l:"assets/themes/science-locked.webp",r:"assets/themes/science-reveal.webp"}},
+ 13:{bg:"#110b31",img:{q:"assets/themes/space-question.webp",l:"assets/themes/space-locked.webp",r:"assets/themes/space-reveal.webp"}},
+ 14:{bg:"#02414e",img:{q:"assets/themes/dino-question.webp",l:"assets/themes/dino-locked.webp",r:"assets/themes/dino-reveal.webp"}}};
 const THCOL=["#4cc9f0","#ffc93c","#ff8fab","#9ef01a","#c77dff","#ff9f1c"];
 const thcol=(s,p)=>THCOL[Math.max(0,s.players.indexOf(p))%THCOL.length];
 const thPre=new Set();
 function thPreload(c){const t=THEMES[c];if(!t||thPre.has(c))return;thPre.add(c);for(const u of Object.values(t.img)){const i=new Image();i.src=u}}
 function thCard(s,stage,inner){
   const t=THEMES[s.cur.cat],u=t.img[stage];
-  const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="nm">${esc(p.name)}</span><span class="sc">${p.score.toLocaleString()}</span></span>`).join("")}</div>`;
+  const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp pl" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="nm">${esc(p.name)}</span><span class="sc">${p.score.toLocaleString()}</span></span>`).join("")}</div>`;
   return `<div class="card th" style="--th-bg:${t.bg}"><div class="thbg b" style="background-image:url('${u}')"></div><div class="thbg t" style="background-image:url('${u}')"></div>${pills}<div class="thw">${inner}</div></div>`;
 }
 function spin(s){
