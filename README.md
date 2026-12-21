@@ -44,3 +44,4 @@ The host's page owns the board; a guest's taps show right away and the host sett
 - `net.js` – the peer-to-peer room
 - `peerjs.min.js` – PeerJS 1.5.5 (MIT)
 - `mqtt.min.js` – MQTT.js 5.18.0 (MIT)
+- `assets/themes/` – illustrated category scenes (Dinosaurs so far); see `docs/STYLE.md` for the concept guide
