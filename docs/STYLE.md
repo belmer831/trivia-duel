@@ -1,6 +1,6 @@
 # Trivia Duel concept guide: category scenes
 
-Reference mockup: [concept/dinosaurs-mockup.jpg](concept/dinosaurs-mockup.jpg) (Dinosaurs, the first category styled this way).
+Reference mockup: [concept/dinosaurs-mockup.jpg](concept/dinosaurs-mockup.jpg). Styled so far: Animals (1), Science (2), Space & Astronomy (13), Dinosaurs (14).
 
 ## The idea
 Each category gets its own illustrated scene that frames the question card, and the art reacts to the game:
@@ -17,6 +17,23 @@ Each category gets its own illustrated scene that frames the question card, and 
 - A "payoff" object sits in the **bottom ~25%**, centre-right (leave the bottom-left clear for the status pill / Next button).
 - The middle is soft, dark, low-detail background so white text and navy answer cards read on top of it.
 - Save as WebP (quality ~78, ~100 KB each) in `assets/themes/<key>-question.webp`, `-locked.webp`, `-reveal.webp`.
+
+## Pixel guide (393 x 734 phone viewport, browser bars excluded)
+| Element | X | Y | W | H |
+|---|---|---|---|---|
+| Header (Trivia Duel + Settings) | 0 | 0 | 393 | 46 |
+| Settings button | 275 | 7 | 102 | 32 |
+| Category pill | 187 | 58 | 188 | 32 |
+| Round progress | 215 | 96 | 160 | 24 |
+| Player 1 / Player 2 | 233 | 126 / 162 | 142 | 30 |
+| Timer bar | 18 | 226 | 309 | 10 |
+| Question | 18 | 250 | 357 | adaptive |
+| Answer stack | 18 | below question | 357 | adaptive |
+| Player status | 18 | 12 below last answer | ~143 | 28 |
+
+- Question 22 px / 26 px line height. Answers 17 px / 20 px. One-line answer 52 px tall, two-line 60 px, 8 px between.
+- Timer and question never move; answers grow one by one as their text wraps. The bottom art stays pinned to the bottom of the card.
+- On phones the themed card runs edge to edge under a navy 46 px header; Sound and Music live in the Settings menu.
 
 ## Layout (phone-first card, max 460 px wide)
 - Top right, stacked pills: category (category colour + icon), `Round x/y · Q a/b`, one score pill per player with a colour dot.
