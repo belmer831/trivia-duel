@@ -1,5 +1,6 @@
 /* Phone scenes. Only art is cropped. The document grows for larger fonts and longer copy. */
 :root {
+  --header-height:48px;
   --display: "Lilita One", Nunito, sans-serif;
   --sun: #ffda7e;
   --navy: #10193e;
@@ -20,11 +21,20 @@ header {position:relative;z-index:5}
 }
 .setm .tog+.tog {border-top:1px solid #ffffff24;border-radius:0}
 @media(max-width:560px){
-  header {height:48px;background:#172552;padding:0 14px}
+  header {height:var(--header-height);background:#172552;padding:0 14px}
   header h1 {font-size:clamp(18px,6vw,24px);letter-spacing:0}
   header .pill {display:flex;align-items:center;background:none;padding:0;font-size:12px}
   .setb {font-size:13px}
   main:has(> :is(.portal,.room,.setup,.podium,.scoreboard)) {padding:0}
+}
+/* Give iOS a solid top edge to extend behind the Home Screen status bar.
+   Keep the 48px control row when the viewport exposes a safe-area inset. */
+@media (display-mode:standalone) and (max-width:560px) {
+  :root {
+    --header-height:calc(48px + env(safe-area-inset-top, 0px));
+    scroll-padding-top:var(--header-height)
+  }
+  header {position:sticky;top:0;padding-top:env(safe-area-inset-top, 0px)}
 }
 @media(max-width:360px){
   header {gap:3px;padding-inline:8px}
@@ -34,7 +44,7 @@ header {position:relative;z-index:5}
 }
 :is(.portal,.room,.setup,.podium,.scoreboard) {
   color-scheme:dark;max-width:480px;margin:auto;padding:16px 17px;
-  min-height:calc(100svh - 48px);border-radius:0;color:#f8f9ff;
+  min-height:calc(100svh - var(--header-height));border-radius:0;color:#f8f9ff;
   background:radial-gradient(ellipse 110% 540px at 100% 0,#293e85,transparent),linear-gradient(165deg,#17285b,#101435);
   --soft:#c4d0ed;--card:#101c44;--line:#485e9a;--ink:#f8f9ff;
   overflow-wrap:anywhere
@@ -117,7 +127,7 @@ header {position:relative;z-index:5}
 .room:has(.person:nth-child(4)) .person {padding:5px 7px}
 
 /* The score stack participates in flow so a fourth player cannot cover the clock. */
-body.thm .card.th {border-radius:0;min-height:calc(100svh - 48px)}
+body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height))}
 .thbg.t {top:-10cqw}
 .thbg.b {bottom:-7cqw}
 .thw {padding:0 18px min(28cqw,14svh);overflow-wrap:anywhere}
@@ -166,7 +176,7 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - 48px)}
   --soft:#e4eaff;--ink:#fff;color:white;color-scheme:dark;
   background:linear-gradient(#091436ba,transparent 25%),#081939 url("assets/coin-table.webp") center/100% 100% no-repeat;
   display:flex;flex-direction:column;max-width:480px;margin:auto;
-  min-height:calc(100svh - 48px);padding:15px 16px 0;overflow-wrap:anywhere;
+  min-height:calc(100svh - var(--header-height));padding:15px 16px 0;overflow-wrap:anywhere;
   text-align:center;container-type:inline-size
 }
 .coin-stage .meta {font-size:14px;gap:7px;position:relative;z-index:1}
