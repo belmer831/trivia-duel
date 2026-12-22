@@ -1,11 +1,15 @@
 /* Phone scenes. Only art is cropped. The document grows for larger fonts and longer copy. */
 :root {
   --header-height:48px;
+  --viewport:100svh;
+  --play-height:calc(var(--viewport) - var(--header-height));
   --display: "Lilita One", Nunito, sans-serif;
   --sun: #ffda7e;
   --navy: #10193e;
   --panel: linear-gradient(130deg,#263c7c,#1a2a5c);
 }
+@supports (height:100dvh) { :root {--viewport:100dvh} }
+body {min-height:var(--viewport)}
 header {position:relative;z-index:5}
 .setm {width:204px;padding:8px 14px;background:#263b77;border:1px solid #5368a4}
 .setm .tog {
@@ -48,7 +52,7 @@ header {position:relative;z-index:5}
 }
 :is(.portal,.room,.setup,.podium,.scoreboard) {
   color-scheme:dark;max-width:480px;margin:auto;padding:16px 17px;
-  min-height:calc(100svh - var(--header-height));border-radius:0;color:#f8f9ff;
+  min-height:var(--play-height);border-radius:0;color:#f8f9ff;
   background:radial-gradient(ellipse 110% 540px at 100% 0,#293e85,transparent),linear-gradient(165deg,#17285b,#101435);
   --soft:#c4d0ed;--card:#101c44;--line:#485e9a;--ink:#f8f9ff;
   overflow-wrap:anywhere
@@ -130,11 +134,41 @@ header {position:relative;z-index:5}
 .room:has(.person:nth-child(4)) .ticket .code span {height:39px}
 .room:has(.person:nth-child(4)) .person {padding:5px 7px}
 
+/* Share one row between the invite and the code. Leave room for all four pack rows. */
+@media(max-width:560px){
+  .room:not(.guest) {gap:6px;padding-top:8px}
+  .room:not(.guest) .ticket {
+    display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;
+    text-align:left;padding:7px 10px;line-height:1.2
+  }
+  .room:not(.guest) .ticket .code {grid-area:1/2/3/3;margin:0}
+  .room:not(.guest) .ticket .code span {width:clamp(27px,9vw,42px);height:40px;margin:0 2px;font-size:27px}
+  .room:not(.guest) .ticket small {font-size:12px}
+  .room:not(.guest) .person {padding:4px 6px}
+  .room:not(.guest) .person small {display:inline;margin-left:5px;font-weight:700}
+  .room:not(.guest) label[for=game] {font-size:19px}
+  .room:not(.guest) select {min-height:40px;padding-block:4px}
+  .room:not(.guest) label:not([for=game]) {font-size:12px}
+  .room:not(.guest) .pack-label {margin-bottom:3px}
+  .room:not(.guest) .make-pack {min-height:44px}
+  .room:not(.guest) .make-pack .pack-art {--size:44px}
+  /* Divide spare room among the pack rows. Leave the dock in document flow. */
+  .room .cpk {display:flex;flex-direction:column;flex:1 0 auto}
+  .room .cpk .packs {flex:1 0 auto;grid-auto-rows:1fr;margin-top:9px;gap:6px}
+  .room .cpk .packs button {min-height:52px;padding-block:4px}
+  .room .packs .pack-art {height:min(100%,83px);width:auto;aspect-ratio:1}
+  .room .packs b {font-size:clamp(15px,4.65cqw,18px);max-width:65%}
+  .room .packs small {margin-top:2px}
+  .room:not(.guest) .dock {position:static}
+  .room .dock,.setup>.row:last-child {padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .room .dock,.setup>.row:last-child,.podium>.row:last-child,.podium .nextbar {padding-top:8px}
+}
+
 /* The score stack participates in flow so a fourth player cannot cover the clock. */
-body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height))}
+body.thm .card.th {border-radius:0;min-height:var(--play-height)}
 .thbg.t {top:calc(-10cqw - var(--lift,0cqw))}
 .thbg.b {bottom:-3cqw}
-.thw {padding:0 18px min(28cqw,14svh);overflow-wrap:anywhere}
+.thw {padding:0 18px max(12px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
 .thtop {
   position:static;max-width:100%;padding-top:10px;min-height:min(42.5cqw,180px);
   flex:none;gap:5px;padding-bottom:6px
@@ -181,7 +215,7 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height)
   --soft:#e4eaff;--ink:#fff;color:white;color-scheme:dark;
   background:linear-gradient(#091436ba,transparent 25%),#081939 url("assets/coin-table.webp") center/100% 100% no-repeat;
   display:flex;flex-direction:column;max-width:480px;margin:auto;
-  min-height:calc(100svh - var(--header-height));padding:15px 16px 0;overflow-wrap:anywhere;
+  min-height:var(--play-height);padding:15px 16px 0;overflow-wrap:anywhere;
   text-align:center;container-type:inline-size;
   overflow:clip
 }
@@ -194,7 +228,7 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height)
 }
 .coin-stage .meta {
   font-size:14px;gap:7px;position:relative;z-index:1;align-content:flex-start;
-  min-height:calc((100svh - var(--header-height)) * .51 - var(--diameter)/2 - var(--title-height) - var(--draw-gap) - 15px)
+  min-height:calc(var(--play-height) * .51 - var(--diameter)/2 - var(--title-height) - var(--draw-gap) - 15px)
 }
 .coin-stage .who {justify-content:flex-start}
 .coin-stage .st {background:#192958de;padding:5px 10px;line-height:1.4}
@@ -269,6 +303,22 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height)
 .podium .bar:not(.breakdown .bar)>span:first-child {color:var(--player)}
 .choice.hit {color:#93ffd8}
 .sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:740px){
+  .thtop {gap:3px;padding-block:6px;min-height:min(40cqw,155px)}
+  .stage-r .thtop {min-height:min(44cqw,170px)}
+  .thtop .thp,.thtop .pl {font-size:12.5px;min-height:23px;padding-block:3px}
+  .th .qtext {margin-block:4px 8px}
+  .th .opt {padding-block:5px;min-height:46px}
+  .th .opts {gap:6px}
+  .th .thst,.th .nextbar,.th .fact,.thres {margin-top:7px}
+  .th .fact {padding-block:6px}
+}
+@media(max-height:820px){
+  .party.stage-r .thres {gap:4px;padding-block:6px}
+  .party.stage-r :is(.fact,.nextbar,.thres) {margin-top:6px}
+  .party.stage-r .fact {padding-block:6px}
+  .party.stage-r .qtext {margin-bottom:6px}
+}
 .th .thst {max-width:100%}
 .th .thst .thp {overflow-wrap:anywhere}
 @media(max-width:359px){
@@ -281,7 +331,7 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height)
 }
 
 /* Category packs. Keep the cover sheet independent of the full-size question art. */
-.setup:has(.cpk) {display:flex;flex-direction:column;padding:10px 17px 0;gap:7px}
+.setup:has(.cpk) {display:flex;flex-direction:column;padding:8px 17px 0;gap:6px}
 .setup:has(.cpk)>h2 {margin:0;font-size:25px}
 .setup:has(.cpk) label {margin-top:0}
 .setup:has(.cpk) :is(input,select) {min-height:40px;padding-block:5px}
@@ -484,12 +534,15 @@ button.topic {min-height:50px}
 .award-detail .rt [scope=row] {min-width:5em}
 .round-award .row {flex-wrap:wrap}
 .championship .award-hero {padding-block:8px 16px}
+/* Longer leaderboards trade decorative space for readable rows and controls. */
+.championship:has(.award-row:nth-child(5)) .award-emblem {height:min(16svh,36cqw)}
 @media(max-height:710px){
   .coin-stage>* {--diameter:min(70cqw,30svh);--draw-gap:10px;--title-height:80px}
   .coin-stage .meta {gap:4px;font-size:13px}
   .coin-stage .st {padding:3px 8px;font-size:12px}
   .coin-title h2 {font-size:min(9cqw,27px)}
   .award-hero {padding-block:8px 12px}
+  .championship:has(.award-row:nth-child(5)) .award-emblem {height:12svh}
   .award-emblem {width:min(30cqw,15svh);margin-bottom:4px}
   .championship .award-emblem {height:14svh}
   .award-row {padding-block:6px;min-height:38px}
