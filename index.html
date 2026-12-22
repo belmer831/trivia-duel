@@ -50,15 +50,6 @@ button:disabled{opacity:.5;cursor:default}
 .wheel.many{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .wheel.many .tile{font-size:10.5px;padding:7px 3px;border-radius:12px;box-shadow:0 3px 0 rgba(0,0,0,.22)}
 .wheel.many .tile svg{width:22px;height:22px;margin-bottom:4px}
-.wheel.pick .tile{border:0;font-family:inherit;cursor:pointer;opacity:.45;position:relative}
-.wheel.pick .tile.on{opacity:1;outline:3px solid #fff;box-shadow:0 0 0 5px rgba(0,0,0,.25)}
-.cpk{margin-top:14px}.cpk-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.btn2.sm{padding:8px 14px;width:auto;margin:0;white-space:nowrap;flex:none}
-.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.packs button{border:2px solid rgba(0,0,0,.12);background:#f4f5fb;color:#1b1f3b;border-radius:14px;padding:10px 8px;font:inherit;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:62px}
-.packs button b{font-size:14px;line-height:1.15}
-.packs button[aria-pressed="true"]{border-color:#ef4444;background:#fff1f1;box-shadow:0 0 0 2px #ef4444}
-.pdots{display:flex;flex-wrap:wrap;gap:3px}.pdots i{width:9px;height:9px;border-radius:50%;display:block}
 .chip{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:900;font-size:14px;padding:6px 12px;border-radius:99px}
 .chip svg{width:18px;height:18px}
 .qtext{font:400 clamp(24px,4vw,34px)/1.15 "Lilita One",Nunito,sans-serif;margin:14px 0 16px}
@@ -127,7 +118,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:560px){header{padding:10px 12px 4px;gap:6px;flex-wrap:nowrap}header h1{font-size:22px;white-space:nowrap}.tog,.pill{font-size:12px;min-height:30px;padding:4px 9px}
 .opts.sm .opt{min-height:40px;font-size:15px;padding:6px 10px}.opts.sm .opt .k{width:28px;height:28px}.fact{font-size:15px;line-height:1.4}main{padding:4px 10px 20px}.card{padding:14px;border-radius:18px}
 .qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
-@media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.wheel.many{grid-template-columns:repeat(4,minmax(0,1fr))}.packs{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel.many .tile{font-size:10px;padding:6px 2px}.code{font-size:38px}}
+@media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.wheel.many{grid-template-columns:repeat(4,minmax(0,1fr))}.wheel.many .tile{font-size:10px;padding:6px 2px}.code{font-size:38px}}
 .modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 16px}
 .ct{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:#f4f6ff;border:2px solid #dfe4f7;padding:10%;box-shadow:0 4px 0 rgba(0,0,0,.14);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .ct svg{width:100%;height:100%;display:block}
@@ -254,11 +245,12 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="portrait.css">
+<link rel="stylesheet" href="portrait.css?v=packs1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
 <main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
+<dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
 <script src="peerjs.min.js"></script>
@@ -417,7 +409,7 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),pickOpen:false,name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct",20),game:ls.get("game","trivia")};
+let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct",20),game:ls.get("game","trivia")};
 const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:+draft.t;
 draft.wdrag=ls.get("wdrag","0");
 const dragOn=()=>draft.game==="word"&&draft.wdrag==="1";
@@ -948,17 +940,127 @@ function onStateQuiet(){ // host/local: start clocks without recursion
   quietBusy=false;
 }
 const wheel=(lit,idle,list=ALL)=>`<div class="wheel${idle?" idle":""}${list.length>12?" many":""}">${list.map(i=>`<div class="tile${i===lit?" lit":""}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</div>`).join("")}</div>`;
-// category basket: optional; tap a pack or tiles before the game starts
-function catPicker(){
-  const b=draft.cats.length===CATS.length?[]:draft.cats,pk=packOf(b),on=i=>draft.blank?false:!b.length||b.includes(i); // an empty basket means every category, so every tile lights up
-  const sum=b.length?(pk?`${pk.name}: ${b.map(i=>CATS[i].name).join(", ")}`:`Your mix (${b.length}): ${b.map(i=>CATS[i].name).join(", ")}`):draft.blank?`No tiles picked yet. Tap the ones you want (if you start with none, you get every category).`:`Every category, mixed together`;
-  const dots=c=>`<span class="pdots">${c.map(i=>`<i style="background:${CATS[i].col}"></i>`).join("")}</span>`;
-  return `<div class="cpk"><label style="margin:0 0 6px">Category pack</label>
-<div class="packs" role="group" aria-label="Category packs"><button data-a="cats-clear" aria-pressed="${!b.length&&!draft.blank}"><b>All ${CATS.length}</b>${dots(ALL)}</button>${PACKS.map((p,k)=>`<button data-a="pack" data-k="${k}" aria-pressed="${pk===p}"><b>${esc(p.name)}</b>${dots(p.c)}</button>`).join("")}<button data-a="cats-open" aria-pressed="${!!b.length&&!pk}" aria-expanded="${draft.pickOpen}"><b>${draft.pickOpen?"Hide tiles":"Custom mix"}</b><span class="muted" style="font-size:12px">tap tiles to pick</span></button></div>
-<p class="muted" style="margin:8px 0 0;font-size:14px;font-weight:700">${esc(sum)}</p>
-${draft.pickOpen?`<div class="cpk-h" style="margin:8px 0"><p class="muted" style="margin:0;font-size:14px">Tap tiles to add or remove them.</p><button class="btn2 sm" data-a="cats-none">Clear tiles</button></div>
-<div class="wheel many pick" role="group" aria-label="Categories">${ALL.map(i=>`<button class="tile${on(i)?" on":""}" data-a="cat" data-c="${i}" aria-pressed="${on(i)}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</button>`).join("")}</div>`:""}</div>`;
+// The first eight squares of assets/packs.webp are in display order. The ninth is the builder.
+const packCards=[{name:"All "+ALL.length,c:ALL},...PACKS];
+const packLabels=[
+  ["Every topic","A little bit of everything.",1],
+  ["Maps & animals","From the atlas to the dinner table.",0],
+  ["Movies & music","From the big screen to the arcade.",9],
+  ["Dinos & space","Dig up fossils. Explore outer space.",14],
+  ["Myths & history","Meet legends and great inventors.",19],
+  ["Riddles & science","Crack riddles and test your science.",23],
+  ["Toons & dinos","Meet dinosaurs and cartoon heroes.",1],
+  ["Sports & music","Songs, sports and friendly rivalries.",6]
+];
+function packPicture(i){
+  const axis=["0.2%","50%","99.8%"];
+  return `<span class="pack-art" aria-hidden="true" style="background-position:${axis[i%3]} ${axis[Math.floor(i/3)]}"></span>`;
 }
+function catPicker(){
+  const selected=draft.cats.length?packCards.findIndex(p=>sameSet(draft.cats,p.c)):0;
+  const custom=selected<0;
+  const summary=custom?(draft.cats.length===1?CATS[draft.cats[0]].name:"My mix · "+draft.cats.length+" categories"):packCards[selected].name;
+  const cards=packCards.map((p,i)=>`
+    <button data-a="preview-pack" data-k="${i}" aria-haspopup="dialog" aria-pressed="${selected===i}">
+      ${packPicture(i)}<b>${esc(p.name)}</b><small>${esc(packLabels[i][0])}</small>
+      ${selected===i?'<span aria-hidden="true">✓</span>':""}
+    </button>`).join("");
+  return `<section class="cpk">
+    <div class="pack-label"><h3>Category packs</h3>
+      <button class="chosen" data-a="${custom?"edit-mix":"preview-pack"}" data-k="${selected}" aria-haspopup="dialog"
+        aria-label="${esc(summary)} selected. ${custom?"Edit mix":"View pack"}">${selected===0?"Tap to preview":`✓ ${esc(summary)} ${custom?"· Edit":"›"}`}</button>
+    </div>
+    <button class="make-pack" data-a="build-pack" aria-haspopup="dialog">${packPicture(8)}Build your own <span aria-hidden="true">+</span></button>
+    <div class="packs">${cards}</div>
+  </section>`;
+}
+
+// Keep the dialog outside #app. A player joining can repaint the lobby mid-edit.
+const packDialog=document.getElementById("pack-dialog");
+const closePack='<button class="pack-close" data-pack="close" aria-label="Close">×</button>';
+let previewIndex=0,sampleIndex=0,pendingCats=new Set();
+function categoryTile(i,editing){
+  const tag=editing?"button":"div";
+  const action=editing?`data-pack="toggle" data-i="${i}" aria-pressed="${pendingCats.has(i)}"`:"";
+  return `<${tag} class="topic" ${action}><i style="--tone:${CATS[i].col}">${svg(i)}</i>${esc(CATS[i].name)}</${tag}>`;
+}
+function packSample(){
+  // Read a sample directly, without consuming a question or modifying the game's draw.
+  const ids=packCards[previewIndex].c;
+  const start=Math.max(0,ids.indexOf(packLabels[previewIndex][2]));
+  const cat=ids[(start+sampleIndex)%ids.length],bank=QBANK[cat];
+  const row=bank[Math.floor(sampleIndex/ids.length)%bank.length];
+  return `<small>Sample · ${esc(CATS[cat].name)}</small><p>${esc(row[0])}</p>`;
+}
+function showPackSheet(content){
+  packDialog.innerHTML=closePack+content;
+  if(!packDialog.open)packDialog.showModal();
+  packDialog.querySelector("#pack-heading").focus({preventScroll:true});
+}
+function previewPack(i){
+  previewIndex=i;
+  sampleIndex=0;
+  const p=packCards[i];
+  showPackSheet(`
+    <div class="pack-cover">${packPicture(i)}<small>${p.c.length} categories</small>
+      <h2 id="pack-heading" tabindex="-1">${esc(p.name)}</h2><p>${esc(packLabels[i][1])}</p></div>
+    <div class="pack-scroll">
+      <h3>What’s inside</h3>
+      <div class="topic-grid">${p.c.map(c=>categoryTile(c,false)).join("")}</div>
+      <div class="pack-sample"><button data-pack="another">↻ Another</button>
+        <div aria-live="polite">${packSample()}</div></div>
+    </div>
+    <div class="pack-buttons"><button data-pack="edit">Edit pack</button>
+      <button class="btn" data-pack="apply">Use this pack ✓</button></div>`);
+}
+function editPack(ids){
+  pendingCats=new Set(ids);
+  showPackSheet(`
+    <div class="mix-heading"><h2 id="pack-heading" tabindex="-1">Build your own</h2>
+      <p>Pick one category or mix your favorites.</p></div>
+    <div class="mix-tools"><strong aria-live="polite"></strong>
+      <button data-pack="all">All ${ALL.length}</button><button data-pack="clear">Clear</button></div>
+    <div class="pack-scroll"><div class="topic-grid">${ALL.map(c=>categoryTile(c,true)).join("")}</div></div>
+    <div class="pack-buttons"><button data-pack="close">Cancel</button>
+      <button class="btn" data-pack="save">Use my mix ✓</button></div>`);
+  reflectMix();
+}
+function reflectMix(){
+  packDialog.querySelector(".mix-tools strong").textContent=pendingCats.size+" of "+ALL.length+" selected";
+  packDialog.querySelector('[data-pack="save"]').disabled=!pendingCats.size;
+  for(const el of packDialog.querySelectorAll("[data-i]"))el.setAttribute("aria-pressed",pendingCats.has(+el.dataset.i));
+}
+function applyPack(ids){
+  if(!ids.length)return;
+  packDialog.close();
+  // The game stores the full set as an empty array.
+  draft.cats=ids.length===ALL.length?[]:[...ids];
+  catsChanged();
+}
+packDialog.addEventListener("click",e=>{
+  if(e.target===packDialog){
+    const r=packDialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)packDialog.close();
+    return;
+  }
+  const button=e.target.closest("[data-pack]");
+  if(!button||button.disabled)return;
+  const i=+button.dataset.i;
+  switch(button.dataset.pack){
+    case "close":return packDialog.close();
+    case "another":
+      sampleIndex++;
+      packDialog.querySelector(".pack-sample [aria-live]").innerHTML=packSample();
+      return;
+    case "edit":return editPack(packCards[previewIndex].c);
+    case "apply":return applyPack(packCards[previewIndex].c);
+    case "save":return applyPack([...pendingCats]);
+    case "toggle":if(pendingCats.has(i))pendingCats.delete(i);else pendingCats.add(i);break;
+    case "all":pendingCats=new Set(ALL);break;
+    case "clear":pendingCats.clear();break;
+  }
+  reflectMix();
+});
 function catsChanged(){ls.set("cats",draft.cats);if(mode==="host"&&G&&G.phase==="lobby"){G.set=setNow();publish()}render()}
 const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${esc(CATS[c].name)}</span>`;
 function bars(players,key){
@@ -1024,8 +1126,8 @@ ${w?`<div class="row"><div><label for="wdrag">Origin style</label><select id="wd
 <div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[10,15,20,30]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
 }
 function soloSetup(){
-  return `<div class="card setup"><h2>Solo game</h2>
-<label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}">
+  return `<div class="card setup solo"><h2>Solo game</h2>
+<div class="solo-name"><label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
 ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
@@ -1384,11 +1486,9 @@ app.addEventListener("click",e=>{
   else if(a==="commit")dragCommit(false);
   else if(a==="emo"){if(!e.detail)sendEmo(+b.dataset.c)} // taps are handled on pointerdown; this is keyboard
   else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
-  else if(a==="cats-open"){draft.pickOpen=!draft.pickOpen;render()}
-  else if(a==="cat"){const c=+b.dataset.c,cur=draft.blank?[]:draft.cats.length?draft.cats:ALL;draft.blank=false;draft.cats=cur.includes(c)?cur.filter(x=>x!==c):[...cur,c];if(draft.cats.length===CATS.length)draft.cats=[];catsChanged()}
-  else if(a==="pack"){draft.cats=[...PACKS[+b.dataset.k].c];draft.blank=false;catsChanged()}
-  else if(a==="cats-clear"){draft.cats=[];draft.blank=false;catsChanged()}
-  else if(a==="cats-none"){draft.cats=[];draft.blank=true;catsChanged()}
+  else if(a==="preview-pack")previewPack(+b.dataset.k);
+  else if(a==="build-pack")editPack([]);
+  else if(a==="edit-mix")editPack(draft.cats);
   else if(a==="again"){
     if(mode==="local"||mode==="solo"){newGame(G.players)}
     else toLobby();
