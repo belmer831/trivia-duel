@@ -392,3 +392,32 @@ button.topic {min-height:50px}
   .pack-scroll {overflow:visible}
   .pack-buttons {position:sticky;bottom:0}
 }
+
+/* Rounds won decide a trivia game, so they outrank points on both result screens. */
+.stars {color:#ffd166;letter-spacing:1px;flex:none}
+.st .stars {color:light-dark(#a16207,#ffd166)}
+.coin-stage .st .stars {color:#ffd166}
+.tally {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:6px 0 10px}
+.tally.n3 {grid-template-columns:repeat(3,minmax(0,1fr))}
+.tally.n4 {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tl {display:flex;flex-direction:column;justify-content:space-between;background:var(--panel);border:2px solid #ffffff1a;border-radius:17px;padding:6px;line-height:1.2}
+.tl .n {color:var(--player);font-weight:900}
+.tl b {font:400 42px/1.05 var(--display)}
+.tl .u {font-size:12.5px;font-weight:800;color:var(--soft)}
+.tl.win {border-color:var(--sun);background:linear-gradient(160deg,#5a4a2c,#2b2c57)}
+.tl.win b {color:var(--sun)}
+.podium.final .big {font-size:clamp(36px,11vw,52px);line-height:1.05}
+.podium:has(.tally)::before {aspect-ratio:2.4;margin-bottom:8px}
+.podium:has(.tally) .muted {margin-bottom:0}
+.podium.final .board {padding:8px 13px}
+.podium .how {margin:2px 0;font-weight:900;font-size:16px}
+.most {display:flex;justify-content:center;flex-wrap:wrap;gap:2px 9px;margin:0 auto 8px;padding:3px 14px;border-radius:99px;background:#0e194b99;font-size:14px;font-weight:800;color:var(--soft)}
+.most b {color:var(--ink)}
+.rt {width:100%;border-collapse:collapse;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.rt :is(th,td) {padding:2px 3px;text-align:right}
+.rt :is(td,thead th) {white-space:nowrap}
+.rt thead th {color:var(--soft);font-size:12px}
+.rt [scope=row] {text-align:left;color:var(--player);font-weight:900}
+.rt td {color:var(--soft)}
+.rt .w {color:var(--sun);font-weight:900}
+.rt .sum {color:var(--ink)}

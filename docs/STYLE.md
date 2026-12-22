@@ -36,7 +36,7 @@ Each category gets its own illustrated scene that frames the question card, and 
 - On phones the themed card runs edge to edge under a navy 46 px header; Sound and Music live in the Settings menu.
 
 ## Layout (phone-first card, max 460 px wide)
-- Top right, stacked pills: category (category colour + icon), `Round x/y · Q a/b`, one score pill per player with a colour dot.
+- Top right, stacked pills: category (category colour + icon), `Round x/y · Q a/b`, one score pill per player with a colour dot, a star per round won, and their points this round.
 - Timer bar + seconds, then the question in heavy white Nunito with a soft shadow.
 - Answers: single column, translucent navy cards, dark letter keys.
 - Status pill under the answers: "Both thinking…" then "✓ Keira locked in".

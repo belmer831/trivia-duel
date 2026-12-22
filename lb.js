@@ -20,16 +20,18 @@
   function valid(g) {
     if (!g || typeof g.id !== "string" || g.id.length > 40 || !Array.isArray(g.players) || !g.players.length || g.players.length > 4) return null;
     const mode = ["solo", "duel", "local"].includes(g.mode) ? g.mode : "duel";
-    const players = g.players.map((p) => ({ name: clean(p && p.name) || "Player", score: num(p && p.score) }));
+    const players = g.players.map((p) => ({ name: clean(p && p.name) || "Player", score: num(p && p.score), ...(p && Number.isFinite(p.won) ? { won: Math.min(20, num(p.won)) } : {}) }));
     return { id: g.id, at: Number.isFinite(+g.at) && +g.at > 0 && +g.at < 4e12 ? Math.round(+g.at) : 0, mode, len: String(g.len || "").replace(/[^0-9x]/g, "").slice(0, 12), players };
   }
+  // Rounds won decide a trivia game. Games saved before that rule, or relayed by an older page, lack them.
+  const hasWon = (g) => !!g && Array.isArray(g.players) && g.players.some((p) => p && Number.isFinite(p.won));
   let games = [];
   try { games = (JSON.parse(localStorage.getItem(KEY)) || []).map(valid).filter(Boolean); } catch (e) {}
 
   function merge(list) {
     const have = new Map(games.map((g) => [g.id, g]));
     let added = 0;
-    for (const raw of list || []) { const g = valid(raw); if (g && !have.has(g.id)) { have.set(g.id, g); added++; } }
+    for (const raw of list || []) { const g = valid(raw); if (g && (!have.has(g.id) || (hasWon(g) && !hasWon(have.get(g.id))))) { have.set(g.id, g); added++; } }
     if (added) {
       games = [...have.values()].sort((a, b) => b.at - a.at).slice(0, MAX);
       try { localStorage.setItem(KEY, JSON.stringify(games)); } catch (e) {}
@@ -63,8 +65,8 @@
         let d; try { d = JSON.parse(String(buf)); } catch (e) { return; }
         if (!d || !Array.isArray(d.games)) return;
         merge(d.games);
-        const theirs = new Set(d.games.map((g) => g && g.id));
-        if (games.some((g) => !theirs.has(g.id))) publishSoon(); // they're missing some of ours
+        const theirs = new Map(d.games.map((g) => [g && g.id, g]));
+        if (games.some((g) => !theirs.has(g.id) || (hasWon(g) && !hasWon(theirs.get(g.id))))) publishSoon(); // they're missing some of ours
       });
     }
   }
