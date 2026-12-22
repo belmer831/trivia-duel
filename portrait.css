@@ -73,9 +73,8 @@ header {position:relative;z-index:5}
 .rank-link {display:flex;justify-content:space-between;background:none;color:white;padding:7px 0 0;min-height:30px}
 .rank-link span {color:var(--sun);font:24px/1 var(--display)}
 .portal .rank-copy {color:var(--soft);font-size:13px;margin-top:-8px;border-bottom:1px solid #ffffff25;padding-bottom:10px}
-:is(.portal,.room,.setup) .wheel.many {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-:is(.portal,.room,.setup) .wheel.many .tile {font-size:clamp(10px,2.85vw,12px);min-height:68px;font-weight:900}
-.wheel.pick .tile.on::after {content:"✓";position:absolute;right:-3px;top:-3px;background:#fff;color:var(--navy);border-radius:50%;width:16px;line-height:16px}
+.portal .wheel.many {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.portal .wheel.many .tile {font-size:clamp(10px,2.85vw,12px);min-height:68px;font-weight:900}
 
 /* Rooms use the same controls as solo and shared-screen setup. */
 .room {gap:10px;padding-bottom:0}
@@ -107,16 +106,6 @@ header {position:relative;z-index:5}
 .room label[for=game]::after {content:" settings"}
 .room #game {max-width:48%}
 .room select {min-height:42px}
-:is(.setup,.room) .cpk {margin-top:2px}
-.setup .cpk {margin-top:14px}
-:is(.room,.setup) .packs button {
-  justify-content:center;align-items:center;text-align:center;gap:4px;min-height:46px;
-  padding:4px 1px;color:white;background:var(--panel);border:1px solid #455e99;border-radius:12px
-}
-:is(.room,.setup) .packs button b {font-weight:900;font-size:13px}
-:is(.room,.setup) .packs button[aria-pressed=true] {background:#fffaf3;color:var(--navy);border-color:#ff5a5f;--soft:#293866}
-:is(.room,.setup) .pdots {gap:2px;justify-content:center}
-:is(.room,.setup) .pdots i {width:5px;height:5px}
 .dock,.setup>.row:last-child,.scoreboard>.row:last-child,.podium>.row:last-child,.podium .nextbar {
   position:sticky;bottom:0;z-index:2;margin:auto -17px 0;padding:12px 17px max(15px,env(safe-area-inset-bottom));
   background:#111c43;border-top:1px solid #ffffff14
@@ -199,11 +188,6 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - 48px)}
 .podium>.row:last-child>:first-child {flex-basis:100%;margin:0}
 .scoreboard .lbrow {font-size:13px}
 .scoreboard .note {margin-bottom:16px}
-:is(.room,.setup) .packs {grid-template-columns:repeat(3,minmax(0,1fr))}
-:is(.room,.setup) .packs .pdots i:nth-child(n+11) {display:none}
-:is(.room,.setup) .packs button b {font-size:clamp(11px,3.2vw,13px)}
-:is(.room,.setup) .packs [data-a="cats-open"] .muted {display:none}
-
 /* Connection messages keep the existing Back action within reach. */
 .connection {text-align:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .connection h2 {margin-top:10svh}
@@ -223,4 +207,129 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - 48px)}
   .th .qtext.sm {font-size:18px}
   .th .thres .r {gap:4px;font-size:12px}
   .th .thres .fast {display:block;margin:2px 0;padding-inline:4px}
+}
+
+/* Category packs. Keep the cover sheet independent of the full-size question art. */
+.setup:has(.cpk) {display:flex;flex-direction:column;padding:10px 17px 0;gap:7px}
+.setup:has(.cpk)>h2 {margin:0;font-size:25px}
+.setup:has(.cpk) label {margin-top:0}
+.setup:has(.cpk) :is(input,select) {min-height:40px;padding-block:5px}
+.setup:has(.cpk)>.row:last-child {margin-top:auto!important}
+.setup:has(.cpk)>.row:has(#game)>div {display:flex;align-items:center;justify-content:space-between}
+.setup:has(.cpk) #game {max-width:58%}
+.solo:has(.cpk) {display:grid;grid-template-columns:1fr 1fr;align-content:start;grid-template-rows:auto auto auto 1fr auto}
+.solo:has(.cpk)>:not(.solo-name,.row:has(#game)) {grid-column:1/-1}
+.solo:has(.cpk)>.row:has(#game)>div {display:block}
+.solo:has(.cpk) #game {max-width:none}
+.cpk {container-type:inline-size}
+.pack-label,.make-pack,.mix-tools,.pack-buttons,.topic {display:flex;align-items:center;gap:8px}
+.pack-label {justify-content:space-between;margin-bottom:6px}
+.pack-label h3 {font:22px var(--display);margin:0}
+.pack-label .chosen {max-width:50%;color:var(--sun);font-size:14px;line-height:1.18;padding:4px 0 4px 5px;min-height:32px;background:none;text-align:right}
+.pack-art {
+  width:var(--size);height:var(--size);flex:none;position:absolute;right:0;top:0;
+  background:url("assets/packs.webp") no-repeat;background-size:303% 303%;
+  mask-image:linear-gradient(90deg,transparent,#000 38%)
+}
+.make-pack {
+  width:100%;position:relative;overflow:hidden;padding:0 13px 0 0;min-height:49px;
+  font:20px var(--display);color:#34213f;background:linear-gradient(#ffe38f,#ffbf46);
+  box-shadow:0 3px #c77919,inset 0 1px 0 #fff8
+}
+.make-pack .pack-art {--size:51px;position:static;mask-image:linear-gradient(90deg,#000 75%,transparent)}
+.make-pack span:last-child {margin-left:auto;font:900 22px/28px Nunito;width:28px;border-radius:50%;background:#34213f20}
+.packs,.topic-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.packs {margin-top:13px}
+.packs button {
+  --size:clamp(63px,18.5cqw,79px);position:relative;isolation:isolate;overflow:hidden;
+  color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:center;
+  padding:6px 0 6px 10px;min-height:var(--size);background:linear-gradient(115deg,var(--shade),#141c46);
+  box-shadow:0 3px 0 #060d29,inset 0 0 0 1px #ffffff35;text-shadow:0 2px 3px #080b2ca0
+}
+.packs button:nth-child(1){--shade:#17377e}
+.packs button:nth-child(2){--shade:#056358}
+.packs button:nth-child(3){--shade:#90233d}
+.packs button:nth-child(4){--shade:#085955}
+.packs button:nth-child(5){--shade:#904420}
+.packs button:nth-child(6){--shade:#582999}
+.packs button:nth-child(7){--shade:#a33874}
+.packs button:nth-child(8){--shade:#3833a1}
+.packs .pack-art {z-index:-1}
+.packs b {font:clamp(15px,5.1cqw,20px)/1.02 var(--display);max-width:62%}
+.packs small {font-size:clamp(10px,3.2cqw,12px);font-weight:800;max-width:65%;line-height:1.1;margin-top:4px}
+.packs [aria-pressed=true] {outline:2px solid var(--sun);outline-offset:-2px}
+.packs button>span:not(.pack-art) {
+  position:absolute;right:5px;top:5px;color:#1a1432;background:var(--sun);border-radius:50%;
+  width:20px;text-align:center;font:900 14px/20px Nunito;text-shadow:none
+}
+.pack-sample button {background:none;color:var(--sun);min-height:42px;padding:0 6px}
+
+/* The sheet stays open across lobby renders. The action row is outside the scroll area. */
+html:has(#pack-dialog[open]) {overflow:hidden}
+#pack-dialog {
+  color-scheme:dark;color:white;background:linear-gradient(155deg,#243975,#131e46 80%);
+  width:min(100%,460px);max-width:100%;max-height:96vh;max-height:96dvh;overflow:hidden;
+  padding:0;border:0;box-shadow:0 -1px 0 #657bbb;border-radius:24px 24px 0 0;
+  position:fixed;inset:auto 0 0;margin:0 auto;line-height:1.25;container-type:inline-size
+}
+#pack-dialog[open] {display:flex;flex-direction:column}
+#pack-dialog::backdrop {background:#03091dc4;backdrop-filter:blur(3px)}
+#pack-dialog .pack-close {
+  position:absolute;z-index:1;top:7px;right:7px;width:40px;min-height:40px;border-radius:50%;
+  font:25px/1 Nunito;padding:0;color:white;background:#071131ca;border:1px solid #ffffff40
+}
+.pack-cover,.mix-heading,.mix-tools,.pack-buttons {flex:none}
+.pack-cover {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  padding:16px 46% 16px 18px;min-height:clamp(124px,39cqw,158px);background:linear-gradient(110deg,#224a75,#111b40)
+}
+.pack-cover .pack-art {
+  --size:clamp(124px,39cqw,158px);right:12px;top:50%;transform:translateY(-50%);z-index:-1;
+  mask-image:linear-gradient(90deg,transparent,#000 19%,#000 82%,transparent)
+}
+#pack-heading {outline:none}
+.pack-cover small,.pack-sample small {color:var(--sun);text-transform:uppercase;letter-spacing:.8px;font:900 11px Nunito}
+.pack-cover h2 {font-size:clamp(25px,8.5cqw,35px);margin:5px 0}
+.pack-cover p,.mix-heading p {margin:0;font-weight:800;font-size:14px}
+.mix-heading {padding:20px 52px 12px 17px}
+.mix-heading h2 {margin-bottom:6px;font-size:26px}
+.mix-tools {padding:0 16px 12px;color:var(--sun);font-size:14px}
+.mix-tools strong {margin-right:auto}
+.mix-tools button {min-height:40px;font-size:13px;padding:0 12px;background:#ffffff1b;color:white}
+.pack-scroll {overflow-y:auto;min-height:0;padding:14px 16px;overscroll-behavior:contain}
+.pack-scroll h3 {font:21px var(--display)}
+.mix-tools+.pack-scroll {padding-top:2px}
+.topic {
+  color:white;font-weight:900;background:#0e1d48ba;min-height:45px;border-radius:12px;gap:7px;
+  font-size:clamp(12px,3.3cqw,14px);line-height:1.12;text-align:left;padding:6px 7px;
+  box-shadow:inset 0 0 0 1px #ffffff14;overflow-wrap:anywhere
+}
+.topic i {flex:none;width:29px;height:29px;background:var(--tone);border-radius:9px;display:grid;place-items:center}
+.topic svg {width:18px;height:18px}
+button.topic {min-height:50px}
+.topic[aria-pressed=true] {background:#31477e;box-shadow:inset 0 0 0 2px var(--sun)}
+.topic[aria-pressed=true] i {background:var(--sun);color:#312347}
+.topic[aria-pressed=true] svg {display:none}
+.topic[aria-pressed=true] i::before {content:"✓";font:900 18px Nunito}
+.pack-sample {margin-top:12px;background:#10193999;padding:12px 14px;border-radius:14px;font-weight:900}
+.pack-sample p {margin:8px 0 0;clear:both}
+.pack-sample small {color:#95e6ff}
+.pack-sample button {float:right;color:#a0eaff;font-size:13px;margin:-10px -6px 0 0}
+.pack-buttons {background:#101a40;border-top:1px solid #ffffff20;padding:12px 16px max(16px,env(safe-area-inset-bottom))}
+.pack-buttons button {flex:1;padding-inline:7px;font:18px var(--display);background:#344b8b;color:white;box-shadow:0 3px #070d2a}
+.pack-buttons .btn {flex:1.4;background:linear-gradient(#ff7a7c,#ef4857);box-shadow:0 3px #b62741}
+@media(min-width:540px){#pack-dialog {inset:0;margin:auto;border-radius:24px}}
+@media(max-width:360px){
+  .topic-grid {gap:6px}
+  .topic {padding-inline:5px;gap:5px}
+  .packs button {padding-left:7px}
+  .pack-buttons button {font-size:16px}
+  .pack-cover .pack-art {right:5px}
+  .make-pack {font-size:18px}
+}
+
+@media(max-height:480px){
+  #pack-dialog[open] {display:block;overflow:auto;overscroll-behavior:contain}
+  .pack-scroll {overflow:visible}
+  .pack-buttons {position:sticky;bottom:0}
 }
