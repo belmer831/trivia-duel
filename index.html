@@ -252,7 +252,7 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="portrait.css?v=coins2">
+<link rel="stylesheet" href="portrait.css?v=pack-start">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -952,6 +952,7 @@ function render(){
   if(mode!=="guest"&&G)onStateQuiet();
   pill.textContent=mode==="guest"&&hostLostAt?"Reconnecting…":isOnline()?`Game ${code}`:mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
   if(V()&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
+  if(packDialog.open)syncPackAction();
   const html=view();
   if(html!==last){
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
@@ -1021,8 +1022,15 @@ function packSample(){
   const row=bank[Math.floor(sampleIndex/ids.length)%bank.length];
   return `<small>Sample · ${esc(CATS[cat].name)}</small><p>${esc(row[0])}</p>`;
 }
-function showPackSheet(content){
+const hostWaiting=()=>mode==="host"&&G?.phase==="lobby"&&G.players.length<2;
+function syncPackAction(){
+  const button=packDialog.querySelector(".pack-buttons .btn");
+  button.textContent=hostWaiting()?"Save & wait":"Start game";
+}
+function showPackDialog(content){
   packDialog.innerHTML=closePack+content;
+  syncPackAction();
+  packDialog.scrollTop=0;
   if(!packDialog.open)packDialog.showModal();
   packDialog.querySelector("#pack-heading").focus({preventScroll:true});
 }
@@ -1030,7 +1038,7 @@ function previewPack(i){
   previewIndex=i;
   sampleIndex=0;
   const p=packCards[i];
-  showPackSheet(`
+  showPackDialog(`
     <div class="pack-cover">${packPicture(i)}<small>${p.c.length} categories</small>
       <h2 id="pack-heading" tabindex="-1">${esc(p.name)}</h2><p>${esc(packLabels[i][1])}</p></div>
     <div class="pack-scroll">
@@ -1040,18 +1048,18 @@ function previewPack(i){
         <div aria-live="polite">${packSample()}</div></div>
     </div>
     <div class="pack-buttons"><button data-pack="edit">Edit pack</button>
-      <button class="btn" data-pack="apply">Use this pack ✓</button></div>`);
+      <button class="btn" data-pack="apply"></button></div>`);
 }
 function editPack(ids){
   pendingCats=new Set(ids);
-  showPackSheet(`
+  showPackDialog(`
     <div class="mix-heading"><h2 id="pack-heading" tabindex="-1">Build your own</h2>
       <p>Pick one category or mix your favorites.</p></div>
     <div class="mix-tools"><strong aria-live="polite"></strong>
       <button data-pack="all">All ${ALL.length}</button><button data-pack="clear">Clear</button></div>
     <div class="pack-scroll"><div class="topic-grid">${ALL.map(c=>categoryTile(c,true)).join("")}</div></div>
     <div class="pack-buttons"><button data-pack="close">Cancel</button>
-      <button class="btn" data-pack="save">Use my mix ✓</button></div>`);
+      <button class="btn" data-pack="save"></button></div>`);
   reflectMix();
 }
 function reflectMix(){
@@ -1064,7 +1072,10 @@ function applyPack(ids){
   packDialog.close();
   // The game stores the full set as an empty array.
   draft.cats=ids.length===ALL.length?[]:[...ids];
-  catsChanged();
+  ls.set("cats",draft.cats);
+  // A host can choose a pack before the second player arrives.
+  if(hostWaiting()){G.set=setNow();publish();render();return}
+  startFromSetup();
 }
 packDialog.addEventListener("click",e=>{
   if(e.target===packDialog){
@@ -1090,7 +1101,23 @@ packDialog.addEventListener("click",e=>{
   }
   reflectMix();
 });
-function catsChanged(){ls.set("cats",draft.cats);if(mode==="host"&&G&&G.phase==="lobby"){G.set=setNow();publish()}render()}
+// Both the setup footer and the dialog use the same validation and start path.
+function startFromSetup(){
+  if(mode==="solo-setup"){
+    mode="solo";newGame([{pid:PID,name:clean(draft.name)||"You"}]);
+  }else if(mode==="local-setup"){
+    const n1=clean(draft.name)||"Player 1",n2=clean(draft.name2)||"Player 2";
+    if(n1.toLowerCase()===n2.toLowerCase()){
+      flash("Give the two players different names.");
+      document.getElementById("n2").focus();
+      return;
+    }
+    mode="local";newGame([{pid:"p1",name:n1},{pid:"p2",name:n2}]);
+  }else if(mode==="host"&&G?.phase==="lobby"&&G.players.length>=2){
+    newGame(G.players);
+  }else return;
+  scrollTo(0,0);
+}
 const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${esc(CATS[c].name)}</span>`;
 // Trivia against other players is won on rounds, and total points only break a tie.
 // The best score takes a round; a tied round goes to nobody.
@@ -1594,14 +1621,8 @@ app.addEventListener("click",e=>{
   else if(a==="solo-setup"){mode="solo-setup";render()}
   else if(a==="board"){showBoard=true;window.TDLB&&TDLB.sync();render();scrollTo(0,0)}
   else if(a==="board-back"){showBoard=false;render()}
-  else if(a==="solo-start"){mode="solo";newGame([{pid:PID,name:clean(draft.name)||"You"}])}
+  else if(a==="solo-start"||a==="local-start"||a==="start")startFromSetup();
   else if(a==="leave")leave();
-  else if(a==="local-start"){
-    const n1=clean(draft.name)||"Player 1",n2=clean(draft.name2)||"Player 2";
-    if(n1.toLowerCase()===n2.toLowerCase())return flash("Give the two players different names.");
-    mode="local";newGame([{pid:"p1",name:n1},{pid:"p2",name:n2}]);
-  }
-  else if(a==="start"){if(G.players.length>=2){const ps=G.players;newGame(ps)}}
   else if(a==="ct"){if(!e.detail)ctap(b.dataset.p,+b.dataset.k)} // keyboard; taps act on pointerdown
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();

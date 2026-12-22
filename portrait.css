@@ -335,13 +335,18 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height)
 }
 .pack-sample button {background:none;color:var(--sun);min-height:42px;padding:0 6px}
 
-/* The sheet stays open across lobby renders. The action row is outside the scroll area. */
+/* Center the preview and mixer inside the safe area. Only the list scrolls. */
 html:has(#pack-dialog[open]) {overflow:hidden}
 #pack-dialog {
+  --top-gap:calc(16px + env(safe-area-inset-top,0px));
+  --bottom-gap:calc(16px + env(safe-area-inset-bottom,0px));
+  position:fixed;inset:var(--top-gap) 0 var(--bottom-gap);margin:auto;
+  width:min(460px,calc(100% - 28px));max-width:100%;
+  max-height:calc(100vh - var(--top-gap) - var(--bottom-gap));
+  max-height:min(88dvh,100dvh - var(--top-gap) - var(--bottom-gap));
   color-scheme:dark;color:white;background:linear-gradient(155deg,#243975,#131e46 80%);
-  width:min(100%,460px);max-width:100%;max-height:96vh;max-height:96dvh;overflow:hidden;
-  padding:0;border:0;box-shadow:0 -1px 0 #657bbb;border-radius:24px 24px 0 0;
-  position:fixed;inset:auto 0 0;margin:0 auto;line-height:1.25;container-type:inline-size
+  overflow:hidden;padding:0;border:1px solid #657bbb;border-radius:24px;
+  box-shadow:0 18px 52px #02061b99;line-height:1.25;container-type:inline-size
 }
 #pack-dialog[open] {display:flex;flex-direction:column}
 #pack-dialog::backdrop {background:#03091dc4;backdrop-filter:blur(3px)}
@@ -386,10 +391,9 @@ button.topic {min-height:50px}
 .pack-sample p {margin:8px 0 0;clear:both}
 .pack-sample small {color:#95e6ff}
 .pack-sample button {float:right;color:#a0eaff;font-size:13px;margin:-10px -6px 0 0}
-.pack-buttons {background:#101a40;border-top:1px solid #ffffff20;padding:12px 16px max(16px,env(safe-area-inset-bottom))}
+.pack-buttons {background:#101a40;border-top:1px solid #ffffff20;padding:12px 16px 16px}
 .pack-buttons button {flex:1;padding-inline:7px;font:18px var(--display);background:#344b8b;color:white;box-shadow:0 3px #070d2a}
 .pack-buttons .btn {flex:1.4;background:linear-gradient(#ff7a7c,#ef4857);box-shadow:0 3px #b62741}
-@media(min-width:540px){#pack-dialog {inset:0;margin:auto;border-radius:24px}}
 @media(max-width:360px){
   .topic-grid {gap:6px}
   .topic {padding-inline:5px;gap:5px}
