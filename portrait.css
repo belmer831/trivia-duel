@@ -27,14 +27,18 @@ header {position:relative;z-index:5}
   .setb {font-size:13px}
   main:has(> :is(.portal,.room,.setup,.podium,.scoreboard)) {padding:0}
 }
-/* Give iOS a solid top edge to extend behind the Home Screen status bar.
-   Keep the 48px control row when the viewport exposes a safe-area inset. */
-@media (display-mode:standalone) and (max-width:560px) {
-  :root {
+/* Give WebKit a full-width opaque bar at the top edge. Keep the controls
+   below the status bar and reserve the same space in the scrolling page. */
+@media (max-width:560px) {
+  :root.standalone {
     --header-height:calc(48px + env(safe-area-inset-top, 0px));
     scroll-padding-top:var(--header-height)
   }
-  header {position:sticky;top:0;padding-top:env(safe-area-inset-top, 0px)}
+  .standalone body {padding-top:var(--header-height)}
+  .standalone header {
+    position:fixed;top:0;left:0;right:0;
+    padding-top:env(safe-area-inset-top, 0px)
+  }
 }
 @media(max-width:360px){
   header {gap:3px;padding-inline:8px}
