@@ -254,10 +254,11 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<link rel="stylesheet" href="portrait.css">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
-<main id="app"><div class="card"><h2>Trivia Duel</h2><p>Loading the game…</p></div></main>
+<main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
 <script src="peerjs.min.js"></script>
@@ -962,7 +963,7 @@ function catsChanged(){ls.set("cats",draft.cats);if(mode==="host"&&G&&G.phase===
 const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${esc(CATS[c].name)}</span>`;
 function bars(players,key){
   const max=Math.max(1,...players.map(key));
-  return `<div class="board">${[...players].sort((a,b)=>key(b)-key(a)).map((p,i)=>`<div class="bar"><span>${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</span><span class="tr"><i class="${i?"b":""}" style="width:${key(p)/max*100}%"></i></span><span>${key(p).toLocaleString()}</span></div>`).join("")}</div>`;
+  return `<div class="board">${[...players].sort((a,b)=>key(b)-key(a)).map((p,i)=>`<div class="bar" style="--player:${thcol({players},p)}"><span>${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</span><span class="tr"><i class="${i?"b":""}" style="width:${key(p)/max*100}%"></i></span><span>${key(p).toLocaleString()}</span></div>`).join("")}</div>`;
 }
 function view(){
   if(showBoard)return board();
@@ -970,24 +971,38 @@ function view(){
   if(mode==="local-setup")return localSetup();
   if(mode==="solo-setup")return soloSetup();
   const s=V();
-  if(mode==="guest"&&!s)return `<div class="card"><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
-  if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="card"><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
-  if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="card"><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
+  if(mode==="guest"&&!s)return `<div class="portal connection"><div class="buzzer"></div><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
+  if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="portal connection"><div class="buzzer"></div><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
+  if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="portal connection"><div class="buzzer"></div><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
   const V2=isColor(s)?{lobby,spin:cspin,question:cquestion,reveal:creveal,round,over}:isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
   return V2[held(s)&&!(isWord(s)&&s.part===1)?"spin":s.phase](s);
 }
 function home(){
   const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color";
   const mb=(g,t,d)=>`<button data-a="game" data-g="${g}" aria-pressed="${draft.game===g}"><b>${t}</b><span>${d}</span></button>`;
-  return `<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}</div>
+  const modes=`<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}</div>`;
+  if(!w&&!cl)return `<section class="portal">
+<div class="buzzer"></div>
+${modes}
+<div><h2>${CATS.length} categories. One clock.</h2>
+<p>Everyone gets the same question. Faster correct answers score more.</p></div>
+<div><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
+${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
+<button class="btn" data-a="host" ${on?"":"disabled"}>Host game <span aria-hidden="true">＋</span></button>
+<div class="enter"><input id="cd" data-f="code" maxlength="4" aria-label="Game code" placeholder="4-letter game code" value="${esc(draft.code)}" autocomplete="off">
+<button class="btn2" data-a="join" ${on?"":"disabled"}>Join <span aria-hidden="true">→</span></button></div>
+${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check your connection and reload. One-screen play still works.":"Connecting to online play…"}</p>`}
+<div class="ways"><button class="btn2" data-a="solo-setup">Play solo</button><button class="btn2" data-a="local-setup">One screen</button></div>
+<button class="rank-link" data-a="board">${svg(18)} Leaderboard <span aria-hidden="true">›</span></button>
+<p class="rank-copy">${esc(lbSummary())}</p>
+<h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
+${wheel(-1,true)}</section>`;
+  return `${modes}
 ${cl?`<section class="hero"><div><h2>Three tiles. One board. Grab yours!</h2>
 <p>You each get a pattern of three tiles, a shape and a color. Tap them in order. Every tile you tap is yours, and a new one drops into its spot. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds, and 3 wrong taps knock you out. Fastest finish scores most.</p></div>
-<div class="card" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:w?`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
+<div class="card" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
 <p>Each word has two parts. One of you picks what it means, then the other picks where it comes from, and you swap every word. Faster answers score more. Stuck? Take a clue for half points: a sentence using the word, or two wrong origins removed.</p></div>
-<div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`
-:`<section class="hero"><div><h2>${CATS.length} categories. One clock. Who knows more?</h2>
-<p>Play them all, or pick a theme pack or your own mix. A roulette picks the category, you both answer the same question, and the faster correct answer scores more. Every reveal shows what the other player picked and drops a fun fact.</p></div>
-${wheel(-1,true)}</section>`}
+<div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`}
 ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
 <div class="card" style="margin-bottom:16px"><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
 <div class="grid">
@@ -1009,7 +1024,7 @@ ${w?`<div class="row"><div><label for="wdrag">Origin style</label><select id="wd
 <div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[10,15,20,30]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
 }
 function soloSetup(){
-  return `<div class="card"><h2>Solo game</h2>
+  return `<div class="card setup"><h2>Solo game</h2>
 <label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}">
 ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
@@ -1017,7 +1032,7 @@ ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 }
 const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":"");
 function localSetup(){
-  return `<div class="card"><h2>One-screen game</h2>
+  return `<div class="card setup"><h2>One-screen game</h2>
 <div class="row"><div><label for="n1">Player 1 (keys 1–4)</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
 <div><label for="n2">Player 2 (keys 7–0)</label><input id="n2" data-f="name2" maxlength="16" placeholder="Kira" value="${esc(draft.name2)}"></div></div>
 ${settings()}
@@ -1026,6 +1041,25 @@ ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 }
 function lobby(s){
   const host=mode==="host";
+  if(!isColor(s)&&!isWord(s)){
+    const people=s.players.map((p,i)=>`<div class="person" style="--pc:${thcol(s,p)}">
+      <b aria-hidden="true">${esc(Array.from(p.name)[0]||"?")}</b>
+      <div>${esc(p.name)}<small>${i?"Joined":"Host"}${p.pid===PID?" · You":""}</small></div></div>`).join("");
+    const cats=catsOf(s), pack=packOf(cats);
+    const summary=cats.length===CATS.length?"All "+CATS.length:pack?pack.name+" pack":cats.map(i=>CATS[i].name).join(", ");
+    return `<div class="room ${host?"":"guest"}">
+      ${host?"":"<h2>You’re in!</h2>"}
+      <div class="ticket">Game code<div class="code">${Array.from(code,c=>`<span>${esc(c)}</span>`).join("")}</div>
+        <small>${host?"Share this code. Keep this page open to run the game.":"Keep this screen open."}</small></div>
+      <div class="roster">${people}${s.players.length<2?'<div class="person">Waiting for a player…</div>':""}</div>
+      ${host?settings():`<div class="summary"><h3>Game settings</h3>
+        <dl><dt>Game</dt><dd>Trivia</dd><dt>Rounds</dt><dd>${s.set.rounds}</dd>
+        <dt>Questions per round</dt><dd>${s.set.per}</dd><dt>Seconds per question</dt><dd>${s.set.t}</dd>
+        <dt>Categories</dt><dd>${esc(summary)}</dd></dl></div>
+        <p class="wait">${hostLostAt?"Reconnecting…":"Waiting for "+esc(s.players[0].name)+" to start the game"}</p>`}
+      <div class="row dock"><button class="btn2" data-a="leave">Leave</button>
+      ${host?`<button class="btn" data-a="start" ${s.players.length<2?"disabled":""}>Start game</button>`:""}</div></div>`;
+  }
   return `<div class="grid"><div class="card"><h2>${host?"Your game is open":"You're in"}</h2>
 <p class="muted">${host?"Send this code to the other player. They open this same page and choose Join. Keep this page open: your browser runs the game.":"Waiting for the host to start the game."}</p>
 <div class="code">${esc(code)}</div>
@@ -1146,14 +1180,21 @@ const thcol=(s,p)=>THCOL[Math.max(0,s.players.indexOf(p))%THCOL.length];
 const thPre=new Set();
 function thPreload(c){const t=THEMES[c];if(!t||thPre.has(c))return;thPre.add(c);for(const u of Object.values(t.img)){const i=new Image();i.src=u}}
 function thCard(s,stage,inner){
-  const t=THEMES[s.cur.cat],u=t.img[stage];
+  const t=THEMES[s.cur.cat],u=t.img[stage==="draw"?"q":stage];
   const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp pl" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="nm">${esc(p.name)}</span><span class="sc">${p.score.toLocaleString()}</span></span>`).join("")}</div>`;
-  return `<div class="card th" style="--th-bg:${t.bg}"><div class="thbg b" style="background-image:url('${u}')"></div><div class="thbg t" style="background-image:url('${u}')"></div>${pills}<div class="thw">${inner}</div></div>`;
+  return `<div class="card th stage-${stage}${s.players.length>2?" party":""}" style="--th-bg:${t.bg}"><div class="thbg b" style="background-image:url('${u}')"></div><div class="thbg t" style="background-image:url('${u}')"></div><div class="thw">${pills}${inner}</div></div>`;
 }
 function spin(s){
   thPreload(s.cur.cat);
   const lit=spinIdx;const landed=spinDone&&lit===s.cur.cat&&spinKey===s.gid+":"+s.n;
   const wait=held(s)?s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step).map(p=>p.name):[];
+  if(catsOf(s).length===1&&THEMES[s.cur.cat]){
+    return thCard(s,"draw",`<div class="draw">
+      <h2>${landed||held(s)?esc(CATS[s.cur.cat].name):"Picking a category…"}</h2>
+      <div class="wheel medallion ${landed||held(s)?"settled":""}" style="--cat:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}</div>
+      ${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}
+    </div>`);
+  }
   return `<div class="card">${head(s)}<h2 style="margin-top:14px">${landed||held(s)?`Category: ${esc(CATS[s.cur.cat].name)}`:"Spinning for a category…"}</h2>${wheel(held(s)?s.cur.cat:lit,false,catsOf(s))}${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}</div>`;
 }
 function question(s){
@@ -1170,7 +1211,7 @@ function question(s){
   }
   if(THEMES[s.cur.cat]){
     const done=s.players.filter(p=>p.a||(p.pid===PID&&mine)),solo=s.players.length<2;
-    const st=done.length===0?`<span class="thp idle">${solo?"Thinking…":s.players.length===2?"Both thinking…":"Everyone's thinking…"}</span>`:done.map(p=>`<span class="thp">✓ ${p.pid===PID&&isOnline()?"You":esc(p.name)} locked in</span>`).join("");
+    const st=done.length===0?`<span class="thp idle">${solo?"Thinking…":s.players.length===2?"Both thinking…":"Everyone's thinking…"}</span>`:done.map(p=>`<span class="thp">✓ ${p.pid===PID&&isOnline()?"You":esc(p.name)}${done.length>1?'<span class="sr"> locked in</span>':" locked in"}</span>`).join("");
     return thCard(s,done.length?"l":"q",`<div class="thtime"><div class="timer"><i id="tbar"></i></div><span id="tnum"></span></div><div class="qtext">${esc(q.q)}</div>${body}<div class="thst">${st}</div>`);
   }
   const status=s.players.map(p=>{const done=p.a||(p.pid===PID&&mine);return `<span class="st${done?" done":""}">${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}: ${done?"locked in":"thinking…"}</span>`}).join("");
@@ -1211,14 +1252,17 @@ function thReveal(s,q,verdict,next){
     if(now_&&now_!==before)headline=now_.pid===PID&&isOnline()?"You take the lead!":`${now_.name} takes the lead!`;
     else if(!now_&&before&&ps.every(p=>p.score>0))headline="All square!";
   }
-  const tag=ps.length<2?(right.length?"Correct":""):right.length===ps.length?(ps.length===2?"Both correct":"Everyone correct"):right.length?right.map(nm).join(" & ")+" correct":"Nobody got it";
-  const shown=s.cur.o.map((ci,i)=>[ci,i]).filter(([ci])=>ci===0||ps.some(p=>p.a&&p.a.c===ci));
+  const tag=ps.length<2?(right.length?"Correct":""):right.length===ps.length?(ps.length===2?"Both correct":"Everyone correct"):right.length?right.map(nm).join(" & ")+" got it":"Nobody got it";
+  // With three or four players, group each pick with its time and points.
+  const compact=ps.length>2;
+  const shown=s.cur.o.map((ci,i)=>[ci,i]).filter(([ci])=>ci===0||(!compact&&ps.some(p=>p.a&&p.a.c===ci)));
   const opts=shown.map(([ci,i])=>{const who=ps.filter(p=>p.a&&p.a.c===ci&&ci!==0);
     return `<div class="opt ${ci===0?"right":"wrong"}"><span class="k">${L[i]}</span><span class="t">${esc(q.ch[ci])}</span><span class="tag2">${ci===0?esc(tag):esc(who.map(nm).join(" & "))}</span></div>`}).join("");
   const fast=right.length>1?right.reduce((a,b)=>b.a.ms<a.a.ms?b:a):null;
   const rows=[...ps].sort((a,b)=>(b.a?b.a.p:0)-(a.a?a.a.p:0)).map(p=>{const a=p.a||{c:-1,ms:T*1000,p:0};
     const tm=a.c===-1?(a.off?"Dropped":"Time's up"):(a.ms/1000).toFixed(1)+"s";
-    return `<div class="r" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="n">${nm(p)}</span><span class="tm">${tm}${p===fast?`<span class="fast">Fastest</span>`:""}</span><span class="pts${a.p?"":" z"}">+${a.p}</span></div>`}).join("");
+    const pick=compact?`<span class="choice ${a.c===0?"hit":""}">${a.c<0?"—":`${L[s.cur.o.indexOf(a.c)]} · ${esc(q.ch[a.c])}`}</span>`:"";
+    return `<div class="r" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="n">${nm(p)}</span>${pick}<span class="tm">${tm}${p===fast?`<span class="fast">Fastest</span>`:""}</span><span class="pts${a.p?"":" z"}">+${a.p}</span></div>`}).join("");
   return thCard(s,"r",`<div class="thhead">${esc(headline)}</div><div class="qtext sm">${esc(q.q)}</div><div class="opts sm">${opts}</div><div class="thres">${rows}</div><div class="fact"><b>Fun fact</b>${esc(q.f)}</div>${next}`);
 }
 function nextBtn(s,label){
@@ -1238,7 +1282,7 @@ function round(s){
     return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
 <div class="big">${v.toLocaleString()} <span class="of">of ${m.toLocaleString()}</span></div><p style="font-weight:800">${s.players.length>1?"Your team":"You"} scored ${pct(v,m)} of the points possible.</p>
 ${teamBar(s,p=>p.rs[r]||0,m,true)}${legend(s)}<h3 style="margin-top:16px">Game so far</h3>${roundRows(s,s.round,false)}${nextBtn(s,"Start round "+(s.round+1))}</div>`}
-  return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
+  return `<div class="card${isColor(s)?"":" podium"}"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
 <div class="big">${title}</div>
 <h3>${isWord(s)&&s.players.length>1?"Who scored what this round":"This round"}</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
 ${nextBtn(s,"Start round "+(s.round+1))}</div>`;
@@ -1271,7 +1315,7 @@ const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeri
 function board(){
   const{games,table,best}=lbStats();
   const max=Math.max(1,...table.map(r=>r.wins));
-  return `<div class="card"><h2>Leaderboard</h2><p class="muted">${esc(lbSummary())}</p>
+  return `<div class="card scoreboard"><h2>Leaderboard</h2><p class="muted">${esc(lbSummary())}</p>
 <h3 style="margin-top:14px">Wins against each other</h3>
 ${table.length?`<div class="board">${table.map((r,i)=>`<div class="bar"><span>${esc(r.name)}</span><span class="tr"><i class="${i?"b":""}" style="width:${r.wins/max*100}%"></i></span><span>${r.wins} of ${r.played}</span></div>`).join("")}</div>`:`<p class="muted">Play an online or one-screen game to start the rivalry.</p>`}
 <h3 style="margin-top:18px">Best scores</h3>
@@ -1296,11 +1340,11 @@ function over(s){
     title=isWord(s)?`${sc.toLocaleString()} <span class="of">of ${(s.set.rounds*s.set.per*WMAX).toLocaleString()}</span>`:sc.toLocaleString()+(s.players.length>1?" team points":" points");
     sub=`<p style="font-weight:800">${isWord(s)?pct(sc,s.set.rounds*s.set.per*WMAX)+(s.players.length>1?" as a team. ":". "):""}${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
   }
-  return `<div class="card"><p class="muted" style="font-weight:800">Final results</p>
+  return `<div class="card${isWord(s)||isColor(s)?"":" podium"}"><p class="muted" style="font-weight:800">Final results</p>
 <div class="big">${title}</div>${sub}
 ${isWord(s)?`${teamBar(s,p=>p.score,s.set.rounds*s.set.per*WMAX,true)}${legend(s)}<h3 style="margin-top:16px">Round by round</h3>${roundRows(s,s.set.rounds,true)}`:`${bars(s.players,p=>p.score)}
 <h3 style="margin-top:18px">Round by round</h3>
-<div class="board">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1&&!isWord(s)?wins(p)+" won":""}</span></div>`).join("")}</div>`}
+<div class="board breakdown">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1&&!isWord(s)?wins(p)+" won":""}</span></div>`).join("")}</div>`}
 <div class="row" style="margin-top:18px">${canReplay?`<button class="btn" data-a="again">Play again</button>`:`<p class="muted">The host can start a rematch.</p>`}<button class="btn2" data-a="board">Leaderboard</button><button class="btn2" data-a="leave">Back to start</button></div></div>`;
 }
 

@@ -1,0 +1,226 @@
+/* Phone scenes. Only art is cropped. The document grows for larger fonts and longer copy. */
+:root {
+  --display: "Lilita One", Nunito, sans-serif;
+  --sun: #ffda7e;
+  --navy: #10193e;
+  --panel: linear-gradient(130deg,#263c7c,#1a2a5c);
+}
+header {position:relative;z-index:5}
+.setm {width:204px;padding:8px 14px;background:#263b77;border:1px solid #5368a4}
+.setm .tog {
+  background:none;display:flex;align-items:center;justify-content:space-between;
+  min-height:46px;font-size:16px;opacity:1;text-decoration:none
+}
+.setm .tog::after {
+  content:"";width:44px;height:24px;border-radius:14px;
+  background:radial-gradient(circle at 12px,#fff 8px,transparent 9px),#111c47
+}
+.setm .tog[aria-pressed=true]::after {
+  background:radial-gradient(circle at 32px,#fff 8px,transparent 9px),#00b896
+}
+.setm .tog+.tog {border-top:1px solid #ffffff24;border-radius:0}
+@media(max-width:560px){
+  header {height:48px;background:#172552;padding:0 14px}
+  header h1 {font-size:clamp(18px,6vw,24px);letter-spacing:0}
+  header .pill {display:flex;align-items:center;background:none;padding:0;font-size:12px}
+  .setb {font-size:13px}
+  main:has(> :is(.portal,.room,.setup,.podium,.scoreboard)) {padding:0}
+}
+@media(max-width:360px){
+  header {gap:3px;padding-inline:8px}
+  header .pill {font-size:11px}
+  .setb {gap:4px;padding:0 7px}
+  .setb svg {width:16px}
+}
+:is(.portal,.room,.setup,.podium,.scoreboard) {
+  color-scheme:dark;max-width:480px;margin:auto;padding:16px 17px;
+  min-height:calc(100svh - 48px);border-radius:0;color:#f8f9ff;
+  background:radial-gradient(ellipse 110% 540px at 100% 0,#293e85,transparent),linear-gradient(165deg,#17285b,#101435);
+  --soft:#c4d0ed;--card:#101c44;--line:#485e9a;--ink:#f8f9ff;
+  overflow-wrap:anywhere
+}
+:is(.portal,.room,.setup,.podium,.scoreboard,.th) :is(.btn,.btn2) {
+  font:400 18px/1.15 var(--display);border:1px solid #ffffff2b;
+  background:linear-gradient(#354c92,#263b79);color:#fff;box-shadow:0 3px 0 #081133
+}
+:is(.portal,.room,.setup,.podium,.scoreboard,.th) .btn {
+  background:linear-gradient(#ff7a7c,#ef4857);box-shadow:0 3px 0 #b72742;text-shadow:0 1px 2px #a32134
+}
+:is(.portal,.room,.setup) :is(input,select) {font-weight:800;padding:8px 12px;border-width:1px}
+:is(.portal,.room,.setup) .err {color:#ffbdc5}
+.portal,.room,.podium,.scoreboard {display:flex;flex-direction:column}
+.portal {gap:12px;padding-top:0}
+.portal .buzzer,.podium::before {
+  content:"";margin-inline:-17px;aspect-ratio:2.67;flex:none;
+  background:#101a44 url("assets/buzzer.webp") center/cover no-repeat
+}
+.opening {text-align:center;font:400 26px var(--display)}
+.opening p {margin-top:40px}
+.portal .modes {background:#091435b0;border-radius:16px;padding:4px;gap:3px;margin:0;grid-template-columns:1fr 1fr 1.45fr}
+.portal .modes button {padding:6px 2px;min-height:40px;text-align:center;background:none;border:0;border-radius:12px}
+.portal .modes button b {font:900 clamp(12px,3.6vw,15px) Nunito,sans-serif}
+.portal .modes button span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.portal .modes button[aria-pressed=true] {background:#fffaf0;color:#121e4c}
+.portal :is(h2,h3,label,p) {margin:0}
+.portal h2 {font-size:27px;margin-bottom:3px}
+.portal p {font-size:14px;font-weight:750;line-height:1.35}
+.portal label {margin-bottom:4px}
+.enter,.ways {display:grid;grid-template-columns:1fr auto;gap:9px}
+.ways {grid-template-columns:1fr 1fr}
+.ways .btn2 {padding-inline:6px}
+#cd {text-transform:uppercase;letter-spacing:3px}
+#cd::placeholder {text-transform:none;letter-spacing:0;color:#becce9}
+.rank-link {display:flex;justify-content:space-between;background:none;color:white;padding:7px 0 0;min-height:30px}
+.rank-link span {color:var(--sun);font:24px/1 var(--display)}
+.portal .rank-copy {color:var(--soft);font-size:13px;margin-top:-8px;border-bottom:1px solid #ffffff25;padding-bottom:10px}
+:is(.portal,.room,.setup) .wheel.many {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+:is(.portal,.room,.setup) .wheel.many .tile {font-size:clamp(10px,2.85vw,12px);min-height:68px;font-weight:900}
+.wheel.pick .tile.on::after {content:"✓";position:absolute;right:-3px;top:-3px;background:#fff;color:var(--navy);border-radius:50%;width:16px;line-height:16px}
+
+/* Rooms use the same controls as solo and shared-screen setup. */
+.room {gap:10px;padding-bottom:0}
+.room h2 {text-align:center;margin:5px 0}
+.ticket,.summary,.podium .board,.scoreboard .board {
+  background:var(--panel);border:1px solid #ffffff1a;border-radius:17px;padding:13px
+}
+.ticket {text-align:center;color:#c9d7f7;font-weight:900;font-size:13px;padding:10px}
+.ticket small {font-size:12.5px;color:white;display:block}
+.ticket .code {white-space:nowrap;letter-spacing:0;margin:6px 0 10px}
+.ticket .code span {
+  display:inline-grid;place-items:center;margin:0 4px;width:48px;height:48px;background:linear-gradient(#fff9ec,#ffe5a2);
+  color:#392240;border-radius:12px;font-size:32px;box-shadow:0 4px 0 #eda32b
+}
+.roster {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.person {display:flex;gap:8px;align-items:center;font:900 14px/1.2 Nunito,sans-serif;padding:7px;background:#0e194b99;border-radius:13px}
+.person b {flex:none;width:30px;text-align:center;border-radius:50%;background:var(--pc);color:#0d1738;font:19px/30px var(--display)}
+.person small {display:block;font-size:12px;color:#d5e0fa}
+.summary dl {display:grid;grid-template-columns:auto 1fr;gap:0 12px;margin:0}
+.summary :is(dd,dt) {margin:0;padding:10px 0;border-top:1px solid #ffffff1c;font-weight:800}
+.summary dd {text-align:right}
+.summary dt {color:var(--soft)}
+.room>.row:not(.dock),.setup>.row:has(#rounds) {display:grid;grid-template-columns:repeat(3,1fr);align-items:end}
+.room>.row:has(#game) {display:block}
+.room>.row:has(#game)>div {display:flex;align-items:center;justify-content:space-between}
+.room label,.setup label {font-size:13px;line-height:1.2}
+.room label {margin-top:0}
+.room label[for=game] {font:22px var(--display)}
+.room label[for=game]::after {content:" settings"}
+.room #game {max-width:48%}
+.room select {min-height:42px}
+:is(.setup,.room) .cpk {margin-top:2px}
+.setup .cpk {margin-top:14px}
+:is(.room,.setup) .packs button {
+  justify-content:center;align-items:center;text-align:center;gap:4px;min-height:46px;
+  padding:4px 1px;color:white;background:var(--panel);border:1px solid #455e99;border-radius:12px
+}
+:is(.room,.setup) .packs button b {font-weight:900;font-size:13px}
+:is(.room,.setup) .packs button[aria-pressed=true] {background:#fffaf3;color:var(--navy);border-color:#ff5a5f;--soft:#293866}
+:is(.room,.setup) .pdots {gap:2px;justify-content:center}
+:is(.room,.setup) .pdots i {width:5px;height:5px}
+.dock,.setup>.row:last-child,.scoreboard>.row:last-child,.podium>.row:last-child,.podium .nextbar {
+  position:sticky;bottom:0;z-index:2;margin:auto -17px 0;padding:12px 17px max(15px,env(safe-area-inset-bottom));
+  background:#111c43;border-top:1px solid #ffffff14
+}
+.dock .btn2:not(:only-child) {flex:0 0 auto}
+.room:has(.person:nth-child(4)){gap:7px;padding-top:10px}
+.room:has(.person:nth-child(4)) .ticket {padding:6px}
+.room:has(.person:nth-child(4)) .ticket .code span {height:39px}
+.room:has(.person:nth-child(4)) .person {padding:5px 7px}
+
+/* The score stack participates in flow so a fourth player cannot cover the clock. */
+body.thm .card.th {border-radius:0;min-height:calc(100svh - 48px)}
+.thbg.t {top:-10cqw}
+.thbg.b {bottom:-7cqw}
+.thw {padding:0 18px min(28cqw,14svh);overflow-wrap:anywhere}
+.thtop {
+  position:static;max-width:100%;padding-top:10px;min-height:min(42.5cqw,180px);
+  flex:none;gap:5px;padding-bottom:6px
+}
+.stage-r .thtop {min-height:min(38cqw,160px)}
+.thtop .thp {max-width:65%;font-size:13px;line-height:1.15;white-space:normal;height:auto;min-height:24px;padding:4px 11px}
+.thtop .cat {font-size:15px;min-height:30px}
+.thtop .pl {font-size:14px;min-height:28px}
+.thtop .pl .sc {flex:none}
+.party .thtop {gap:3px;padding-top:7px}
+.party .thtop .thp {min-height:22px;padding:3px 10px;font-size:12.5px}
+.party .thtop .pl {min-width:132px}
+.party .thtop .cat svg {width:16px;height:16px}
+.thtime {height:29px}
+.thtime #tnum {font:23px var(--display)}
+.th .qtext {font:22px/1.13 var(--display);text-wrap:pretty;margin:6px 0 12px}
+.th .opt {height:auto;line-height:20px;font-weight:900;padding-block:8px}
+.th .opt.mine .k {background:var(--sun);color:#111a40}
+.thst .thp {max-width:100%;white-space:normal;height:auto;min-height:27px;padding:4px 10px;font-size:13px}
+.thst .thp:not(:only-child) {font-size:12px;padding-inline:8px}
+.th .qtext.sm {font-size:19px;line-height:1.13}
+.thhead {font:23px/1.1 var(--display);margin:0}
+.th .opts.sm {gap:6px}
+.th .opts.sm .opt {min-height:41px;padding:5px 10px;gap:8px;font-size:15px}
+.th .opt .tag2 {white-space:normal;max-width:42%;text-align:right;font-size:12px}
+.th .opt.right {background:#07604f}
+.th .opt.wrong {background:#67213b}
+.th .opt.right .k {color:#074a39;background:#8ef5c8}
+.th .opt.wrong .k {color:#531428;background:#ffa9b4}
+.thres .r {font-size:14px;line-height:1.3}
+.thres .r .n {white-space:normal;overflow:visible}
+.party .thres {gap:7px;padding:8px 10px}
+.party .thres .r {grid-template-columns:auto minmax(0,1.1fr) minmax(0,2fr) auto auto;gap:5px;font-size:13px}
+.party .thres .tm {font-size:12px}
+.party .fast {display:block;margin:2px 0;padding:1px 4px;text-align:center}
+.th .fact {font-size:14.5px;line-height:1.25;padding:9px 12px}
+.th .nextbar {max-width:62%}
+.th .nextbar .btn {min-height:44px;max-width:100%;font-size:16px;padding:8px 13px}
+.th .nextbar .wait {font-size:13px;line-height:1.25;margin:0;border-radius:14px;min-height:44px}
+.draw {text-align:center;padding:4svh 0}
+.medallion {
+  display:grid;place-items:center;grid-template-columns:1fr;position:relative;
+  margin:34px auto 12px;width:min(48cqw,200px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 45% 20%,#ffffff50,transparent 70%),var(--cat);
+  border:12px solid #1b2b66;box-shadow:inset 0 0 0 5px #0b1637,0 0 0 2px #7daae0
+}
+.medallion svg {width:54%;height:auto}
+.medallion::before {content:"";position:absolute;top:-21px;left:50%;transform:translateX(-50%);border:14px solid transparent;border-top:30px solid var(--sun)}
+@media(prefers-reduced-motion:no-preference){
+  .medallion:not(.settled) svg {animation:draw-spin 1s ease-in-out infinite}
+}
+@keyframes draw-spin {to{transform:rotate(360deg)}}
+
+/* Round, game and leaderboard. Keep all rows at the largest supported game length. */
+.podium,.scoreboard {padding-bottom:0;text-align:center}
+.podium {padding-top:0}
+.podium::before {background-image:url("assets/trophy.webp");background-position:center 32%;aspect-ratio:2.26;margin-bottom:12px}
+.podium .big,.scoreboard h2 {color:var(--sun);font-size:clamp(29px,8vw,40px)}
+.podium h3,.scoreboard h3 {text-align:left;margin-bottom:6px;font:21px var(--display)}
+.podium .board,.scoreboard .board {margin:0 0 12px;text-align:left;font-size:14px}
+.podium .bar,.scoreboard .bar {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto}
+.podium .breakdown .bar {grid-template-columns:1fr 2fr auto}
+.podium>.row:last-child,.scoreboard>.row:last-child {margin-top:auto!important}
+.podium>.row:last-child>* {flex-basis:40%}
+.podium>.row:last-child>:first-child {flex-basis:100%;margin:0}
+.scoreboard .lbrow {font-size:13px}
+.scoreboard .note {margin-bottom:16px}
+:is(.room,.setup) .packs {grid-template-columns:repeat(3,minmax(0,1fr))}
+:is(.room,.setup) .packs .pdots i:nth-child(n+11) {display:none}
+:is(.room,.setup) .packs button b {font-size:clamp(11px,3.2vw,13px)}
+:is(.room,.setup) .packs [data-a="cats-open"] .muted {display:none}
+
+/* Connection messages keep the existing Back action within reach. */
+.connection {text-align:center;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.connection h2 {margin-top:10svh}
+.connection .btn2 {margin-top:auto}
+.rank-link svg {margin-right:8px;width:20px;height:20px;color:var(--sun)}
+.rank-link span {margin-left:auto}
+.podium .bar .tr i {background:var(--player,var(--sun))}
+.podium .bar:not(.breakdown .bar)>span:first-child {color:var(--player)}
+.choice.hit {color:#93ffd8}
+.sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.th .thst {max-width:100%}
+.th .thst .thp {overflow-wrap:anywhere}
+@media(max-width:359px){
+  .thw {padding-inline:12px}
+  .th .opt {padding-inline:9px;gap:8px}
+  .th .qtext {font-size:20px}
+  .th .qtext.sm {font-size:18px}
+  .th .thres .r {gap:4px;font-size:12px}
+  .th .thres .fast {display:block;margin:2px 0;padding-inline:4px}
+}
