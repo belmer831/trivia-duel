@@ -245,7 +245,7 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="portrait.css?v=packs1">
+<link rel="stylesheet" href="portrait.css?v=coin1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -406,7 +406,7 @@ let G=null;               // authoritative game (local + host)
 let HS=null,hostLostAt=0,lastSeen="";              // host state as seen by a guest
 let room=null,roomState="connecting",nroom=null,code="",hostPeerSeen=false,joinErr="";
 let online=new Set();     // pids currently connected (host view)
-let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,spinIdx=-1,spinKey="",spinT=null,tick=null;
+let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
 let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct",20),game:ls.get("game","trivia")};
@@ -776,10 +776,6 @@ function guestSend(patch){nroom&&nroom.presence(patch).catch(()=>{})}
 // ---- shared clocks / animation, driven by whatever state we see ----
 function onState(){
   const s=V();if(!s)return;
-  if(s.phase==="spin"&&!isWord(s)&&!isColor(s)){
-    const k=s.gid+":"+s.n;
-    if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n,catsOf(s))}
-  }
   if(s.phase==="question"){
     const k=s.gid+":"+s.n+":"+(s.part||0);
     if(qKey!==k){qKey=k;t0=now();myAns=null;myRp=[];clearTimeout(timeoutT);
@@ -789,12 +785,37 @@ function onState(){
   }
   render();
 }
-let spinDone=false;
-function runSpin(cat,n,list){
-  clearTimeout(spinT);
-  const L=list.length,ci=Math.max(0,list.indexOf(cat)),start=n%L,S=Math.max(16,L)+((ci-start+L)%L);let i=0;spinDone=false;
-  const step=()=>{spinIdx=list[(start+i)%L];if(i>=S)spinDone=true;render();if(i>=S){sfx("land");return}sfx("tick");i++;spinT=setTimeout(step,40+190*(i/S)**2)};
-  step();
+// The host has already chosen s.cur.cat. Leave the last second for the
+// result, regardless of the pool size. The question clock runs independently.
+function runSpin(stage,s){
+  const coin=stage.querySelector(".coin"),face=coin.querySelector(".coin-face");
+  const list=catsOf(s),winner=s.cur.cat,turns=7,duration=SPIN_MS-1000;
+  const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const start=now();
+  let first=s.n%list.length,shown=-1;
+  // Vary the sequence by question and avoid showing the winner twice in a row.
+  if(list[(first+turns-1)%list.length]===winner)first++;
+  function frame(){
+    if(!stage.isConnected)return;
+    const t=Math.min(1,(now()-start)/duration);
+    const angle=still?turns:turns*(1-Math.pow(1-t,1.55));
+    const step=Math.round(angle);
+    if(step!==shown){
+      const i=step===turns?winner:list[(first+step)%list.length];
+      face.style.cssText=coinStyle(i);
+      face.innerHTML=svg(i);
+      if(!still&&t<1)sfx("tick");
+      shown=step;
+    }
+    // Reuse the same surface every half turn, changing the art edge-on.
+    const lift=still?0:Math.sin(t*Math.PI);
+    coin.style.transform=`translateY(${-8*lift}%) rotateZ(${-9*lift}deg) rotateX(${-10*lift}deg) rotateY(${180*(angle-step)}deg)`;
+    if(t<1){requestAnimationFrame(frame);return}
+    stage.classList.add("landed");
+    stage.querySelector("h2").textContent=CATS[winner].name;
+    sfx("land");
+  }
+  frame();
 }
 function paintTimer(){
   const s=V();if(!s||s.phase!=="question")return false;
@@ -913,9 +934,9 @@ let flashMsg="";
 function flash(m){flashMsg=m;render();setTimeout(()=>{if(flashMsg===m){flashMsg="";render()}},4000)}
 function leave(){
   showBoard=false;
-  clearTimeout(timer);clearTimeout(spinT);clearTimeout(timeoutT);
+  clearTimeout(timer);clearTimeout(timeoutT);
   if(nroom){nroom.leave().catch(()=>{});nroom=null}
-  mode="home";G=null;HS=null;code="";myAns=null;qKey="";spinKey="";joinErr="";render();
+  mode="home";G=null;HS=null;code="";myAns=null;qKey="";joinErr="";render();
 }
 
 // ---- rendering ----
@@ -928,6 +949,8 @@ function render(){
   if(html!==last){
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
     app.innerHTML=html;last=html;document.body.classList.toggle("thm",!!app.querySelector(".card.th"));setEl(app);paintTimer();
+    const draw=app.querySelector(".coin-stage:not(.landed)");
+    if(draw)runSpin(draw,V());
     if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(sel,sel)}catch(x){}}}
   }
 }
@@ -935,7 +958,6 @@ let quietBusy=false;
 function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy)return;quietBusy=true;
   const s=G;
-  if(s.phase==="spin"&&!isWord(s)&&!isColor(s)){const k=s.gid+":"+s.n;if(spinKey!==k){spinKey=k;runSpin(s.cur.cat,s.n,catsOf(s))}}
   if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;myRp=[];if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
 }
@@ -1286,18 +1308,30 @@ function thCard(s,stage,inner){
   const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp pl" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="nm">${esc(p.name)}</span><span class="sc">${p.score.toLocaleString()}</span></span>`).join("")}</div>`;
   return `<div class="card th stage-${stage}${s.players.length>2?" party":""}" style="--th-bg:${t.bg}"><div class="thbg b" style="background-image:url('${u}')"></div><div class="thbg t" style="background-image:url('${u}')"></div><div class="thw">${pills}${inner}</div></div>`;
 }
+// coin-faces.webp uses six columns and four rows in CATS order.
+const coinStyle=i=>`--cat:${CATS[i].col};--pos:${i%6*20}% ${Math.floor(i/6)*100/3}%`;
 function spin(s){
   thPreload(s.cur.cat);
-  const lit=spinIdx;const landed=spinDone&&lit===s.cur.cat&&spinKey===s.gid+":"+s.n;
-  const wait=held(s)?s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step).map(p=>p.name):[];
-  if(catsOf(s).length===1&&THEMES[s.cur.cat]){
-    return thCard(s,"draw",`<div class="draw">
-      <h2>${landed||held(s)?esc(CATS[s.cur.cat].name):"Picking a category…"}</h2>
-      <div class="wheel medallion ${landed||held(s)?"settled":""}" style="--cat:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}</div>
-      ${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}
-    </div>`);
-  }
-  return `<div class="card">${head(s)}<h2 style="margin-top:14px">${landed||held(s)?`Category: ${esc(CATS[s.cur.cat].name)}`:"Spinning for a category…"}</h2>${wheel(held(s)?s.cur.cat:lit,false,catsOf(s))}${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}</div>`;
+  const waiting=held(s);
+  const wait=waiting?s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step).map(p=>p.name):[];
+  const i=s.cur.cat;
+  // During a host sync hold, show the result without restarting the draw.
+  return `<section class="coin-stage${waiting?" landed":""}" data-question="${esc(s.gid)}-${s.n}">
+    ${head(s)}
+    <div class="coin-scene">
+      <div class="coin-title">
+        <span>Category draw</span>
+        <h2 role="status">${waiting?esc(CATS[i].name):""}</h2>
+      </div>
+      <div class="coin-mount" aria-hidden="true">
+        <div class="coin">
+          ${Array.from({length:11},(_,k)=>`<i style="transform:translateZ(${k-5}px)"></i>`).join("")}
+          <div class="coin-face" style="${coinStyle(i)}">${svg(i)}</div>
+        </div>
+      </div>
+    </div>
+    ${wait.length?`<p class="wait">Waiting for ${esc(wait.join(" & "))}'s screen to catch up…</p>`:""}
+  </section>`;
 }
 function question(s){
   const q=qOf(s.cur);

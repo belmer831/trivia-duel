@@ -160,20 +160,65 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - 48px)}
 .th .nextbar {max-width:62%}
 .th .nextbar .btn {min-height:44px;max-width:100%;font-size:16px;padding:8px 13px}
 .th .nextbar .wait {font-size:13px;line-height:1.25;margin:0;border-radius:14px;min-height:44px}
-.draw {text-align:center;padding:4svh 0}
-.medallion {
-  display:grid;place-items:center;grid-template-columns:1fr;position:relative;
-  margin:34px auto 12px;width:min(48cqw,200px);aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle at 45% 20%,#ffffff50,transparent 70%),var(--cat);
-  border:12px solid #1b2b66;box-shadow:inset 0 0 0 5px #0b1637,0 0 0 2px #7daae0
+/* Trivia category draw. The score row can grow independently of the coin. */
+@media(max-width:560px){main:has(> .coin-stage){padding:0}}
+.coin-stage {
+  --soft:#e4eaff;--ink:#fff;color:white;color-scheme:dark;
+  background:linear-gradient(#091436ba,transparent 25%),#081939 url("assets/coin-table.webp") center/100% 100% no-repeat;
+  display:flex;flex-direction:column;max-width:480px;margin:auto;
+  min-height:calc(100svh - 48px);padding:15px 16px 0;overflow-wrap:anywhere;
+  text-align:center;container-type:inline-size
 }
-.medallion svg {width:54%;height:auto}
-.medallion::before {content:"";position:absolute;top:-21px;left:50%;transform:translateX(-50%);border:14px solid transparent;border-top:30px solid var(--sun)}
+.coin-stage .meta {font-size:14px;gap:7px;position:relative;z-index:1}
+.coin-stage .who {justify-content:flex-start}
+.coin-stage .st {background:#192958de;padding:5px 10px;line-height:1.4}
+.coin-stage .wait {background:#091536df;color:white;border-radius:16px;padding:7px 12px;font-size:14px}
+.coin-scene {
+  display:grid;grid-template-rows:auto auto;justify-items:center;align-content:center;
+  gap:clamp(10px,4svh,46px);flex:1;padding:12px 0 13svh
+}
+.coin-title {display:grid;justify-items:center;align-content:center;min-height:max(96px,29cqw);gap:6px;text-shadow:0 3px 6px #020b20}
+.coin-title span {
+  display:flex;align-items:center;gap:12px;font-size:14px;font-weight:900;
+  letter-spacing:2px;color:var(--sun);text-transform:uppercase
+}
+.coin-title span::before,.coin-title span::after {
+  content:"";height:2px;width:10cqw;background:linear-gradient(90deg,transparent,#ffcd5d)
+}
+.coin-title span::after {transform:rotate(180deg)}
+.coin-title h2 {font:400 clamp(27px,10cqw,42px)/1.04 var(--display);margin:0;text-wrap:balance;color:white}
+.coin-title h2:empty {display:none}
+.coin-mount {
+  width:min(77cqw,39svh,318px);aspect-ratio:1;position:relative;perspective:950px;
+  border-radius:50%
+}
+.coin-mount::before {
+  content:"";position:absolute;inset:-30%;border-radius:50%;
+  background:radial-gradient(closest-side,#ffd17799,transparent 91%)
+}
+.coin {position:absolute;inset:0;transform-style:preserve-3d}
+.coin>i,.coin-face,.coin-face::before,.coin-face::after {
+  position:absolute;inset:0;border-radius:50%
+}
+.coin>i {background:linear-gradient(#ffe079,#a54e08 16%,#ffb53b 35%,#fff6b7 47%,#e78b15 55%,#9f4606 79%,#ffc361)}
+.coin-face {
+  display:grid;place-items:center;transform:translateZ(6px);
+  background:conic-gradient(from 10deg,#f8b624,#fff9c7 12%,#af540a 23%,#fbbb23 30%,#fff6ae 37%,#bd5b09 45%,#fcb934 54%,#fff5ae 63%,#bd5b09 72%,#ffc33b 80%,#fffbcf 86%,#e98b15);
+  box-shadow:inset 0 0 0 1.5px #fbeca4,inset 0 0 1px 3px #d17814
+}
+.coin-face::before {
+  content:"";inset:2.2%;background:repeating-conic-gradient(#2b090133 0deg 1.2deg,#fff7d460 1.2deg 2.4deg);
+  box-shadow:0 0 0 1px #824009,inset 0 1px 2px #653206
+}
+.coin-face svg {width:87%;padding:19%;background:var(--cat);border-radius:50%;z-index:1}
+.coin-face::after {
+  content:"";inset:6.5%;z-index:2;background:url("assets/coin-faces.webp") var(--pos,0% 0%)/600% 400% no-repeat;
+  box-shadow:0 -1px 0 2px #823203,0 1px 1px 2px #fff5bf,inset 0 0 11px 2px #040122b0
+}
 @media(prefers-reduced-motion:no-preference){
-  .medallion:not(.settled) svg {animation:draw-spin 1s ease-in-out infinite}
+  .coin-stage.landed .coin-mount,.coin-stage.landed h2 {animation:coin-land .36s ease-out}
 }
-@keyframes draw-spin {to{transform:rotate(360deg)}}
-
+@keyframes coin-land {0%{transform:scale(.97)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
 /* Round, game and leaderboard. Keep all rows at the largest supported game length. */
 .podium,.scoreboard {padding-bottom:0;text-align:center}
 .podium {padding-top:0}
