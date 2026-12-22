@@ -252,7 +252,7 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="portrait.css?v=pack-start">
+<link rel="stylesheet" href="portrait.css?v=fit1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -947,19 +947,34 @@ function leave(){
 }
 
 // ---- rendering ----
-let last="";
+// Track what is on screen, including the host waiting on the category draw.
+// Score updates, locks and lobby presence changes stay on the same screen.
+const displayPhase=s=>held(s)&&!(isWord(s)&&s.part===1)?"spin":s.phase;
+function screenKey(){
+  if(showBoard)return "board";
+  const s=V();
+  return s?[mode,s.gid,s.n,displayPhase(s),s.part].join(":"):mode;
+}
+let last="",lastScreen="";
 function render(){
   if(mode!=="guest"&&G)onStateQuiet();
   pill.textContent=mode==="guest"&&hostLostAt?"Reconnecting…":isOnline()?`Game ${code}`:mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
   if(V()&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
   if(packDialog.open)syncPackAction();
+  const screen=screenKey(),changed=screen!==lastScreen;
+  lastScreen=screen;
   const html=view();
   if(html!==last){
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
     app.innerHTML=html;last=html;document.body.classList.toggle("thm",!!app.querySelector(".card.th"));setEl(app);paintTimer();
     const draw=app.querySelector(".coin-stage:not(.landed)");
     if(draw)runSpin(draw,V());
-    if(fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(sel,sel)}catch(x){}}}
+    if(fid&&!changed){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}
+  }
+  if(changed){
+    // Clear the outgoing scroll offset, including focus restoration after a dialog.
+    scrollTo(0,0);
+    requestAnimationFrame(()=>{if(lastScreen===screen&&scrollY)scrollTo(0,0)});
   }
 }
 let quietBusy=false;
@@ -1115,8 +1130,7 @@ function startFromSetup(){
     mode="local";newGame([{pid:"p1",name:n1},{pid:"p2",name:n2}]);
   }else if(mode==="host"&&G?.phase==="lobby"&&G.players.length>=2){
     newGame(G.players);
-  }else return;
-  scrollTo(0,0);
+  }
 }
 const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${esc(CATS[c].name)}</span>`;
 // Trivia against other players is won on rounds, and total points only break a tie.
@@ -1149,7 +1163,7 @@ function view(){
   if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="portal connection"><div class="buzzer"></div><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="portal connection"><div class="buzzer"></div><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
   const V2=isColor(s)?{lobby,spin:cspin,question:cquestion,reveal:creveal,round,over}:isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
-  return V2[held(s)&&!(isWord(s)&&s.part===1)?"spin":s.phase](s);
+  return V2[displayPhase(s)](s);
 }
 function home(){
   const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color";
@@ -1223,8 +1237,8 @@ function lobby(s){
     const summary=cats.length===CATS.length?"All "+CATS.length:pack?pack.name+" pack":cats.map(i=>CATS[i].name).join(", ");
     return `<div class="room ${host?"":"guest"}">
       ${host?"":"<h2>You’re in!</h2>"}
-      <div class="ticket">Game code<div class="code">${Array.from(code,c=>`<span>${esc(c)}</span>`).join("")}</div>
-        <small>${host?"Share this code. Keep this page open to run the game.":"Keep this screen open."}</small></div>
+      <div class="ticket"><span>Game code</span><div class="code">${Array.from(code,c=>`<span>${esc(c)}</span>`).join("")}</div>
+        <small>${host?"Share the code and keep this page open.":"Keep this screen open."}</small></div>
       <div class="roster">${people}${s.players.length<2?'<div class="person">Waiting for a player…</div>':""}</div>
       ${host?settings():`<div class="summary"><h3>Game settings</h3>
         <dl><dt>Game</dt><dd>Trivia</dd><dt>Rounds</dt><dd>${s.set.rounds}</dd>
@@ -1619,7 +1633,7 @@ app.addEventListener("click",e=>{
   else if(a==="join")joinGame();
   else if(a==="local-setup"){mode="local-setup";render()}
   else if(a==="solo-setup"){mode="solo-setup";render()}
-  else if(a==="board"){showBoard=true;window.TDLB&&TDLB.sync();render();scrollTo(0,0)}
+  else if(a==="board"){showBoard=true;window.TDLB&&TDLB.sync();render()}
   else if(a==="board-back"){showBoard=false;render()}
   else if(a==="solo-start"||a==="local-start"||a==="start")startFromSetup();
   else if(a==="leave")leave();
