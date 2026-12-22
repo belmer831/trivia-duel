@@ -965,11 +965,14 @@ function render(){
   lastScreen=screen;
   const html=view();
   if(html!==last){
+    const previousY=scrollY;
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
     app.innerHTML=html;last=html;document.body.classList.toggle("thm",!!app.querySelector(".card.th"));setEl(app);paintTimer();
     const draw=app.querySelector(".coin-stage:not(.landed)");
     if(draw)runSpin(draw,V());
     if(fid&&!changed){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}
+    // WebKit can clamp the scroll position while replacing the previous content.
+    if(!changed&&previousY>0)scrollTo(0,previousY);
   }
   if(changed){
     // Clear the outgoing scroll offset, including focus restoration after a dialog.
