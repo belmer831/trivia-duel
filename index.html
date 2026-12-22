@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// Detect Home Screen launches before the first layout, including iOS's own signal.
+if (navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) {
+  document.documentElement.classList.add("standalone");
+  document.querySelector('meta[name="viewport"]').content += ",viewport-fit=cover";
+}
+</script>
 <title>Trivia Duel</title>
 <meta name="claude:search" content="A competitive trivia game for two or more players, played online with a game code or side by side on one screen. A category roulette picks one of eight categories, everyone answers the same multiple-choice question against the clock, and faster correct answers score more. Each reveal shows what the other player picked plus a fun fact, and games are played in rounds, like a quiz show or pub quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -245,7 +252,7 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="portrait.css?v=header1">
+<link rel="stylesheet" href="portrait.css?v=header2">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
