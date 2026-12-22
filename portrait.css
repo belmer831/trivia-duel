@@ -132,14 +132,15 @@ header {position:relative;z-index:5}
 
 /* The score stack participates in flow so a fourth player cannot cover the clock. */
 body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height))}
-.thbg.t {top:-10cqw}
-.thbg.b {bottom:-7cqw}
+.thbg.t {top:calc(-10cqw - var(--lift,0cqw))}
+.thbg.b {bottom:-3cqw}
 .thw {padding:0 18px min(28cqw,14svh);overflow-wrap:anywhere}
 .thtop {
   position:static;max-width:100%;padding-top:10px;min-height:min(42.5cqw,180px);
   flex:none;gap:5px;padding-bottom:6px
 }
-.stage-r .thtop {min-height:min(38cqw,160px)}
+/* The verdict clears the character on the left, including the wider reveals. */
+.stage-r .thtop {min-height:min(46cqw,212px)}
 .thtop .thp {max-width:65%;font-size:13px;line-height:1.15;white-space:normal;height:auto;min-height:24px;padding:4px 11px}
 .thtop .cat {font-size:15px;min-height:30px}
 .thtop .pl {font-size:14px;min-height:28px}
@@ -181,17 +182,28 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height)
   background:linear-gradient(#091436ba,transparent 25%),#081939 url("assets/coin-table.webp") center/100% 100% no-repeat;
   display:flex;flex-direction:column;max-width:480px;margin:auto;
   min-height:calc(100svh - var(--header-height));padding:15px 16px 0;overflow-wrap:anywhere;
-  text-align:center;container-type:inline-size
+  text-align:center;container-type:inline-size;
+  overflow:clip
 }
-.coin-stage .meta {font-size:14px;gap:7px;position:relative;z-index:1}
+/* Reserve the title and the coin first. Extra score lines fit into the
+   space above the title instead of pushing the coin down with each join. */
+.coin-stage>* {
+  --diameter:min(73cqw,36svh,306px);
+  --draw-gap:clamp(12px,3svh,34px);
+  --title-height:max(92px,29cqw)
+}
+.coin-stage .meta {
+  font-size:14px;gap:7px;position:relative;z-index:1;align-content:flex-start;
+  min-height:calc((100svh - var(--header-height)) * .51 - var(--diameter)/2 - var(--title-height) - var(--draw-gap) - 15px)
+}
 .coin-stage .who {justify-content:flex-start}
 .coin-stage .st {background:#192958de;padding:5px 10px;line-height:1.4}
-.coin-stage .wait {background:#091536df;color:white;border-radius:16px;padding:7px 12px;font-size:14px}
+.coin-stage .wait {margin:12px 0 max(16px,env(safe-area-inset-bottom));background:#091536df;color:white;border-radius:16px;padding:7px 12px;font-size:14px}
 .coin-scene {
-  display:grid;grid-template-rows:auto auto;justify-items:center;align-content:center;
-  gap:clamp(10px,4svh,46px);flex:1;padding:12px 0 13svh
+  display:grid;grid-template-rows:auto auto;justify-items:center;align-content:start;
+  gap:var(--draw-gap);flex:1
 }
-.coin-title {display:grid;justify-items:center;align-content:center;min-height:max(96px,29cqw);gap:6px;text-shadow:0 3px 6px #020b20}
+.coin-title {display:grid;justify-items:center;align-content:center;min-height:var(--title-height);gap:6px;text-shadow:0 3px 6px #020b20}
 .coin-title span {
   display:flex;align-items:center;gap:12px;font-size:14px;font-weight:900;
   letter-spacing:2px;color:var(--sun);text-transform:uppercase
@@ -203,7 +215,7 @@ body.thm .card.th {border-radius:0;min-height:calc(100svh - var(--header-height)
 .coin-title h2 {font:400 clamp(27px,10cqw,42px)/1.04 var(--display);margin:0;text-wrap:balance;color:white}
 .coin-title h2:empty {display:none}
 .coin-mount {
-  width:min(77cqw,39svh,318px);aspect-ratio:1;position:relative;perspective:950px;
+  width:var(--diameter);aspect-ratio:1;position:relative;perspective:950px;
   border-radius:50%
 }
 .coin-mount::before {
@@ -394,23 +406,6 @@ button.topic {min-height:50px}
 }
 
 /* Rounds won decide a trivia game, so they outrank points on both result screens. */
-.stars {color:#ffd166;letter-spacing:1px;flex:none}
-.st .stars {color:light-dark(#a16207,#ffd166)}
-.coin-stage .st .stars {color:#ffd166}
-.tally {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:6px 0 10px}
-.tally.n3 {grid-template-columns:repeat(3,minmax(0,1fr))}
-.tally.n4 {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.tl {display:flex;flex-direction:column;justify-content:space-between;background:var(--panel);border:2px solid #ffffff1a;border-radius:17px;padding:6px;line-height:1.2}
-.tl .n {color:var(--player);font-weight:900}
-.tl b {font:400 42px/1.05 var(--display)}
-.tl .u {font-size:12.5px;font-weight:800;color:var(--soft)}
-.tl.win {border-color:var(--sun);background:linear-gradient(160deg,#5a4a2c,#2b2c57)}
-.tl.win b {color:var(--sun)}
-.podium.final .big {font-size:clamp(36px,11vw,52px);line-height:1.05}
-.podium:has(.tally)::before {aspect-ratio:2.4;margin-bottom:8px}
-.podium:has(.tally) .muted {margin-bottom:0}
-.podium.final .board {padding:8px 13px}
-.podium .how {margin:2px 0;font-weight:900;font-size:16px}
 .most {display:flex;justify-content:center;flex-wrap:wrap;gap:2px 9px;margin:0 auto 8px;padding:3px 14px;border-radius:99px;background:#0e194b99;font-size:14px;font-weight:800;color:var(--soft)}
 .most b {color:var(--ink)}
 .rt {width:100%;border-collapse:collapse;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -421,3 +416,89 @@ button.topic {min-height:50px}
 .rt td {color:var(--soft)}
 .rt .w {color:var(--sun);font-weight:900}
 .rt .sum {color:var(--ink)}
+
+/* Round coins occupy the same score area as the points they accompany. */
+.coin-count {display:inline-flex;align-items:center;flex:none;gap:3px;color:var(--sun);font-variant-numeric:tabular-nums}
+.coin-count img {width:17px;height:17px}
+.st:has(.coin-count) {display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+.thp.pl:has(.coin-count) {gap:4px;max-width:64%;min-width:min(165px,60%)}
+.thp .coin-count {margin-left:2px}
+.round-award {
+  background:radial-gradient(ellipse at 50% 12%,#25457988,transparent 52%),linear-gradient(#081937,#142453 70%,#111c43);
+  padding-top:0;container-type:inline-size;overflow-x:clip
+}
+.round-award::before {display:none}
+.award-hero {
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;
+  margin-top:auto;gap:4px;padding:14px 10px clamp(18px,4svh,36px);isolation:isolate
+}
+.award-emblem {
+  position:relative;width:min(42cqw,21svh,180px);aspect-ratio:1;margin-bottom:10px
+}
+.award-emblem img {width:100%;height:100%;display:block;filter:drop-shadow(0 5px 3px #0005)}
+.award-emblem.unclaimed {filter:grayscale(1);opacity:.7}
+.award-emblem::before {
+  content:"";position:absolute;inset:-38%;z-index:-1;
+  background:radial-gradient(circle,#ffcb6890,transparent 63%),repeating-conic-gradient(#ffcf801c 0deg 6deg,transparent 7deg 16deg);
+  mask-image:radial-gradient(closest-side,#000 30%,transparent)
+}
+.award-emblem::after {
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:linear-gradient(114deg,transparent 35%,#fff7bcab,transparent 65%) no-repeat 150% 50%/300% 100%
+}
+.award-kicker {font-size:13px;font-weight:900;color:var(--sun);text-transform:uppercase;letter-spacing:2px}
+.award-hero h2 {font:clamp(27px,9cqw,38px)/1.06 var(--display);text-wrap:balance;margin:0}
+.award-copy {color:var(--sun);font:900 17px/1.3 Nunito,sans-serif}
+.championship .award-emblem {
+  background:url("assets/trophy.webp") center 32%/cover;
+  aspect-ratio:auto;width:calc(100cqw + 34px);height:min(23svh,47cqw);
+  mask-image:linear-gradient(transparent,#000 12% 82%,transparent)
+}
+.championship .award-emblem::before,.championship .award-emblem::after {content:none}
+.award-board {border-radius:18px;background:#0b163d99;border:1px solid #ffffff21;padding:5px}
+.award-row {
+  display:grid;grid-template-columns:minmax(0,1fr) 65px max(24%,calc(var(--rounds)*min(7cqw,26px)));
+  gap:8px;align-items:center;text-align:left;padding:10px 8px;font-weight:900;font-size:15px;
+  font-variant-numeric:tabular-nums;min-height:48px
+}
+.award-row+.award-row:not(.winner) {border-top:1px solid #ffffff12}
+.award-row.winner {background:linear-gradient(100deg,#49324b,#473b41);box-shadow:inset 0 0 0 1px #ffce65a6;border-radius:12px;color:#ffdf88}
+.award-row.labels {font-size:12px;font-weight:800;color:#c6d4f1;padding-block:4px 7px;min-height:0}
+.award-row.labels span:not(:first-child) {text-align:right}
+.award-name {display:flex;align-items:center;gap:7px;line-height:1.2;overflow-wrap:anywhere}
+.award-name i {background:var(--pc);border-radius:50%;width:9px;height:9px;flex:none}
+.award-name strong {font-weight:900}
+.award-points {text-align:right}
+.award-slots {display:flex;justify-content:flex-end;gap:3px;align-items:center}
+.coin-slot {width:min(6.1cqw,23px);aspect-ratio:1;border-radius:50%;background:#08143299;box-shadow:inset 0 0 0 1px #869ad16b}
+.coin-slot img {display:block;width:100%;height:100%}
+.coin-slot.fresh {box-shadow:0 0 9px #ffbd4188}
+.award-rule {color:#cbd6f0;margin:10px 0 0;font-size:14px;font-weight:800}
+.award-detail {margin:3px 0 12px;text-align:left;font-size:14px}
+.award-detail summary {padding:11px;text-align:center;cursor:pointer;font-weight:900}
+.award-detail .board {display:block;overflow-x:auto}
+.award-detail .rt [scope=row] {min-width:5em}
+.round-award .row {flex-wrap:wrap}
+.championship .award-hero {padding-block:8px 16px}
+@media(max-height:710px){
+  .coin-stage>* {--diameter:min(70cqw,30svh);--draw-gap:10px;--title-height:80px}
+  .coin-stage .meta {gap:4px;font-size:13px}
+  .coin-stage .st {padding:3px 8px;font-size:12px}
+  .coin-title h2 {font-size:min(9cqw,27px)}
+  .award-hero {padding-block:8px 12px}
+  .award-emblem {width:min(30cqw,15svh);margin-bottom:4px}
+  .championship .award-emblem {height:14svh}
+  .award-row {padding-block:6px;min-height:38px}
+  .award-detail {margin-bottom:2px}
+}
+@media(max-width:360px){
+  .award-row {gap:4px;font-size:14px;padding-inline:5px}
+  .award-name {gap:4px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .award-emblem:not(.unclaimed) img {animation:award-in .58s cubic-bezier(.18,.84,.36,1.12)}
+  .award-emblem:not(.unclaimed)::after {animation:award-shine .65s .5s both}
+  .coin-slot.fresh img {animation:award-in .42s .65s backwards}
+}
+@keyframes award-in {from{transform:perspective(480px) rotateY(-155deg) scale(.38);opacity:0}to{transform:none;opacity:1}}
+@keyframes award-shine {from{background-position:130% 50%}to{background-position:-30% 50%}}

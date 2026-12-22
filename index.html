@@ -252,7 +252,7 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="portrait.css?v=rounds">
+<link rel="stylesheet" href="portrait.css?v=coins2">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -1101,10 +1101,13 @@ function roundsWon(s,p){let n=0;for(let i=0;i<roundsDone(s);i++)if(roundWinner(s
 const rankGame=ps=>[...ps].sort((a,b)=>(b.won||0)-(a.won||0)||b.score-a.score);
 function gameWinner(ps){const[a,b]=rankGame(ps);return b&&(a.won||0)===(b.won||0)&&a.score===b.score?null:a}
 const standings=s=>rankGame(s.players.map(p=>({p,name:p.name,score:p.score,won:roundsWon(s,p)})));
-const tally=(s,win)=>`<div class="tally n${s.players.length}">${standings(s).map(x=>`<div class="tl${win&&win.p===x.p?" win":""}" style="--player:${thcol(s,x.p)}"><span class="n">${esc(x.name)}</span><b>${x.won}</b><span class="u">round${x.won===1?"":"s"} won</span></div>`).join("")}</div>`;
-// In play, show the points that count toward the current round, plus a star for each round already won.
+// Only completed rounds count. Current round points stay separate from match coins.
 const liveScore=(s,p)=>(byRounds(s)?p.rs[s.round-1]||0:p.score).toLocaleString();
-const stars=(s,p)=>{const n=byRounds(s)?roundsWon(s,p):0;return n?`<span class="stars" role="img" aria-label="${n} round${n===1?"":"s"} won">${"★".repeat(n)}</span>`:""};
+const coinIcon='<img src="assets/round-coin.webp" width="24" height="24" alt="">';
+function coinCount(s,p){
+  const n=byRounds(s)?roundsWon(s,p):0;
+  return n?`<span class="coin-count" role="img" aria-label="${n} round${n===1?"":"s"} won">${coinIcon}${n}</span>`:"";
+}
 function bars(players,key){
   const max=Math.max(1,...players.map(key));
   return `<div class="board">${[...players].sort((a,b)=>key(b)-key(a)).map((p,i)=>`<div class="bar" style="--player:${thcol({players},p)}"><span>${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</span><span class="tr"><i class="${i?"b":""}" style="width:${key(p)/max*100}%"></i></span><span>${key(p).toLocaleString()}</span></div>`).join("")}</div>`;
@@ -1129,7 +1132,7 @@ function home(){
 <div class="buzzer"></div>
 ${modes}
 <div><h2>${CATS.length} categories. One clock.</h2>
-<p>Everyone gets the same question. Faster correct answers score more. Win the most rounds to win the game.</p></div>
+<p>Everyone gets the same question. Faster correct answers score more. In multiplayer, each round win earns a coin. The player with the most coins wins. Points break ties.</p></div>
 <div><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
 ${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
 <button class="btn" data-a="host" ${on?"":"disabled"}>Host game <span aria-hidden="true">＋</span></button>
@@ -1233,7 +1236,7 @@ function roundRows(s,upto,total){ // a row per round (future rounds empty), then
   return `<div class="rgrid">${rows.join("")}</div>`;
 }
 const head=s=>isWord(s)?`<div class="meta whead"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Word ${s.qi} of ${s.set.per}</span><span style="font-weight:900">${s.players.length>1?"Team":"Score"} ${team(s).toLocaleString()}${wordsDone(s)?` <span class="muted" style="font-weight:700">/ ${(wordsDone(s)*WMAX).toLocaleString()}</span>`:""}</span></div>${teamBar(s,p=>p.score,Math.max(1,wordsDone(s))*WMAX)}`
-:`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${stars(s,p)} ${liveScore(s,p)}</span>`).join("")}</span></div>`;
+:`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${coinCount(s,p)} ${liveScore(s,p)}</span>`).join("")}</span></div>`;
 // ---- wordplay views ----
 const nm=p=>p.pid===PID&&isOnline()?"You":esc(p.name);
 const sentence=t=>esc(t).replace(/\*(.+?)\*/g,"<b>$1</b>");
@@ -1313,20 +1316,45 @@ function wreveal(s){
 <div class="fact"><b>Word story</b>${esc(q.f)}</div>
 ${nextBtn(s,end?"See final results":last?"See round results":"Next word")}</div>`;
 }
-// ---- category scenes: art that frames the question card (see docs/STYLE.md). Add a category by id. ----
-const THEMES={
- 1:{bg:"#04313c",img:{q:"assets/themes/animals-question.webp",l:"assets/themes/animals-locked.webp",r:"assets/themes/animals-reveal.webp"}},
- 2:{bg:"#1d022b",img:{q:"assets/themes/science-question.webp",l:"assets/themes/science-locked.webp",r:"assets/themes/science-reveal.webp"}},
- 13:{bg:"#110b31",img:{q:"assets/themes/space-question.webp",l:"assets/themes/space-locked.webp",r:"assets/themes/space-reveal.webp"}},
- 14:{bg:"#02414e",img:{q:"assets/themes/dino-question.webp",l:"assets/themes/dino-locked.webp",r:"assets/themes/dino-reveal.webp"}}};
+// ---- category scenes: art that frames the question card (see docs/STYLE.md). ----
+// File stems and mid-scene colours and optional character lift (in cqw), in CATS order.
+const THEMES=[
+  ["geography","#012d43"],
+  ["animals","#04313c"],
+  ["science","#1d022b"],
+  ["history","#041e3f"],
+  ["food","#410207"],
+  ["sports","#013b35"],
+  ["pop","#013845",8],
+  ["arts","#330a0f"],
+  ["movies","#34020c"],
+  ["music","#31062d"],
+  ["cartoons","#4b0823"],
+  ["heroes","#032543"],
+  ["games","#1a0b3d"],
+  ["space","#110b31"],
+  ["dino","#02414e"],
+  ["oceans","#013c4d"],
+  ["body","#370107"],
+  ["landmarks","#013344"],
+  ["america","#04233a"],
+  ["myths","#251131"],
+  ["holidays","#10362d"],
+  ["inventions","#032936",4],
+  ["words","#041c31"],
+  ["riddles","#03243d",4]
+].map(([key,bg,lift=0])=>{
+  const src="assets/themes/"+key+"-";
+  return {bg,lift,img:{q:src+"question.webp",l:src+"locked.webp",r:src+"reveal.webp"}};
+});
 const THCOL=["#4cc9f0","#ffc93c","#ff8fab","#9ef01a","#c77dff","#ff9f1c"];
 const thcol=(s,p)=>THCOL[Math.max(0,s.players.indexOf(p))%THCOL.length];
 const thPre=new Set();
 function thPreload(c){const t=THEMES[c];if(!t||thPre.has(c))return;thPre.add(c);for(const u of Object.values(t.img)){const i=new Image();i.src=u}}
 function thCard(s,stage,inner){
   const t=THEMES[s.cur.cat],u=t.img[stage==="draw"?"q":stage];
-  const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp pl" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="nm">${esc(p.name)}</span>${stars(s,p)}<span class="sc">${liveScore(s,p)}</span></span>`).join("")}</div>`;
-  return `<div class="card th stage-${stage}${s.players.length>2?" party":""}" style="--th-bg:${t.bg}"><div class="thbg b" style="background-image:url('${u}')"></div><div class="thbg t" style="background-image:url('${u}')"></div><div class="thw">${pills}${inner}</div></div>`;
+  const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp pl" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="nm">${esc(p.name)}</span>${coinCount(s,p)}<span class="sc">${liveScore(s,p)}</span></span>`).join("")}</div>`;
+  return `<div class="card th stage-${stage}${s.players.length>2?" party":""}" style="--th-bg:${t.bg};--lift:${t.lift}cqw"><div class="thbg b" style="background-image:url('${u}')"></div><div class="thbg t" style="background-image:url('${u}')"></div><div class="thw">${pills}${inner}</div></div>`;
 }
 // coin-faces.webp uses six columns and four rows in CATS order.
 const coinStyle=i=>`--cat:${CATS[i].col};--pos:${i%6*20}% ${Math.floor(i/6)*100/3}%`;
@@ -1431,6 +1459,7 @@ function nextBtn(s,label){
   return `<div class="nextbar"><button class="btn" data-a="next">${esc(label)}</button></div>`;
 }
 function round(s){
+  if(byRounds(s))return roundAward(s,false);
   const r=s.round-1;
   const lead=[...s.players].sort((a,b)=>b.rs[r]-a.rs[r]);
   const tie=lead.length>1&&lead[0].rs[r]===lead[1].rs[r];
@@ -1439,10 +1468,6 @@ function round(s){
     return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
 <div class="big">${v.toLocaleString()} <span class="of">of ${m.toLocaleString()}</span></div><p style="font-weight:800">${s.players.length>1?"Your team":"You"} scored ${pct(v,m)} of the points possible.</p>
 ${teamBar(s,p=>p.rs[r]||0,m,true)}${legend(s)}<h3 style="margin-top:16px">Game so far</h3>${roundRows(s,s.round,false)}${nextBtn(s,"Start round "+(s.round+1))}</div>`}
-  if(byRounds(s))return `<div class="card podium"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
-<div class="big">${title}</div>${tally(s)}
-<h3>Points this round</h3>${bars(s.players,p=>p.rs[r])}<h3>Total points</h3>${bars(s.players,p=>p.score)}
-${nextBtn(s,"Start round "+(s.round+1))}</div>`;
   return `<div class="card${isColor(s)?"":" podium"}"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
 <div class="big">${title}</div>
 <h3>${isWord(s)&&s.players.length>1?"Who scored what this round":"This round"}</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
@@ -1487,24 +1512,49 @@ ${games.length?`<div class="board">${games.slice(0,10).map(g=>{const win=g.playe
 <div class="row" style="margin-top:14px"><button class="btn2" data-a="board-back">Back</button></div></div>`;
 }
 const overButtons=()=>`<div class="row" style="margin-top:18px">${mode!=="guest"?`<button class="btn" data-a="again">Play again</button>`:`<p class="muted">The host can start a rematch.</p>`}<button class="btn2" data-a="board">Leaderboard</button><button class="btn2" data-a="leave">Back to start</button></div>`;
-function overRounds(s){
+function roundAward(s,final){
   const st=standings(s),win=gameWinner(st),R=s.set.rounds;
+  const cols=Array.from({length:roundsDone(s)},(_,i)=>i);
+  const winners=cols.map(i=>roundWinner(s,i)),current=winners[s.round-1];
+  const highlight=final?win?.p:current;
+  const title=highlight?esc(highlight.name)+(final?" wins the match!":" wins the round!"):(final?"Match tied":"Round tied");
   const tied=st[0].won===st[1].won;
-  const sub=!win?"Level on rounds and on points.":tied?`Tied on rounds, so total points decide it.`:`Won ${win.won} of ${R} round${R===1?"":"s"}`;
+  const sub=final?(!win?"Tied on coins and points":tied?"Tied on coins · Total points decide it":`${win.won} ${win.won===1?"coin":"coins"} in ${R} ${R===1?"round":"rounds"}`):
+    (current?"+1 challenge coin":"No coin this round");
   const top=Math.max(...st.map(x=>x.score)),best=st.filter(x=>x.score===top);
-  const cols=[...Array(R).keys()];
-  return `<div class="card podium final"><p class="muted" style="font-weight:800">Final results</p>
-<div class="big">${win?esc(win.name)+" wins!":"It's a tie!"}</div><p class="how">${sub}</p>${tally(s,win)}
-<div class="most"><span>Most points</span><b>${best.map(x=>esc(x.name)).join(" & ")}</b><span>${top.toLocaleString()}</span></div>
-<h3>Round by round</h3>
-<div class="board"><table class="rt"><thead><tr><th scope="col"><span class="sr">Player</span></th>${cols.map(i=>`<th scope="col">R${i+1}</th>`).join("")}<th scope="col">Total</th></tr></thead><tbody>${st.map(x=>`<tr style="--player:${thcol(s,x.p)}"><th scope="row">${esc(x.name)}</th>${cols.map(i=>`<td${roundWinner(s,i)===x.p?' class="w"':""}>${(x.p.rs[i]||0).toLocaleString()}</td>`).join("")}<td class="sum">${x.score.toLocaleString()}</td></tr>`).join("")}</tbody></table></div>
-${overButtons()}</div>`;
+  const slots=p=>Array.from({length:R},(_,i)=>{
+    const won=winners[i]===p;
+    const label=won?"coin won":i<cols.length?"no coin":"upcoming";
+    return `<span class="coin-slot${won&&i===s.round-1?" fresh":""}"><span class="sr">Round ${i+1}: ${label}. </span>${won?coinIcon:""}</span>`;
+  }).join("");
+  const rows=st.map(({p,score})=>`<div class="award-row${p===highlight?" winner":""}">
+    <div class="award-name"><i style="--pc:${thcol(s,p)}"></i><strong>${esc(p.name)}${p.pid===PID?" (you)":""}</strong></div>
+    <span class="award-points">${(final?score:p.rs[s.round-1]||0).toLocaleString()}</span>
+    <span class="award-slots">${slots(p)}</span>
+  </div>`).join("");
+  return `<section class="card podium round-award${final?" championship":""}" style="--rounds:${R}">
+    <div class="award-hero">
+      <div class="award-emblem${!highlight?" unclaimed":""}">${final?"":coinIcon}</div>
+      <div class="award-kicker">${final?"Match complete":"Round "+s.round+" of "+R}</div>
+      <h2>${title}</h2><strong class="award-copy">${sub}</strong>
+    </div>
+    <div class="award-board">
+      <div class="award-row labels"><span>Player</span><span>${final?"Total pts":"Round pts"}</span><span>Coins</span></div>
+      ${rows}
+    </div>
+    <p class="award-rule">${final?(current?"Final round coin · "+esc(current.name):"Final round tied · No coin awarded"):"Win the most coins to win the match"}</p>
+    <details class="award-detail"><summary>Round breakdown</summary>
+      ${final?`<div class="most"><span>Most points</span><b>${best.map(x=>esc(x.name)).join(" & ")}</b><span>${top.toLocaleString()}</span></div>`:""}
+      <div class="board"><table class="rt"><thead><tr><th scope="col"><span class="sr">Player</span></th>${cols.map(i=>`<th scope="col">R${i+1}</th>`).join("")}<th scope="col">Total</th></tr></thead><tbody>${st.map(x=>`<tr style="--player:${thcol(s,x.p)}"><th scope="row">${esc(x.name)}</th>${cols.map(i=>`<td${roundWinner(s,i)===x.p?' class="w"':""}>${(x.p.rs[i]||0).toLocaleString()}</td>`).join("")}<td class="sum">${x.score.toLocaleString()}</td></tr>`).join("")}</tbody></table></div>
+    </details>
+    ${final?overButtons():nextBtn(s,"Start round "+(s.round+1))}
+  </section>`;
 }
 function over(s){
   if(recorded!==s.gid&&window.TDLB){recorded=s.gid;
     TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":isColor(s)?(mode==="solo"?"csolo":"color"):mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,
       players:isWord(s)?[{name:s.players.map(p=>clean(p.name)).join(" & "),score:team(s)}]:s.players.map(p=>({name:p.name,score:p.score,...(byRounds(s)?{won:roundsWon(s,p)}:{})}))})}
-  if(byRounds(s))return overRounds(s);
+  if(byRounds(s))return roundAward(s,true);
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
   const tie=lead.length>1&&lead[0].score===lead[1].score;
   const wins=p=>p.rs.filter((v,i)=>v>=Math.max(...s.players.map(x=>x.rs[i]))).length;
