@@ -278,7 +278,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="portrait.css?v=picker1">
-<link rel="stylesheet" href="wordplay.css?v=picker1">
+<link rel="stylesheet" href="wordplay.css?v=roots1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -935,7 +935,7 @@ function dragPlace(pi,ri){ // put pool piece pi into slot ri (ri==null: first em
   const R=s.cur.ro.length;while(myRp.length<R)myRp.push(null);
   if(pi!=null&&clueOn(s)&&s.cur.dx.includes(pi))return;
   const from=pi==null?-1:myRp.indexOf(pi);
-  if(ri==null){if(from>=0)return;ri=myRp.indexOf(null);if(ri<0)return}
+  if(ri==null){if(from>=0)return;ri=R===1?0:myRp.indexOf(null);if(ri<0)return}
   if(pi==null){myRp[ri]=null}
   else{if(from>=0)myRp[from]=myRp[ri];myRp[ri]=pi}
   sfx("lock");dragSync(false);return true;
@@ -1456,14 +1456,15 @@ ${wordTurns(s)}<div class="wclock">${clockIcon}<div class="timer${clue?" half":"
     const R=s.cur.ro.length,pl=picks.slice();while(pl.length<R)pl.push(null);
     const ftext=pi=>{const f=s.cur.dp[pi];return q.rts[f[0]].ch[f[1]]};
     const canDrag=mine&&!done;
-    let k=0;
-    word=`<div class="pcs dragrow">${q.pcs.map(pc=>{if(!pc.src)return `<span class="dcol affix"><span class="pc plain">${esc(pc.t)}</span></span>`;const j=k++,pi=pl[j];
-      return `<span class="dcol" data-root="${j}"><span class="pc ${pi==null?"todo":"set"}">${wordType(s,pc.t)}</span><span class="slot${pi==null?"":" full"}" data-ri="${j}">${pi==null?(canDrag?"Drop here":"…"):`<span class="frag in"${canDrag?` data-drag="${j}" data-pi="${pi}" role="button" tabindex="0" aria-label="Return ${esc(ftext(pi))} from ${esc(pc.t)}"`:""}>${esc(ftext(pi))}</span>`}</span><span class="src">${esc(q.rts[j].src)}</span></span>`}).join("")}</div>`;
+    // Keep the whole word in the prompt. Only scored roots belong on the board.
+    word=`<div class="pcs dragrow">${q.rts.map((pc,j)=>{const pi=pl[j];
+      return `<span class="dcol" data-root="${j}"><span class="pc ${pi==null?"todo":"set"}">${wordType(s,pc.t)}</span><span class="slot${pi==null?"":" full"}" data-ri="${j}">${pi==null?(canDrag?"Drop here":"…"):`<span class="frag in"${canDrag?` data-drag="${j}" data-pi="${pi}" role="button" tabindex="0" aria-label="Return ${esc(ftext(pi))} from ${esc(pc.t)}"`:""}>${esc(ftext(pi))}</span>`}</span><span class="src">${esc(pc.src)}</span></span>`}).join("")}</div>`;
     const pool=s.cur.dp.map((f,pi)=>{if(clue&&s.cur.dx.includes(pi))return "";const used=pl.includes(pi);
       return `<button class="frag${used?" used":""}${watch?" watch":""}" style="--i:${pi}" ${watch?`data-a="emo" data-c="${pi}"`:canDrag&&!used?`data-drag="pool" data-pi="${pi}"`:"disabled"} ${used||(!watch&&!canDrag)?"disabled":""}>${esc(ftext(pi))}${chipFor(pi,1)}</button>`}).join("");
     const full=!pl.includes(null);
-    return `${top}${prompt(canDrag?"Drag to match":"Matching the roots…")}${word}
-<div class="pool${anim?" slide":""}">${pool}</div>
+    const instruction=done?"Locked in":full?"Ready to lock in":canDrag?`Drag to match ${R} ${R===1?"root":"roots"}`:"Matching the roots…";
+    return `${top}${prompt(`${term}<span class="match-step" aria-live="polite">${instruction}</span>`)}${word}
+<div class="pool${R===1?" single":""}${anim?" slide":""}">${pool}</div>
 ${canDrag?`<button class="btn lockin" data-a="commit" ${full?"":"disabled"}>Lock it in <span>${pl.filter(i=>i!=null).length}/${R}</span></button>`:watch&&!done?`<p class="note">Tap a piece you think fits to give a 👍</p>`:""}</div>`;
   }
   if(roots){
