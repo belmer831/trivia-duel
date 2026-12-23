@@ -44,11 +44,7 @@ button{font:inherit;font-weight:900;cursor:pointer;border:0;border-radius:14px;m
 button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 120px}
-.hero{display:grid;gap:18px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;color:#fff;margin:6px 0 18px}
-.hero h2{font-size:clamp(34px,6vw,52px);line-height:1.02}
-.hero p{font-size:17px;opacity:.92;max-width:34em}
 @media(min-width:561px){.card.th{min-height:min(calc(100svh - 140px),980px)}}
-@media(max-width:720px){.hero{grid-template-columns:1fr}}
 .wheel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .tile{border-radius:16px;padding:12px 8px;color:#fff;text-align:center;font-weight:900;font-size:13px;line-height:1.15;transition:transform .12s,opacity .12s;opacity:.55;box-shadow:0 5px 0 rgba(0,0,0,.22)}
 .tile svg{display:block;margin:0 auto 6px;width:30px;height:30px}
@@ -281,8 +277,8 @@ body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.t
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="portrait.css?v=fit1">
-<link rel="stylesheet" href="wordplay.css?v=3">
+<link rel="stylesheet" href="portrait.css?v=picker1">
+<link rel="stylesheet" href="wordplay.css?v=picker1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -1032,6 +1028,7 @@ function leave(){
 const displayPhase=s=>held(s)&&!(isWord(s)&&s.part===1)?"spin":s.phase;
 function screenKey(){
   if(showBoard)return "board";
+  if(mode==="home")return "home"; // The three tabs share a single scroll position.
   const s=V();
   return s?[mode,s.gid,s.n,displayPhase(s),s.part,s.set?.game].join(":"):mode+":"+draft.game;
 }
@@ -1054,7 +1051,11 @@ function render(){
     if(draw)runSpin(draw,V());
     if(fid&&!changed){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}
     // WebKit can clamp the scroll position while replacing the previous content.
-    if(!changed&&previousY>0)scrollTo(0,previousY);
+    if(!changed&&previousY>0){
+      // A shorter help section must still allow the current scroll offset.
+      if(screen==="home")app.querySelector(".picker").style.minHeight=`calc(var(--play-height) + ${previousY}px)`;
+      scrollTo(0,previousY);
+    }
   }
   if(changed){
     // Clear the outgoing scroll offset, including focus restoration after a dialog.
@@ -1258,12 +1259,18 @@ function home(){
   const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color";
   const mb=(g,t,d)=>`<button data-a="game" data-g="${g}" aria-pressed="${draft.game===g}"><b>${t}</b><span>${d}</span></button>`;
   const modes=`<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}</div>`;
-  if(!cl)return `<section class="portal${w?" wordplay wsetup "+upcomingWordTheme:""}">
-${w?wordArt:'<div class="buzzer"></div>'}
+  const skin=w?"word-preview "+upcomingWordTheme:cl?"rune-preview":"";
+  const art=cl?cstrip([4,9,14,3,10],2,true):"";
+  // Keep the tallest introduction in the layout, including when text wraps.
+  const intro=(mode,title,copy)=>`<div${mode===draft.game?"":' aria-hidden="true"'}><h2>${title}</h2><p>${copy}</p></div>`;
+  return `<section class="portal picker ${skin}">
+<div class="mode-art${w||cl?"":" buzzer"}">${art}</div>
 ${modes}
-${w?`<div class="wlead"><h2>Two turns. One word.</h2>
-<p>Pick the definition, then drag each meaning to its root. Swap roles each word or play solo.</p></div>`:`<div><h2>${CATS.length} categories. One clock.</h2>
-<p>Everyone gets the same question. Faster correct answers score more. In multiplayer, each round win earns a coin. The player with the most coins wins. Points break ties.</p></div>`}
+<div class="mode-intro">
+  ${intro("trivia",`${CATS.length} categories. One clock.`,"Everyone gets the same question. Faster correct answers score more. In multiplayer, each round win earns a coin. The player with the most coins wins. Points break ties.")}
+  ${intro("word","Two turns. One word.","Pick the definition, then drag each meaning to its root. Swap roles each word or play solo. Faster answers earn more points for your team.")}
+  ${intro("color","Five runes. One race.","Tap the five glowing runes in order. Match both the symbol and the color. Each wrong tap costs four seconds. Finish faster to score more.")}
+</div>
 <div><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
 ${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
 <button class="btn" data-a="host" ${on?"":"disabled"}>Host game <span aria-hidden="true">＋</span></button>
@@ -1273,24 +1280,11 @@ ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check 
 <div class="ways"><button class="btn2" data-a="solo-setup">Play solo</button><button class="btn2" data-a="local-setup">One screen</button></div>
 <button class="rank-link" data-a="board">${svg(18)} Leaderboard <span aria-hidden="true">›</span></button>
 <p class="rank-copy">${esc(lbSummary())}</p>
-${w?"":`<h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
+${w?`<h3>How clues work</h3><p>A clue shows the word in a sentence or removes two wrong meanings from the tray. It halves the points available for that turn.</p>`
+  :cl?`<h3>How the board works</h3><p>A correct tap fills your tray. A wrong tap breaks the stone. New stones fall into the gaps. Online players share a board, so a rival can take the rune you need.</p>
+<p>One-screen play uses two boards side by side and works best on a tablet or laptop.</p>`
+  :`<h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
 ${wheel(-1,true)}`}</section>`;
-  return `${modes}
-<section class="hero"><div><h2>Five runes. One board. Grab yours!</h2>
-<p>You each get a pattern of five rune stones, each a rune in a glowing colour. Tap them in order. A right tile goes into your tray, a wrong one is destroyed, and the tiles above fall into the gap while a new one drops in on top. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds. Fastest finish scores most.</p></div>
-<div class="card rune" style="text-align:center">${cstrip([4,9,14,3,10],2,true)}</div></section>
-${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
-<div class="card" style="margin-bottom:16px"><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
-<div class="grid">
-<div class="card"><h3>Host an online game</h3><p class="muted">You get a 4-letter code to send to the other player.</p>
-<button class="btn" data-a="host" ${on?"":"disabled"}>Host game</button></div>
-<div class="card"><h3>Join a game</h3><label for="cd">Game code</label><input id="cd" data-f="code" maxlength="4" placeholder="ABCD" value="${esc(draft.code)}" autocomplete="off" style="text-transform:uppercase">
-<button class="btn" data-a="join" style="margin-top:10px" ${on?"":"disabled"}>Join</button></div>
-<div class="card"><h3>Leaderboard</h3><p class="muted">${esc(lbSummary())}</p><button class="btn2" data-a="board">See leaderboard</button></div>
-<div class="card"><h3>Play solo</h3><p class="muted">Race the clock through every pattern. Try to beat your best score.</p><button class="btn" data-a="solo-setup">Play solo</button></div>
-<div class="card"><h3>Play on one screen</h3><p class="muted">Two boards side by side. Best on a tablet or laptop.</p><button class="btn" data-a="local-setup">Set up</button></div>
-</div>
-${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check your internet connection and reload. One-screen play still works.":"Connecting to online play…"}</p>`}`;
 }
 function settings(){
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;

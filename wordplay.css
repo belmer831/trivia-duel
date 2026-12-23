@@ -1,5 +1,5 @@
 /* The host shares the upcoming theme through setup and every match snapshot. */
-.wordplay {
+.wordplay,.portal.word-preview {
   --base:#081d27; --top:#123b43; --light:#24545b; --mid:#143743; --edge:#477474;
   --accent:#6de6c4; --soft:#aed1d0; --gold:#ffda8d; --ink:#f8faff; --ok:#92ffda; --bad:#ffadae;
   --art:url("assets/wordplay/night-press.webp");
@@ -8,7 +8,7 @@
   max-width:480px; margin:auto; color:var(--ink); color-scheme:dark; overflow-wrap:anywhere;
   background:linear-gradient(var(--top) 23%,var(--base) 100%); min-height:var(--play-height)
 }
-.wordplay.spellbound {
+.wordplay.spellbound,.portal.spellbound {
   --base:#181333; --top:#382254; --light:#513975; --mid:#34255a; --edge:#75548d;
   --accent:#ebc3ff; --soft:#d2c2eb; --gold:#ffdb93;
   --art:url("assets/wordplay/spellbound.webp")
@@ -212,18 +212,15 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
 }
 .wsetup>* {flex:none}
 .wsetup>.wart {flex:none;height:min(39vw,19vh,176px);margin-inline:calc(-1 * var(--gutter))}
-.wsetup.portal {padding-bottom:max(14px,env(safe-area-inset-bottom))}
-.wsetup.portal .modes button[aria-pressed=true] {background:var(--accent);color:#0c2037}
-.wsetup .wlead h2,.wconfig h2 {color:var(--gold);font:27px var(--display);margin:0 0 3px}
-.wsetup .wlead p {font-size:15px}
+.portal.word-preview {--card:#08132999;--line:var(--edge)}
+.word-preview .mode-art {background:linear-gradient(transparent 78%,var(--top)),var(--art) center/cover no-repeat,var(--top)}
+.portal.word-preview .modes button[aria-pressed=true] {background:var(--accent);color:#0c2037}
+.word-preview h2 {color:var(--gold)}
+.wconfig h2 {color:var(--gold);font:27px var(--display);margin:0 0 3px}
 .wsetup .btn2 {color:white;border:1px solid var(--edge);background:var(--panel);font:18px var(--display)}
 .wsetup :is(input,select) {background:#040c2199;color:var(--ink);border:1px solid var(--edge);font-weight:800;padding:7px 10px}
 .wsetup :is(input,select):focus {outline-color:var(--accent)}
 .wsetup input::placeholder,.wsetup #cd::placeholder {color:var(--soft)}
-.wsetup .rank-copy {border:0;padding:0}
-.wsetup .rank-link {align-items:center;gap:9px;margin-top:auto}
-.wsetup .rank-link svg {width:21px;height:21px;flex:none;color:var(--gold)}
-.wsetup .rank-link span {margin-left:auto}
 .wconfig>.wart {height:min(39vw,17vh,170px)}
 .wconfig .wnames {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px}
 .wconfig label {color:var(--soft);font:900 13px/1.2 Nunito,sans-serif;margin:0 0 5px}
@@ -284,7 +281,6 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
   .wordplay.wsetup {gap:7px}
   .wsetup>.wart {display:none}
   .wordplay.wsetup {padding-top:9px}
-  .wsetup .rank-link {margin:0}
   .wconfig .summary {padding:7px 10px}
   .wconfig .dock {padding-bottom:max(10px,env(safe-area-inset-bottom))}
 }

@@ -68,12 +68,35 @@ header {position:relative;z-index:5}
 :is(.portal,.room,.setup) .err {color:#ffbdc5}
 .portal,.room,.podium,.scoreboard {display:flex;flex-direction:column}
 .portal {gap:12px;padding-top:0}
+.portal .buzzer,.portal .mode-art,.podium::before {
+  margin-inline:-17px;aspect-ratio:2.67;flex:none
+}
 .portal .buzzer,.podium::before {
-  content:"";margin-inline:-17px;aspect-ratio:2.67;flex:none;
+  content:"";
   background:#101a44 url("assets/buzzer.webp") center/cover no-repeat
 }
 .opening {text-align:center;font:400 26px var(--display)}
 .opening p {margin-top:40px}
+/* All picker modes use Trivia's geometry. Only the artwork, palette and copy change. */
+html:has(.picker) {scrollbar-gutter:stable}
+.mode-intro {display:grid;grid-template-columns:minmax(0,1fr)}
+.mode-intro>div {grid-area:1/1}
+.mode-intro [aria-hidden=true] {visibility:hidden}
+.portal.rune-preview {
+  --card:#141924;--line:#505562;--soft:#d1c7b0;
+  --panel:linear-gradient(165deg,#42495b,#282e3e);
+  background:linear-gradient(#252c3a,#10151e)
+}
+.rune-preview .mode-art {
+  position:relative;
+  background:radial-gradient(ellipse at center,#48455b 0%,#181e2e 57%,#0c1019 90%)
+}
+.rune-preview .cpat {position:absolute;inset:0;margin:0;padding:0 5%;gap:1.4%}
+.rune-preview .cpat .ct {width:15%;padding:2%;border-radius:32% 25% 31% 26%}
+.rune-preview .cpat .ct.cur {outline-color:#ffdb91}
+.rune-preview .arr,.rune-preview h2 {color:#ffdb91}
+.portal.rune-preview .modes button[aria-pressed=true] {background:#ffdfa4}
+.portal.rune-preview .btn2,.portal.word-preview .btn2 {background:var(--panel)}
 .portal .modes {background:#091435b0;border-radius:16px;padding:4px;gap:3px;margin:0;grid-template-columns:1fr 1fr 1.45fr}
 .portal .modes button {padding:6px 2px;min-height:40px;text-align:center;background:none;border:0;border-radius:12px}
 .portal .modes button b {font:900 clamp(12px,3.6vw,15px) Nunito,sans-serif}
