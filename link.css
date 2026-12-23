@@ -12,7 +12,30 @@ main:has(> .lk) {padding:0}
 .lk :is(h2,p) {margin:0}
 .lk h2 {text-align:center;font-size:clamp(24px,7.4vw,32px);color:var(--sun)}
 .lhero,.link-preview .mode-art {
-  background:linear-gradient(0deg,#15041057,transparent 32%),url("assets/red-thread.webp") center/cover no-repeat
+  background:linear-gradient(0deg,#15041057,transparent 32%),var(--clue,url("assets/red-thread.webp")) center/cover no-repeat
+}
+/* Keep the same clue through each board's intro, play and reveal. */
+.lhero[data-board="1"] {--clue:url("assets/red-thread/01-stolen-emerald.webp")}
+.lhero[data-board="2"] {--clue:url("assets/red-thread/02-midnight-express.webp")}
+.lhero[data-board="3"] {--clue:url("assets/red-thread/03-dead-drop.webp")}
+.lhero[data-board="4"] {--clue:url("assets/red-thread/04-lighthouse.webp")}
+.lhero[data-board="5"] {--clue:url("assets/red-thread/05-last-reel.webp")}
+/* Both solo and multiplayer finish with the culprit at the top. */
+.podium.link-final::before {
+  display:block;background:url("assets/red-thread/06-cat-burglar.webp") center/cover;
+  aspect-ratio:3.05
+}
+.link-final .award-emblem {display:none}
+.link-final.championship::before {margin-bottom:0;max-height:clamp(66px,calc(var(--play-height) - 518px),158px)}
+.link-final>.row:last-child {position:static}
+@media(max-height:640px) {
+  .link-final .award-hero {padding-block:4px 6px;gap:2px}
+  .link-final .award-row {min-height:30px;padding-block:3px}
+  .link-final .award-rule {margin-top:4px}
+  .link-final .award-detail summary {padding:7px}
+}
+@media(max-width:360px) {
+  .link-final>.host-over:last-child>.btn2 {font-size:13px;padding:4px 2px;min-height:44px}
 }
 .lhero {margin-inline:calc(-1 * var(--pad,17px));flex:none;aspect-ratio:3.05;display:flex;align-items:end}
 .lhero span {
@@ -124,7 +147,7 @@ main:has(> .lk) {padding:0}
 .lk .nextbar {position:static;background:none;margin:auto 0 0;padding:4px 0 0}
 .lk .nextbar .btn {font:20px var(--display);background:linear-gradient(#ff797c,#f74f60)}
 
-/* Keep the other modes' picker geometry and the shared match trophy. */
+/* Keep the other modes' picker geometry. */
 .portal.link-preview .modes button[aria-pressed=true] {background:var(--sun)}
 .link-preview h2,.link-setup h2,.link-setup label[for=game] {color:var(--sun)}
 .link-preview .lboard {margin-block:6px}
