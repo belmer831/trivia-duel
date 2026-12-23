@@ -122,6 +122,9 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
 .wordplay .prev.no {background:#ff676729;color:#ffccc6}
 .wordplay .prev b {flex:none}
 .wordplay .pcs {margin:0;gap:7px;align-items:stretch}
+/* Every root uses one of two equal columns, even on a row of its own. */
+.wordplay .dragrow {--root-gap:7px;gap:var(--root-gap);justify-content:center}
+.wordplay .dragrow>.dcol {flex:0 0 calc((100% - var(--root-gap)) / 2)}
 .wordplay .pcs>.pc,.wordplay .dcol {
   flex:1;align-items:center;justify-content:center;border:1px solid var(--edge);border-radius:13px;
   padding:7px 5px;background:#0307214a;transform:none;text-align:center;color:var(--ink)
@@ -286,4 +289,18 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
   .wordplay.wsetup {padding-top:9px}
   .wconfig .summary {padding:7px 10px}
   .wconfig .dock {padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+
+/* Two rows of roots need room for the tray and submit button on short phones. */
+@media(max-height:820px) {
+  .wroots:has(.dcol:nth-child(3)) {--space:5px}
+  .wroots:has(.dcol:nth-child(3)) .wart {min-height:0}
+}
+@media(max-height:680px) {
+  .wroots:has(.dcol:nth-child(3)) .dcol {gap:0;padding-block:2px}
+  .wroots:has(.dcol:nth-child(3)) .src {margin:0}
+  .wroots:has(.dcol:nth-child(3)) .wkeys>span {line-height:21px}
+}
+@media(max-height:620px) {
+  .wroots:has(.dcol:nth-child(3)) .prev {order:1}
 }
