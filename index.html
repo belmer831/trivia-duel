@@ -279,7 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=1">
+<link rel="stylesheet" href="link.css?v=thread1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -742,31 +742,40 @@ function lscore(){
   for(let i=1;i<fin.length;i++)if(fin[i].a.ms<fin[i-1].a.ms&&fin[i].a.p<=fin[i-1].a.p)fin[i].a.p=fin[i-1].a.p+1;
 }
 const lcount=(s,p)=>p.pid===PID&&LK.k===qKey&&s.phase==="question"?LK.f.length:((s.cur.pr||{})[p.pid]||{f:[]}).f.length;
+const linkArt='<div class="lhero" aria-hidden="true"><span>Link Four</span></div>';
+const linkIcon=path=>`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+const linkFile=linkIcon("M3 19V5h7l2 3h9v12H3z M8 14l3 3 5-5");
+const linkClear=linkIcon("M4 13 13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-5-5a2 2 0 0 1 1-3ZM8 9l8 8M9 21h12");
+const linkShuffle=linkIcon("M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3");
 const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<n?' class="on"':""}></i>`).join("")}</span>`;
 const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds}</b>${right}</div>`;
 const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress?lcount(s,p):0;
   return `<div class="lplayer" style="--pc:${thcol(s,p)}"><span class="n">${nm(p)}</span>${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
-const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
+const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
 const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
 function lspin(s){
   const duel=s.players.length>1;
-  return `<section class="lk">${lhead(s,"")}${lplayers(s,false)}
-<div class="lready"><div class="lart" aria-hidden="true">${"<i></i>".repeat(16)}</div><h2>Get ready…</h2>
+  return `<section class="lk lintro">${linkArt}${lhead(s,"")}${lplayers(s,false)}
+<div class="lready"><h2>Get ready…</h2>
 <p>16 words hide four groups of four. Tap four that belong together, in any order you like.</p>
-<p>A wrong guess makes you wait ${LLOCK/1000} seconds.${duel?" First to find all four groups wins the board.":""}</p></div></section>`;
+<p>After a miss, you can pick three words while you wait ${LLOCK/1000} seconds.${duel?" First to find all four groups wins the board.":""}</p></div></section>`;
 }
 function lquestion(s){
-  const m=lmine(s),lock=llocked(),done=!!myAns,me=s.players.find(p=>p.pid===PID);
+  const m=lmine(s),lock=llocked(),done=!!myAns;
   const rival=s.players.find(p=>p.pid!==PID&&lcount(s,p)===4);
   const shake=m.wrong.length&&fresh(m.wak,LWRONG);
-  const tiles=done?"":`<div class="lgrid">${m.o.map(k=>{const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k);
-    return `<button class="lt${lsize(w)}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}">${esc(w)}</button>`}).join("")}</div>`;
-  const msg=done?(m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here")
-    :lock?`${m.msg||"Not a group"} · wait <span id="lwait"></span>`:m.msg?m.msg:rival&&!m.sel.length?`${esc(rival.name)} solved it! Keep going`:m.sel.length?`${4-m.sel.length} more`:"Tap four words that belong together";
-  return `<section class="lk">${lhead(s,`<span id="tnum" class="lclock"></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}
-<div class="lboard">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
+  const tiles=done?"":m.o.map(k=>{const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k);
+    return `<button class="lt${lsize(w)}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}">${esc(w)}</button>`}).join("");
+  let msg="Tap four words that belong together";
+  if(done)msg=m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here";
+  else if(lock)msg=`<span>${esc(m.msg)} · <span id="lwait"></span></span><small>${m.sel.length===3?"Wait to pick the fourth word":"You can still pick three while you wait."}</small>`;
+  else if(m.sel.length)msg=`${lpips(m.sel.length)}Pick ${["","three","two","one"][m.sel.length]} more`;
+  else if(m.msg)msg=esc(m.msg);
+  else if(rival)msg=`${esc(rival.name)} solved it! Keep going`;
+  return `<section class="lk lplay">${linkArt}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum"></span></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}
+<div class="lboard lgrid">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
 <p class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</p>
-${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns"><button class="btn2" data-a="lclear" ${m.sel.length?"":"disabled"}>Clear</button><button class="btn2" data-a="lshuffle">Shuffle</button>${s.players.length<2||rival?`<button class="btn2" data-a="lgive">${m.give?"Tap to confirm":"Give up"}</button>`:""}</div>`}</section>`;
+${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns"><button class="btn2" data-a="lclear" ${m.sel.length?"":"disabled"}>${linkClear}Clear All</button><button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>${s.players.length<2||rival?`<button class="btn2" data-a="lgive">${m.give?"Tap to confirm":"Give up"}</button>`:""}</div>`}</section>`;
 }
 function lreveal(s){
   const win=s.players.length>1?roundWinner(s,s.round-1):null,me=s.players.find(p=>p.pid===PID),end=s.round>=s.set.rounds;
@@ -775,7 +784,7 @@ function lreveal(s){
     :!win?"Nobody takes this board":win.pid===PID?"You win this board!":esc(win.name)+" wins this board!";
   const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
     return `<div class="lrow" style="--pc:${thcol(s,p)}"><b>${nm(p)}</b><span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
-  return `<section class="lk">${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
+  return `<section class="lk lresult">${linkArt}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
 <div class="lnote"><b>The traps</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
 }
@@ -1398,7 +1407,7 @@ function home(){
   const mb=(g,t,d)=>`<button data-a="game" data-g="${g}" aria-pressed="${draft.game===g}"><b>${t}</b><span>${d}</span></button>`;
   const modes=`<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}${mb("link","Link Four","Race: find the four hidden groups")}</div>`;
   const skin=w?"word-preview "+upcomingWordTheme:cl?"rune-preview":lk?"link-preview":"";
-  const art=cl?cstrip([4,9,14,3,10],2,true):lk?`<div class="lart" aria-hidden="true">${"<i></i>".repeat(16)}</div>`:"";
+  const art=cl?cstrip([4,9,14,3,10],2,true):"";
   // Keep the tallest introduction in the layout, including when text wraps.
   const intro=(mode,title,copy)=>`<div${mode===draft.game?"":' aria-hidden="true"'}><h2>${title}</h2><p>${copy}</p></div>`;
   return `<section class="portal picker ${skin}">
@@ -1423,7 +1432,7 @@ ${w?`<h3>How clues work</h3><p>A clue shows the word in a sentence or removes tw
   :cl?`<h3>How the board works</h3><p>A correct tap fills your tray. A wrong tap breaks the stone. New stones fall into the gaps. Online players share a board, so a rival can take the rune you need.</p>
 <p>One-screen play uses two boards side by side and works best on a tablet or laptop.</p>`
   :lk?`<h3>How a board works</h3><p>Every word belongs to one group, and nobody tells you what links them. Here are four finished groups:</p>
-<div class="lboard">${[["Norse gods","Thor","Loki","Odin","Freya"],["Planets","Venus","Saturn","Earth","Neptune"],["Metals","Iron","Tin","Lead","Mercury"],["Chocolate bars","Twix","Snickers","Milky Way","Mars"]].map((g,i)=>`<div class="lband g${i}"><b>${g[0]}</b><span>${g.slice(1).join(" · ")}</span></div>`).join("")}</div>
+<div class="lboard">${[["Norse gods","Thor","Loki","Odin","Freya"],["Planets","Venus","Saturn","Earth","Neptune"],["Metals","Iron","Tin","Lead","Mercury"],["Chocolate bars","Twix","Snickers","Milky Way","Mars"]].map((g,i)=>`<div class="lband g${i}"><b>${linkFile}${g[0]}</b><span>${g.slice(1).join(" · ")}</span></div>`).join("")}</div>
 <p>Watch for traps. Mars and Mercury are planets too, but the chocolate bars and metals need them. Only one arrangement uses all 16 words.</p>
 <p>A wrong guess makes you wait ${LLOCK/1000} seconds. You see how many groups the other player has found, never which ones. Each player needs their own phone.</p>`
   :`<h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
@@ -1463,9 +1472,10 @@ function wordSetup(solo){
 }
 function soloSetup(){
   if(draft.game==="word")return wordSetup(true);
-  return `<div class="card setup solo"><h2>Solo game</h2>
+  return `<div class="card setup solo${draft.game==="link"?" link-setup":""}">${draft.game==="link"?linkArt:""}<h2>Solo game</h2>
 <div class="solo-name"><label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
 ${settings()}
+${draft.game==="link"?'<p class="ltip"><b>How to play</b>Tap four words that go together. Your fourth tap checks the group. Shuffle to see a new arrangement or use Clear All to unpin your picks.</p>':""}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
 }
@@ -1488,8 +1498,8 @@ function lobby(s){
       <div>${esc(p.name)}<small>${i?"Joined":"Host"}${p.pid===PID?" · You":""}</small></div></div>`).join("");
     const cats=word||link?[]:catsOf(s), pack=word||link?null:packOf(cats);
     const summary=cats.length===CATS.length?"All "+CATS.length:pack?pack.name+" pack":cats.map(i=>CATS[i].name).join(", ");
-    return `<div class="room ${host?"":"guest"}${word?" wordplay wsetup wconfig "+wordTheme(s.set):""}">
-      ${word?wordArt:""}
+    return `<div class="room ${host?"":"guest"}${word?" wordplay wsetup wconfig "+wordTheme(s.set):link?" link-setup":""}">
+      ${word?wordArt:link?linkArt:""}
       ${host||word?"":"<h2>You’re in!</h2>"}
       <div class="ticket"><span>Game code</span><div class="code">${Array.from(code,c=>`<span>${esc(c)}</span>`).join("")}</div>
         <small>${host?"Share the code and keep this page open.":word?"You’re in! Keep this open.":"Keep this screen open."}</small></div>
@@ -1855,7 +1865,7 @@ function roundAward(s,final){
     <span class="award-points">${(final?score:p.rs[s.round-1]||0).toLocaleString()}</span>
     <span class="award-slots">${slots(p)}</span>
   </div>`).join("");
-  return `<section class="card podium round-award${final?" championship":""}" style="--rounds:${R}">
+  return `<section class="card podium round-award${isLink(s)?" link-final":""}${final?" championship":""}" style="--rounds:${R}">
     <div class="award-hero">
       <div class="award-emblem${!highlight?" unclaimed":""}">${final?"":coinIcon}</div>
       <div class="award-kicker">${final?"Match complete":"Round "+s.round+" of "+R}</div>
@@ -1888,7 +1898,7 @@ function over(s){
     title=isWord(s)?`${sc.toLocaleString()} <span class="of">of ${(s.set.rounds*s.set.per*WMAX).toLocaleString()}</span>`:sc.toLocaleString()+(s.players.length>1?" team points":" points");
     sub=`<p style="font-weight:800">${isWord(s)?pct(sc,s.set.rounds*s.set.per*WMAX)+(s.players.length>1?" as a team. ":". "):""}${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
   }
-  return `<div class="card${isWord(s)||isColor(s)?"":" podium"}"><p class="muted" style="font-weight:800">Final results</p>
+  return `<div class="card${isWord(s)||isColor(s)?"":isLink(s)?" podium link-final":" podium"}"><p class="muted" style="font-weight:800">Final results</p>
 <div class="big">${title}</div>${sub}
 ${isWord(s)?`${teamBar(s,p=>p.score,s.set.rounds*s.set.per*WMAX,true)}${legend(s)}<h3 style="margin-top:16px">Round by round</h3>${roundRows(s,s.set.rounds,true)}`:`${bars(s.players,p=>p.score)}
 <h3 style="margin-top:18px">Round by round</h3>
