@@ -279,6 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=picker1">
 <link rel="stylesheet" href="wordplay.css?v=roots1">
+<link rel="stylesheet" href="link.css?v=1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -286,9 +287,10 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
+<script src="links.js?v=1"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
-<script src="lb.js?v=rounds"></script>
+<script src="lb.js?v=link"></script>
 <script src="net.js"></script>
 <script>
 {
@@ -447,8 +449,8 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),game:ls.get("game","trivia")};
-const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:+draft.t;
+let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),lt:ls.get("lt",240),game:ls.get("game","trivia")};
+const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:draft.game==="link"?+draft.lt:+draft.t;
 // Preview the next random theme through setup. A match consumes it once.
 const rollWordTheme=()=>Math.random()<.5?"night-press":"spellbound";
 let upcomingWordTheme=rollWordTheme();
@@ -460,8 +462,8 @@ const isOnline=()=>mode==="host"||mode==="guest";
 
 // ---- question picking ----
 function setNow(){
-  const game=["word","color"].includes(draft.game)?draft.game:"trivia";
-  const set={rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag:game==="word",cats:game==="trivia"?[...draft.cats]:[]};
+  const game=["word","color","link"].includes(draft.game)?draft.game:"trivia";
+  const set={rounds:+draft.rounds,per:game==="link"?1:+draft.per,t:secs(),game,drag:game==="word",cats:game==="trivia"?[...draft.cats]:[]};
   if(set.drag)set.wordTheme=upcomingWordTheme;
   return set;
 }
@@ -660,13 +662,131 @@ function creveal(s){
 ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</div>`;
 }
 
+// ---- Link Four: 16 words hide four groups of four (boards in links.js). Everyone solves their own copy of the
+// same board, in any order. The others see only how many groups you have found, never which.
+// The fourth tap checks the group. A wrong one costs LLOCK of waiting. First to find all four wins the board.
+// A board is a round (one board per round), so trivia's round coins decide the match.
+const isLink=s=>!!(s&&s.set&&s.set.game==="link");
+const LLOCK=5000,LSPIN=3500,LWRONG=900;
+let lused=new Set(ls.get("lseen",[]));
+function lpick(players){
+  let pool=LINKS.map((_,i)=>i).filter(i=>!lused.has(i));
+  if(!pool.length){lused.clear();pool=LINKS.map((_,i)=>i)}
+  const b=pool[crnd(pool.length)];lused.add(b);ls.set("lseen",[...lused]);
+  const cur={b,o:cmix([...Array(16).keys()]),pr:{}}; // word k belongs to group k>>2
+  players.forEach(p=>cur.pr[p.pid]={f:[],x:0});
+  return cur;
+}
+const lgroup=(s,g)=>LINKS[s.cur.b].g[g],lword=(s,k)=>lgroup(s,k>>2)[1+k%4];
+const lclock=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+const ltime=ms=>ms<60000?(ms/1000).toFixed(1)+"s":Math.floor(ms/60000)+":"+((ms%60000)/1000).toFixed(1).padStart(4,"0");
+// this device's own play on the open board: f found groups in order, x wrong guesses, o tiles left, sel chosen words
+let LK={k:""};
+function lmine(s){
+  if(LK.k!==qKey){const pr=s.cur.pr[PID]||{f:[],x:0},f=[...pr.f];
+    LK={k:qKey,f,x:pr.x,o:s.cur.o.filter(k=>!f.includes(k>>2)),sel:[],until:0,tried:[],wrong:[],msg:"",give:false}}
+  return LK;
+}
+const llocked=()=>now()<LK.until;
+const lopen=s=>isLink(s)&&s.phase==="question"&&!held(s)&&!myAns;
+function ltap(k){
+  const s=V();if(!lopen(s))return;const m=lmine(s);if(!m.o.includes(k))return;
+  m.give=false;m.wrong=[];
+  if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return render()}
+  if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
+  m.sel.push(k);if(!llocked())m.msg="";
+  if(m.sel.length<4){sfx("lock");return render()}
+  const four=[...m.sel].sort((a,b)=>a-b),key=four.join();m.sel=[];
+  if(m.tried.includes(key)){m.msg="You already tried those four";sfx("half");return render()}
+  const n=[0,1,2,3].map(g=>four.filter(x=>x>>2===g).length),g=n.indexOf(4);
+  if(g<0){
+    m.tried.push(key);m.x++;m.until=now()+LLOCK;m.wrong=four;m.wak="lw:"+qKey+":"+m.x;fresh(m.wak,0);
+    m.msg=Math.max(...n)===3?"So close! One word is wrong":"Not a group";
+    sfx("wrong");try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+    setTimeout(()=>{if(m===LK){m.wrong=[];render()}},LWRONG);setTimeout(()=>{if(m===LK)render()},LLOCK+20);
+    return lsync();
+  }
+  m.f.push(g);if(m.f.length===3)m.f.push([0,1,2,3].find(x=>!m.f.includes(x))); // the last four words are a giveaway
+  m.o=m.o.filter(x=>!m.f.includes(x>>2));
+  if(m.f.length<4){sfx("collect");return lsync()}
+  lsync(Math.round(now()-t0));
+}
+function lsync(ms){ // report progress, and the finish time once all four are found
+  const s=V(),lk={f:[...LK.f],x:LK.x};
+  if(mode==="guest"){
+    if(ms!=null){myAns={g:s.gid,n:s.n,c:0,ms};sfx("right")}
+    guestSend({lk:{g:s.gid,n:s.n,...lk},...(ms!=null?{ans:myAns}:{})});return render();
+  }
+  G.cur.pr[PID]=lk;
+  if(ms==null){publish();return render()}
+  myAns={n:s.n,c:0,ms};sfx("right");answer(PID,0,ms);
+}
+function lact(a){
+  const s=V();if(!lopen(s))return;const m=lmine(s);
+  if(a==="lclear"){m.sel=[];m.give=false;sfx("tick")}
+  else if(a==="lshuffle"){cmix(m.o);m.give=false;sfx("tick")}
+  else if(a==="lgive"){if(!m.give)m.give=true;else return pickAnswer(PID,-1)}
+  render();
+}
+// a guest's progress as the host records it
+function lreport(p,lk){
+  if(!lk||lk.g!==G.gid||lk.n!==G.n||p.a||!Array.isArray(lk.f))return;
+  G.cur.pr[p.pid]={f:[...new Set(lk.f)].filter(g=>[0,1,2,3].includes(g)),x:Math.max(0,+lk.x||0)};
+}
+// Solving the board always beats not solving it, and faster always beats slower. Otherwise it's 200 a group.
+function lscore(){
+  const T=G.set.t*1000;
+  for(const p of G.players)p.a.p=p.a.c===0?1000+Math.round(1000*Math.max(0,1-p.a.ms/T)):200*((G.cur.pr[p.pid]||{f:[]}).f.length);
+  const fin=G.players.filter(p=>p.a.c===0).sort((a,b)=>b.a.ms-a.a.ms);
+  for(let i=1;i<fin.length;i++)if(fin[i].a.ms<fin[i-1].a.ms&&fin[i].a.p<=fin[i-1].a.p)fin[i].a.p=fin[i-1].a.p+1;
+}
+const lcount=(s,p)=>p.pid===PID&&LK.k===qKey&&s.phase==="question"?LK.f.length:((s.cur.pr||{})[p.pid]||{f:[]}).f.length;
+const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<n?' class="on"':""}></i>`).join("")}</span>`;
+const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds}</b>${right}</div>`;
+const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress?lcount(s,p):0;
+  return `<div class="lplayer" style="--pc:${thcol(s,p)}"><span class="n">${nm(p)}</span>${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
+const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
+const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
+function lspin(s){
+  const duel=s.players.length>1;
+  return `<section class="lk">${lhead(s,"")}${lplayers(s,false)}
+<div class="lready"><div class="lart" aria-hidden="true">${"<i></i>".repeat(16)}</div><h2>Get ready…</h2>
+<p>16 words hide four groups of four. Tap four that belong together, in any order you like.</p>
+<p>A wrong guess makes you wait ${LLOCK/1000} seconds.${duel?" First to find all four groups wins the board.":""}</p></div></section>`;
+}
+function lquestion(s){
+  const m=lmine(s),lock=llocked(),done=!!myAns,me=s.players.find(p=>p.pid===PID);
+  const rival=s.players.find(p=>p.pid!==PID&&lcount(s,p)===4);
+  const shake=m.wrong.length&&fresh(m.wak,LWRONG);
+  const tiles=done?"":`<div class="lgrid">${m.o.map(k=>{const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k);
+    return `<button class="lt${lsize(w)}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}">${esc(w)}</button>`}).join("")}</div>`;
+  const msg=done?(m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here")
+    :lock?`${m.msg||"Not a group"} · wait <span id="lwait"></span>`:m.msg?m.msg:rival&&!m.sel.length?`${esc(rival.name)} solved it! Keep going`:m.sel.length?`${4-m.sel.length} more`:"Tap four words that belong together";
+  return `<section class="lk">${lhead(s,`<span id="tnum" class="lclock"></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}
+<div class="lboard">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
+<p class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</p>
+${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns"><button class="btn2" data-a="lclear" ${m.sel.length?"":"disabled"}>Clear</button><button class="btn2" data-a="lshuffle">Shuffle</button>${s.players.length<2||rival?`<button class="btn2" data-a="lgive">${m.give?"Tap to confirm":"Give up"}</button>`:""}</div>`}</section>`;
+}
+function lreveal(s){
+  const win=s.players.length>1?roundWinner(s,s.round-1):null,me=s.players.find(p=>p.pid===PID),end=s.round>=s.set.rounds;
+  const solved=p=>p.a&&p.a.c===0;
+  const title=s.players.length<2?(solved(me)?"Solved it!":me.a&&me.a.ms>=s.set.t*1000?"Time's up!":"Here's the answer")
+    :!win?"Nobody takes this board":win.pid===PID?"You win this board!":esc(win.name)+" wins this board!";
+  const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
+    return `<div class="lrow" style="--pc:${thcol(s,p)}"><b>${nm(p)}</b><span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
+  return `<section class="lk">${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
+<div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
+<div class="lnote"><b>The traps</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
+}
+
 // ---- engine (runs on host or local device) ----
+const deal=players=>isWord(G)?wpick():isColor(G)?cpick(players):isLink(G)?lpick(players):pick();
 function newGame(players){
   // All new Wordplay matches use one shared pool, regardless of legacy td.wdrag.
   G={gid:rid(),phase:"spin",step:1,set:setNow(),round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
      players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:null};
   if(isWord(G))upcomingWordTheme=rollWordTheme();
-  G.cur=isWord(G)?wpick():isColor(G)?cpick(players):pick();
+  G.cur=deal(players);
   enterSpin();
 }
 let phaseAt=0;
@@ -675,8 +795,8 @@ let holdUntil=0,holdT=null,hostTimeoutT=null,awayT=null;
 const AWAY_GRACE=3000; // a player whose connection dropped still gets the whole clock (plus this) before the question ends without them
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
-function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:isColor(G)?3800:SPIN_MS)}
-function toSpin(){G.cur=isWord(G)?wpick():isColor(G)?cpick(G.players):pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emos={};G.phase="spin";G.step++;phaseAt=now();enterSpin()}
+function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:isColor(G)?3800:isLink(G)?LSPIN:SPIN_MS)}
+function toSpin(){G.cur=deal(G.players);G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emos={};G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
   clearTimeout(hostTimeoutT);clearTimeout(awayT);
   go("question");
@@ -743,16 +863,19 @@ function toReveal(){
   if(G.phase!=="question")return;
   if(isWord(G))return expire();
   const T=G.set.t;
-  for(const p of G.players){if(!p.a)p.a=away(p)?{c:-1,ms:T*1000,p:0,off:1}:{c:-1,ms:T*1000,p:0};p.a.p=points(p.a.c,p.a.ms,T);p.score+=p.a.p;p.rs[G.round-1]+=p.a.p}
+  for(const p of G.players){if(!p.a)p.a=away(p)?{c:-1,ms:T*1000,p:0,off:1}:{c:-1,ms:T*1000,p:0};p.a.p=points(p.a.c,p.a.ms,T)}
+  if(isLink(G))lscore();
+  for(const p of G.players){p.score+=p.a.p;p.rs[G.round-1]+=p.a.p}
   go("reveal");
 }
 function advance(){
   if(G.phase==="reveal"){
     if(G.qi<G.set.per){G.qi++;G.n++;toSpin()}
-    else if(G.round<G.set.rounds)go("round");
+    else if(G.round<G.set.rounds){if(isLink(G))nextRound();else go("round")} // a board is a whole round: its reveal already says who won
     else go("over");
-  }else if(G.phase==="round"){G.round++;G.qi=1;G.n++;for(const p of G.players)p.rs.push(0);toSpin()}
+  }else if(G.phase==="round")nextRound();
 }
+function nextRound(){G.round++;G.qi=1;G.n++;for(const p of G.players)p.rs.push(0);toSpin()}
 function toLobby(){clearTimeout(timer);G={phase:"lobby",step:(G?.step||0)+1,set:isWord(G)?setNow():G?.set||{rounds:3,per:5,t:15},ack:[],players:(G?.players||[]).map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null}))};publish();render()}
 
 // ---- online ----
@@ -790,6 +913,7 @@ function onHostPeers({peers}){
     if(!p&&G.phase==="lobby"&&s.want&&G.players.length<4){p={pid:s.pid,name:clean(s.name)||"Player",score:0,rs:[0],a:null};G.players.push(p)}
     if(!p)continue;
     if(clean(s.name))p.name=clean(s.name);
+    if(G.phase==="question"&&isLink(G))lreport(p,s.lk);
     if(G.phase==="question"&&isWord(G)&&!G.clue&&s.clue&&s.clue.g===G.gid&&s.clue.n===G.n&&s.clue.pt===G.part&&p.pid===activeP(G).pid)G.clue=true;
     if(G.phase==="question"&&isWord(G)&&s.emo&&s.emo.k===emoKey(G)&&p.pid!==activeP(G).pid){const o=(G.emos||(G.emos={}))[p.pid];if(!o||o.k!==s.emo.k||o.c!==s.emo.c)G.emos[p.pid]={k:s.emo.k,c:s.emo.c}}
     if(G.phase==="question"&&isDrag(G)&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&s.ans.pt===1&&Array.isArray(s.ans.pl)&&p.pid===activeP(G).pid){
@@ -887,7 +1011,8 @@ function paintTimer(){
   const bar=document.getElementById("tbar"),num=document.getElementById("tnum");
   if(bar)bar.style.width=(left/T*100)+"%";
   const sec=Math.ceil(left/1000);
-  if(num)num.textContent=sec+"s";
+  if(num)num.textContent=isLink(s)?lclock(left):sec+"s";
+  const lw=document.getElementById("lwait");if(lw)lw.textContent=Math.max(1,Math.ceil((LK.until-now())/1000))+"s";
   const waiting=isWord(s)?!(s.wa&&s.wa[s.part])&&!myAns:mode==="local"?s.players.some(p=>!p.a):!myAns;
   if(sec<=5&&sec>0&&sec!==lastCount&&waiting&&!held(s)){lastCount=sec;sfx("count")}
   return true;
@@ -1222,7 +1347,7 @@ const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${e
 // Trivia against other players is won on rounds, and total points only break a tie.
 // The best score takes a round; a tied round goes to nobody.
 const byRounds=s=>!isWord(s)&&!isColor(s)&&s.players.length>1;
-const roundsDone=s=>["round","over"].includes(s.phase)?s.round:s.round-1;
+const roundsDone=s=>["round","over"].includes(s.phase)||isLink(s)&&s.phase==="reveal"?s.round:s.round-1;
 function roundWinner(s,i){const top=Math.max(...s.players.map(p=>p.rs[i]||0)),w=s.players.filter(p=>(p.rs[i]||0)===top);return w.length===1?w[0]:null}
 function roundsWon(s,p){let n=0;for(let i=0;i<roundsDone(s);i++)if(roundWinner(s,i)===p)n++;return n}
 const rankGame=ps=>[...ps].sort((a,b)=>(b.won||0)-(a.won||0)||b.score-a.score);
@@ -1248,7 +1373,7 @@ function view(){
   if(mode==="guest"&&!s)return `<div class="portal connection"><div class="buzzer"></div><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
   if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="portal connection"><div class="buzzer"></div><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="portal connection"><div class="buzzer"></div><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
-  const V2=isColor(s)?{lobby,spin:cspin,question:cquestion,reveal:creveal,round,over}:isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
+  const V2=isLink(s)?{lobby,spin:lspin,question:lquestion,reveal:lreveal,round,over}:isColor(s)?{lobby,spin:cspin,question:cquestion,reveal:creveal,round,over}:isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
   const phase=displayPhase(s),html=V2[phase](s);
   if(!isWord(s)||phase==="lobby")return html;
   const theme=wordTheme(s.set);
@@ -1256,20 +1381,21 @@ function view(){
   return `<div class="wordplay ${theme}${summary?" wsummary":""}">${summary?wordArt:""}${html}</div>`;
 }
 function home(){
-  const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color";
+  const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color",lk=draft.game==="link";
   const mb=(g,t,d)=>`<button data-a="game" data-g="${g}" aria-pressed="${draft.game===g}"><b>${t}</b><span>${d}</span></button>`;
-  const modes=`<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}</div>`;
-  const skin=w?"word-preview "+upcomingWordTheme:cl?"rune-preview":"";
-  const art=cl?cstrip([4,9,14,3,10],2,true):"";
+  const modes=`<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}${mb("link","Link Four","Race: find the four hidden groups")}</div>`;
+  const skin=w?"word-preview "+upcomingWordTheme:cl?"rune-preview":lk?"link-preview":"";
+  const art=cl?cstrip([4,9,14,3,10],2,true):lk?`<div class="lart" aria-hidden="true">${"<i></i>".repeat(16)}</div>`:"";
   // Keep the tallest introduction in the layout, including when text wraps.
   const intro=(mode,title,copy)=>`<div${mode===draft.game?"":' aria-hidden="true"'}><h2>${title}</h2><p>${copy}</p></div>`;
   return `<section class="portal picker ${skin}">
-<div class="mode-art${w||cl?"":" buzzer"}">${art}</div>
+<div class="mode-art${w||cl||lk?"":" buzzer"}">${art}</div>
 ${modes}
 <div class="mode-intro">
   ${intro("trivia",`${CATS.length} categories. One clock.`,"Everyone gets the same question. Faster correct answers score more. In multiplayer, each round win earns a coin. The player with the most coins wins. Points break ties.")}
   ${intro("word","Two turns. One word.","Pick the definition, then drag each meaning to its root. Swap roles each word or play solo. Faster answers earn more points for your team.")}
   ${intro("color","Five runes. One race.","Tap the five glowing runes in order. Match both the symbol and the color. Each wrong tap costs four seconds. Finish faster to score more.")}
+  ${intro("link","16 words. Four links.","Four hidden groups of four words. Find them in any order by tapping four that belong together. The first player to find all four groups wins the board.")}
 </div>
 <div><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
 ${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
@@ -1277,20 +1403,24 @@ ${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
 <div class="enter"><input id="cd" data-f="code" maxlength="4" aria-label="Game code" placeholder="4-letter game code" value="${esc(draft.code)}" autocomplete="off">
 <button class="btn2" data-a="join" ${on?"":"disabled"}>Join <span aria-hidden="true">→</span></button></div>
 ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check your connection and reload. One-screen play still works.":"Connecting to online play…"}</p>`}
-<div class="ways"><button class="btn2" data-a="solo-setup">Play solo</button><button class="btn2" data-a="local-setup">One screen</button></div>
+<div class="ways"><button class="btn2" data-a="solo-setup">Play solo</button><button class="btn2" data-a="local-setup" ${lk?"disabled":""}>One screen</button></div>
 <button class="rank-link" data-a="board">${svg(18)} Leaderboard <span aria-hidden="true">›</span></button>
 <p class="rank-copy">${esc(lbSummary())}</p>
 ${w?`<h3>How clues work</h3><p>A clue shows the word in a sentence or removes two wrong meanings from the tray. It halves the points available for that turn.</p>`
   :cl?`<h3>How the board works</h3><p>A correct tap fills your tray. A wrong tap breaks the stone. New stones fall into the gaps. Online players share a board, so a rival can take the rune you need.</p>
 <p>One-screen play uses two boards side by side and works best on a tablet or laptop.</p>`
+  :lk?`<h3>How a board works</h3><p>Every word belongs to one group, and nobody tells you what links them. Here are four finished groups:</p>
+<div class="lboard">${[["Norse gods","Thor","Loki","Odin","Freya"],["Planets","Venus","Saturn","Earth","Neptune"],["Metals","Iron","Tin","Lead","Mercury"],["Chocolate bars","Twix","Snickers","Milky Way","Mars"]].map((g,i)=>`<div class="lband g${i}"><b>${g[0]}</b><span>${g.slice(1).join(" · ")}</span></div>`).join("")}</div>
+<p>Watch for traps. Mars and Mercury are planets too, but the chocolate bars and metals need them. Only one arrangement uses all 16 words.</p>
+<p>A wrong guess makes you wait ${LLOCK/1000} seconds. You see how many groups the other player has found, never which ones. Each player needs their own phone.</p>`
   :`<h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
 ${wheel(-1,true)}`}</section>`;
 }
 function settings(){
-  const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
-  const w=draft.game==="word",cl=draft.game==="color";
-  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay</option><option value="color" ${cl?"selected":""}>Color Scramble</option></select></div></div>
-<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
+  const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${id==="lt"?o/60:o}</option>`).join("")}</select></div>`;
+  const w=draft.game==="word",cl=draft.game==="color",lk=draft.game==="link";
+  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl||lk?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay</option><option value="color" ${cl?"selected":""}>Color Scramble</option>${mode==="local-setup"?"":`<option value="link" ${lk?"selected":""}>Link Four</option>`}</select></div></div>
+<div class="row">${sel("rounds",lk?"Boards":"Rounds",[1,2,3,4,5])}${lk?"":sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${lk?sel("lt","Minutes per board",[120,180,240,300,480]):w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl||lk?"":catPicker()}`;
 }
 function wordTheme(set){
   return set.wordTheme==="spellbound"?"spellbound":"night-press";
@@ -1326,7 +1456,7 @@ ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
 }
-const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":"");
+const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":isLink(s)?".link":"");
 function localSetup(){
   if(draft.game==="word")return wordSetup(false);
   return `<div class="card setup"><h2>One-screen game</h2>
@@ -1339,11 +1469,11 @@ ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 function lobby(s){
   const host=mode==="host";
   if(!isColor(s)){
-    const word=isWord(s);
+    const word=isWord(s),link=isLink(s);
     const people=s.players.map((p,i)=>`<div class="person" style="--pc:${thcol(s,p)}">
       <b aria-hidden="true">${esc(Array.from(p.name)[0]||"?")}</b>
       <div>${esc(p.name)}<small>${i?"Joined":"Host"}${p.pid===PID?" · You":""}</small></div></div>`).join("");
-    const cats=word?[]:catsOf(s), pack=word?null:packOf(cats);
+    const cats=word||link?[]:catsOf(s), pack=word||link?null:packOf(cats);
     const summary=cats.length===CATS.length?"All "+CATS.length:pack?pack.name+" pack":cats.map(i=>CATS[i].name).join(", ");
     return `<div class="room ${host?"":"guest"}${word?" wordplay wsetup wconfig "+wordTheme(s.set):""}">
       ${word?wordArt:""}
@@ -1352,7 +1482,8 @@ function lobby(s){
         <small>${host?"Share the code and keep this page open.":word?"You’re in! Keep this open.":"Keep this screen open."}</small></div>
       <div class="roster">${people}${s.players.length<2?'<div class="person">Waiting for a player…</div>':""}</div>
       ${host?settings():word?`<div class="summary"><h3>Wordplay</h3>
-        <p>${+s.set.rounds} round${+s.set.rounds===1?"":"s"} × ${+s.set.per} words · ${+s.set.t}s per turn</p></div>`:`<div class="summary"><h3>Game settings</h3>
+        <p>${+s.set.rounds} round${+s.set.rounds===1?"":"s"} × ${+s.set.per} words · ${+s.set.t}s per turn</p></div>`:link?`<div class="summary"><h3>Link Four</h3>
+        <p>${+s.set.rounds} board${+s.set.rounds===1?"":"s"} · ${s.set.t/60} minutes each</p></div>`:`<div class="summary"><h3>Game settings</h3>
         <dl><dt>Game</dt><dd>Trivia</dd><dt>Rounds</dt><dd>${s.set.rounds}</dd>
         <dt>Questions per round</dt><dd>${s.set.per}</dd><dt>Seconds per question</dt><dd>${s.set.t}</dd>
         <dt>Categories</dt><dd>${esc(summary)}</dd></dl></div>`}
@@ -1674,8 +1805,8 @@ function lbSummary(){
   if(table.length>=2){const[a,b]=table;return a.wins===b.wins?`${a.name} and ${b.name} are tied at ${a.wins} win${a.wins===1?"":"s"} each.`:`${a.name} leads with ${a.wins} win${a.wins===1?"":"s"} to ${b.name}'s ${b.wins}.`}
   return `${games.length} game${games.length>1?"s":""} played so far.`;
 }
-const lenLabel=l=>{const[r,q,t]=String(l||"").split("x");return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
-const modeLabel={solo:"Solo",duel:"Online",local:"One screen",word:"Wordplay",color:"Color Scramble",csolo:"Color Scramble solo"};
+const lenLabel=(l,m)=>{const[r,q,t]=String(l||"").split("x");if(m==="link"||m==="lsolo")return `${r} board${r==="1"?"":"s"}`;return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
+const modeLabel={solo:"Solo",duel:"Online",local:"One screen",word:"Wordplay",color:"Color Scramble",csolo:"Color Scramble solo",link:"Link Four",lsolo:"Link Four solo"};
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 function board(){
   const{games,table,best}=lbStats();
@@ -1684,7 +1815,7 @@ function board(){
 <h3 style="margin-top:14px">Wins against each other</h3>
 ${table.length?`<div class="board">${table.map((r,i)=>`<div class="bar"><span>${esc(r.name)}</span><span class="tr"><i class="${i?"b":""}" style="width:${r.wins/max*100}%"></i></span><span>${r.wins} of ${r.played}</span></div>`).join("")}</div>`:`<p class="muted">Play an online or one-screen game to start the rivalry.</p>`}
 <h3 style="margin-top:18px">Best scores</h3>
-${best.length?`<div class="board">${best.map((b,i)=>`<div class="lbrow"><b>${i+1}</b><span>${esc(b.name)} <span class="muted">· ${esc(modeLabel[b.mode]||"")} ${esc(lenLabel(b.len))}</span></span><span>${b.score.toLocaleString()}</span></div>`).join("")}</div>`:`<p class="muted">No scores yet.</p>`}
+${best.length?`<div class="board">${best.map((b,i)=>`<div class="lbrow"><b>${i+1}</b><span>${esc(b.name)} <span class="muted">· ${esc(modeLabel[b.mode]||"")} ${esc(lenLabel(b.len,b.mode))}</span></span><span>${b.score.toLocaleString()}</span></div>`).join("")}</div>`:`<p class="muted">No scores yet.</p>`}
 <h3 style="margin-top:18px">Recent games</h3>
 ${games.length?`<div class="board">${games.slice(0,10).map(g=>{const win=g.players.length>1?gameWinner(g.players):null;return `<div class="lbrow"><span class="muted">${esc(day(g.at))}</span><span>${g.players.map(p=>`${p===win?"<b>":""}${esc(p.name)} ${p.won==null?p.score.toLocaleString():`${p.won} <span class="muted">(${p.score.toLocaleString()})</span>`}${p===win?"</b>":""}`).join(" · ")}</span><span class="muted">${esc(modeLabel[g.mode]||"")}</span></div>`}).join("")}</div>`:`<p class="muted">Nothing yet.</p>`}
 <p class="note">Saved on this device and shared through a public relay, so it shows up on both of your phones. Updates can take a few seconds.</p>
@@ -1695,10 +1826,10 @@ function roundAward(s,final){
   const st=standings(s),win=gameWinner(st),R=s.set.rounds;
   const cols=Array.from({length:roundsDone(s)},(_,i)=>i);
   const winners=cols.map(i=>roundWinner(s,i)),current=winners[s.round-1];
-  const highlight=final?win?.p:current;
+  const highlight=final?win?.p:current,unit=isLink(s)?"board":"round";
   const title=highlight?esc(highlight.name)+(final?" wins the match!":" wins the round!"):(final?"Match tied":"Round tied");
   const tied=st[0].won===st[1].won;
-  const sub=final?(!win?"Tied on coins and points":tied?"Tied on coins · Total points decide it":`${win.won} ${win.won===1?"coin":"coins"} in ${R} ${R===1?"round":"rounds"}`):
+  const sub=final?(!win?"Tied on coins and points":tied?"Tied on coins · Total points decide it":`${win.won} ${win.won===1?"coin":"coins"} in ${R} ${unit+(R===1?"":"s")}`):
     (current?"+1 challenge coin":"No coin this round");
   const top=Math.max(...st.map(x=>x.score)),best=st.filter(x=>x.score===top);
   const slots=p=>Array.from({length:R},(_,i)=>{
@@ -1721,7 +1852,7 @@ function roundAward(s,final){
       <div class="award-row labels"><span>Player</span><span>${final?"Total pts":"Round pts"}</span><span>Coins</span></div>
       ${rows}
     </div>
-    <p class="award-rule">${final?(current?"Final round coin · "+esc(current.name):"Final round tied · No coin awarded"):"Win the most coins to win the match"}</p>
+    <p class="award-rule">${final?(current?`Final ${unit} coin · `+esc(current.name):`Final ${unit} tied · No coin awarded`):"Win the most coins to win the match"}</p>
     <details class="award-detail"><summary>Round breakdown</summary>
       ${final?`<div class="most"><span>Most points</span><b>${best.map(x=>esc(x.name)).join(" & ")}</b><span>${top.toLocaleString()}</span></div>`:""}
       <div class="board"><table class="rt"><thead><tr><th scope="col"><span class="sr">Player</span></th>${cols.map(i=>`<th scope="col">R${i+1}</th>`).join("")}<th scope="col">Total</th></tr></thead><tbody>${st.map(x=>`<tr style="--player:${thcol(s,x.p)}"><th scope="row">${esc(x.name)}</th>${cols.map(i=>`<td${roundWinner(s,i)===x.p?' class="w"':""}>${(x.p.rs[i]||0).toLocaleString()}</td>`).join("")}<td class="sum">${x.score.toLocaleString()}</td></tr>`).join("")}</tbody></table></div>
@@ -1731,7 +1862,7 @@ function roundAward(s,final){
 }
 function over(s){
   if(recorded!==s.gid&&window.TDLB){recorded=s.gid;
-    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":isColor(s)?(mode==="solo"?"csolo":"color"):mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,
+    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":isColor(s)?(mode==="solo"?"csolo":"color"):isLink(s)?(mode==="solo"?"lsolo":"link"):mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,
       players:isWord(s)?[{name:s.players.map(p=>clean(p.name)).join(" & "),score:team(s)}]:s.players.map(p=>({name:p.name,score:p.score,...(byRounds(s)?{won:roundsWon(s,p)}:{})}))})}
   if(byRounds(s))return roundAward(s,true);
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
@@ -1754,12 +1885,14 @@ ${overButtons()}</div>`;
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=e.target.value;if(["name","name2","game","wt"].includes(f))ls.set(f,e.target.value);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","ct","game"].includes(f)){G.set=setNow();publish()}
+  draft[f]=e.target.value;if(["name","name2","game","wt","lt"].includes(f))ls.set(f,e.target.value);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","ct","lt","game"].includes(f)){G.set=setNow();publish()}
   if(f==="game")render();
 });
+let lpress=-1e9; // Link Four acts on the press; the click that follows must not reach whatever has replaced the button
 app.addEventListener("pointerdown",e=>{
   const t=e.target.closest('[data-a="ct"]');if(t&&!t.disabled&&!e.button){e.preventDefault();return ctap(t.dataset.p,+t.dataset.k)}
+  const l=e.target.closest('[data-a="lt"],[data-a="lclear"],[data-a="lshuffle"],[data-a="lgive"]');if(l&&!l.disabled&&!e.button){lpress=now();return l.dataset.a==="lt"?ltap(+l.dataset.k):lact(l.dataset.a)}
   const b=e.target.closest('[data-a="ans"],[data-a="emo"]');if(!b||b.disabled||e.button)return;
   // Wordplay replaces choices in place for each root. Let click handle the whole
   // gesture so releasing a tap cannot answer the following root as well.
@@ -1769,6 +1902,7 @@ app.addEventListener("pointerdown",e=>{
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b||b.disabled)return;
   const a=b.dataset.a;
+  if(isLink(V())&&e.detail&&now()-lpress<500)return;
   if(a==="host")hostGame();
   else if(a==="join")joinGame();
   else if(a==="local-setup"){mode="local-setup";render()}
@@ -1778,6 +1912,8 @@ app.addEventListener("click",e=>{
   else if(a==="solo-start"||a==="local-start"||a==="start")startFromSetup();
   else if(a==="leave")leave();
   else if(a==="ct"){if(!e.detail)ctap(b.dataset.p,+b.dataset.k)} // keyboard; taps act on pointerdown
+  else if(a==="lt"){if(!e.detail)ltap(+b.dataset.k)}
+  else if(["lclear","lshuffle","lgive"].includes(a)){if(!e.detail)lact(a)}
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
   else if(a==="clue")useClue();
@@ -1796,7 +1932,7 @@ document.addEventListener("keydown",e=>{
   if(e.target.matches&&e.target.matches("input,select,textarea"))return;
   const s=V();if(!s)return;
   if(s.phase==="question"){
-    if(isColor(s))return;
+    if(isColor(s)||isLink(s))return;
     const piece=e.target.closest("[data-drag]");
     if(piece&&(e.key==="Enter"||e.key===" ")){
       e.preventDefault();
