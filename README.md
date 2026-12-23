@@ -41,7 +41,7 @@ Pick **Link Four** at the top of the start page (or in the lobby settings).
 3. You see how many groups the other players have found, never which ones. Once three groups are found, the last one fills itself in.
 4. The first to find all four wins the board (a round coin), and the most boards wins the match. Solving scores 1,000 plus up to 1,000 for speed; an unsolved board scores 200 per group found. Points break ties.
 
-Works online and solo. Each player needs their own screen. Boards live in `links.js`, and the easier ones (`e:1`) come up first; run `node tools/check-links.js` after adding one to check it has exactly one solution.
+A match is 5 boards unless you change it. Works online and solo. Each player needs their own screen. Boards live in `links.js`, and the easier ones (`e:1`) come up first; run `node tools/check-links.js` after adding one to check it has exactly one solution.
 
 ## Playing
 

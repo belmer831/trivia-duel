@@ -314,6 +314,7 @@ body.thm .card.th {border-radius:0;min-height:var(--play-height)}
 .podium>.row:last-child,.scoreboard>.row:last-child {margin-top:auto!important}
 .podium>.row:last-child>* {flex-basis:40%}
 .podium>.row:last-child>:first-child {flex-basis:100%;margin:0}
+.podium>.host-over:last-child>.btn2 {flex-basis:28%;font-size:15px;padding-inline:4px}
 .scoreboard .lbrow {font-size:13px}
 .scoreboard .note {margin-bottom:16px}
 /* Connection messages keep the existing Back action within reach. */
