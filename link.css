@@ -148,30 +148,62 @@ main:has(> .lk) {padding:0}
 
 /* Keep the other modes' picker geometry. */
 .portal.link-preview .modes button[aria-pressed=true] {background:var(--sun)}
-.link-preview h2,.link-setup h2,.link-setup label[for=game] {color:var(--sun)}
+.link-preview h2 {color:var(--sun)}
 .link-preview .lboard {margin-block:6px}
-/* Share spare height between fields. Keep the actions in flow if text grows. */
+/* Link Four is already selected. Keep the settings and actions together under the cover. */
 .link-setup:is(.room,.setup),.room.link-setup:has(.person:nth-child(4)) {
-  padding-block:0;display:flex;flex-direction:column;gap:6px;justify-content:space-between
+  padding-block:0;display:flex;flex-direction:column;gap:12px
 }
-/* Reserve room for the controls and the home indicator before sizing the banner. */
-.link-setup .lhero {max-height:clamp(48px,calc(var(--play-height) - 464px - env(safe-area-inset-bottom)),165px)}
-@media(max-height:560px) {.link-setup .lhero {display:none}}
-.setup.link-setup label {margin-top:0}
-.room.link-setup:not(.guest) select {min-height:46px}
+.link-setup .lhero {
+  width:calc(100% + 34px);
+  background-image:linear-gradient(25deg,#1b0a12 0%,transparent 48%),url("assets/red-thread.webp");
+  max-height:160px
+}
+.room.link-setup:not(.guest) .lhero {max-height:clamp(52px,calc(var(--play-height) - 577px - env(safe-area-inset-bottom)),160px)}
+.link-setup .lhero h2 {color:var(--ink);font-size:32px;margin:0 17px 10px;text-shadow:0 2px 4px #180612}
 .room.link-setup .person small {display:block;margin:0}
 .room.link-setup :is(.wait,.summary p) {margin:0}
-.link-setup :is(.ticket,.person,.summary,.dock),.setup.link-setup>.row:last-child,.link-final .row:last-child {background:var(--shade)}
-.room.link-setup .row:has(#lr) {grid-template-columns:repeat(2,1fr)}
-.setup.link-setup>.row:last-child,.room.link-setup .dock {margin-top:0!important;position:static}
-.setup.link-setup h2 {margin:0}
+.link-setup :is(.ticket,.person,.summary),.link-final .row:last-child {background:var(--shade)}
 .link-setup .code span {background:#ffdfa1;color:#4a2517;box-shadow:0 3px #aa6740}
-/* Difficulty picker */
-.llabel {font-weight:800;font-size:13px;line-height:1.2;margin-bottom:4px}
-.llevels {display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:4px;border-radius:14px;background:var(--shade)}
-.llevels button {min-height:44px;padding:4px 2px;border-radius:10px;background:none;color:var(--ink);font:clamp(15px,4.5vw,18px)/1 var(--display)}
-.llevels button[aria-pressed=true] {background:var(--sun);color:#4a2517}
-.llevel p {margin:6px 2px 0;font-size:14px;font-weight:700;line-height:1.3;text-align:center;color:var(--soft)}
+.link-setup:is(.setup,.room)>.dock:last-child {
+  margin:0;padding:10px 0 max(16px,env(safe-area-inset-bottom));position:static;
+  border:0;background:none
+}
+.link-setup .dock .btn2:not(:only-child) {flex:0 0 30%}
+.link-setup .dock button {min-height:50px}
+.lsettings {display:grid;gap:20px;margin-top:6px}
+.llabel,.llabel span {display:flex;align-items:center;gap:8px}
+.llabel {justify-content:space-between;margin:0 2px 7px;font:20px/1.15 var(--display)}
+.llabel svg {color:var(--sun);width:19px;height:19px}
+.llabel small {text-align:right;font:700 13px/1.2 Nunito,sans-serif;color:var(--soft)}
+.lchoices {display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:4px;background:var(--shade);border-radius:15px}
+.link-setup .lchoices label {-webkit-tap-highlight-color:transparent;position:relative;margin:0;cursor:pointer}
+.link-setup .lchoices input {position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;margin:0;cursor:pointer}
+.lchoices span {display:grid;place-items:center;min-height:44px;border-radius:11px;font:20px/1 var(--display)}
+#ld span {font-size:clamp(15px,4.5vw,18px)}
+.lchoices :checked+span {
+  background:linear-gradient(#ffe2a2,#ffbf65);color:#472318;box-shadow:inset 0 1px #fff4d2,0 2px #a55d35
+}
+.lchoices :focus-visible+span {outline:2px solid white;outline-offset:1px}
+@media(max-height:740px) {
+  .link-setup:is(.room,.setup),.room.link-setup:has(.person:nth-child(4)) {gap:7px}
+  .lsettings {margin-top:2px;gap:10px}
+  .llabel {font-size:18px;margin-bottom:4px}
+  .link-setup:is(.setup,.room)>.dock:last-child {padding-top:5px}
+  .room.guest.link-setup .lhero {max-height:clamp(48px,calc(var(--play-height) - 428px - env(safe-area-inset-bottom)),145px)}
+  .room.link-setup:not(.guest) .lhero {max-height:clamp(48px,calc(var(--play-height) - 505px - env(safe-area-inset-bottom)),152px)}
+}
+@media(max-height:600px) {
+  .room.link-setup:not(.guest) .lhero {display:none}
+  .room.link-setup:not(.guest):has(.ticket) {padding-top:7px}
+  .setup.link-setup .lhero {max-height:95px}
+}
+@media(max-height:550px) {
+  .room.link-setup:not(.guest):has(.ticket) {gap:4px;padding-top:4px}
+  .room.link-setup .lsettings {gap:6px;margin:0}
+  .room.link-setup .lchoices {padding-block:2px}
+  .room.link-setup>.dock:last-child {padding-top:0}
+}
 .lhead .lvl {margin-left:5px;padding:2px 9px;border-radius:99px;background:#ffcf7e;color:#4a2517;font-size:13px}
 /* four modes share one row */
 .portal .modes {grid-template-columns:.8fr 1.12fr 1.62fr 1.1fr;gap:2px}
