@@ -37,11 +37,11 @@ The host's page owns the board; a guest's taps show right away and the host sett
 Pick **Link Four** at the top of the start page (or in the lobby settings).
 
 1. Everyone gets the same 16 words, which hide four groups of four. Each player solves their own copy, in any order. Some words seem to fit two groups, but only one arrangement uses all 16.
-2. Tap four words; the fourth tap checks them. Tap a word again to unselect it, or use *Clear*. A wrong guess makes you wait 5 seconds, and only you are told if you were one word off.
+2. Tap four words; the fourth tap checks them. Tap a word again to unselect it, or use *Clear*. A wrong guess makes you wait 2 seconds, and only you are told if you were one word off.
 3. You see how many groups the other players have found, never which ones. Once three groups are found, the last one fills itself in.
 4. The first to find all four wins the board (a round coin), and the most boards wins the match. Solving scores 1,000 plus up to 1,000 for speed; an unsolved board scores 200 per group found. Points break ties.
 
-Works online and solo. Each player needs their own screen. Boards live in `links.js`; run `node tools/check-links.js` after adding one to check it has exactly one solution.
+Works online and solo. Each player needs their own screen. Boards live in `links.js`, and the easier ones (`e:1`) come up first; run `node tools/check-links.js` after adding one to check it has exactly one solution.
 
 ## Playing
 
