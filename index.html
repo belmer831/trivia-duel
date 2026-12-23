@@ -279,10 +279,10 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=ready1">
+<link rel="stylesheet" href="link.css?v=trace1">
 </head>
 <body>
-<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
+<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><button id="lgive" hidden>Give up</button></span></span></header>
 <main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
@@ -420,8 +420,19 @@ document.getElementById("tsfx").addEventListener("click",()=>{A.sfx=!A.sfx;ls.se
 document.getElementById("tmus").addEventListener("click",()=>{A.music=!A.music;ls.set("music",A.music);audioOn();if(A.mus)A.mus.gain.value=A.music?.5:0;paintToggles()});
 for(const ev of["pointerdown","keydown"])addEventListener(ev,audioOn,{capture:true,passive:true});
 paintToggles();
+const giveButton=document.getElementById("lgive");
+let confirmGive=false;
+function armGive(armed){
+  confirmGive=armed;
+  giveButton.textContent=armed?"Tap to confirm":"Give up";
+}
 {const b=document.getElementById("tset"),m=document.getElementById("setm");
-const show=v=>{m.hidden=!v;b.setAttribute("aria-expanded",v)};
+const show=v=>{m.hidden=!v;b.setAttribute("aria-expanded",v);armGive(false)};
+giveButton.addEventListener("click",()=>{
+  if(m.hidden||!lcanGive(V()))return;
+  if(!confirmGive)return armGive(true);
+  show(false);b.focus({preventScroll:true});pickAnswer(PID,-1);
+});
 b.addEventListener("click",e=>{e.stopPropagation();show(m.hidden)});
 addEventListener("click",e=>{if(!m.hidden&&!m.contains(e.target))show(false)});
 addEventListener("keydown",e=>{if(e.key==="Escape")show(false)})}
@@ -689,14 +700,34 @@ const ltime=ms=>ms<60000?(ms/1000).toFixed(1)+"s":Math.floor(ms/60000)+":"+((ms%
 let LK={k:""};
 function lmine(s){
   if(LK.k!==qKey){const pr=s.cur.pr[PID]||{f:[],x:0},f=[...pr.f];
-    LK={k:qKey,f,x:pr.x,o:s.cur.o.filter(k=>!f.includes(k>>2)),sel:[],until:0,tried:[],wrong:[],msg:"",give:false}}
+    LK={k:qKey,f,x:pr.x,o:s.cur.o.filter(k=>!f.includes(k>>2)),sel:[],until:0,tried:[],wrong:[],msg:"",clue:null}}
   return LK;
 }
 const llocked=()=>now()<LK.until;
 const lopen=s=>isLink(s)&&s.phase==="question"&&!held(s)&&!myAns;
+const lcanGive=s=>lopen(s)&&(s.players.length===1||s.players.some(p=>p.pid!==PID&&lcount(s,p)===4));
+const LCOST={120:15,180:20,240:30,300:40,480:60};
+const lcost=s=>LCOST[s.set.t]??Math.round(s.set.t/8);
+// Only this player's elapsed time changes. The host still waits for everyone else's full clock.
+const lelapsed=()=>now()-t0+(LK.k===qKey&&LK.clue?LK.clue.cost*1000:0);
+function lclue(){
+  const s=V();if(!lopen(s))return;
+  const m=lmine(s),cost=lcost(s),left=(s.set.t-cost)*1000-lelapsed();
+  if(m.clue||left<=0||llocked())return;
+  // The final group is automatic, so even with three picks there is a fresh pair.
+  const groups=[0,1,2,3].map(g=>m.o.filter(k=>(k>>2)===g&&!m.sel.includes(k))).filter(a=>a.length>=2);
+  if(!groups.length)return;
+  // Keep the pair local. Only the adjusted finish time goes into the normal answer.
+  m.clue={pair:cmix(groups[crnd(groups.length)]).slice(0,2),cost,at:now()};
+  m.msg="";m.wrong=[];
+  clearTimeout(timeoutT);
+  timeoutT=setTimeout(()=>{if(LK===m&&m.k===qKey&&lopen(V()))pickAnswer(PID,-1)},Math.ceil(left));
+  sfx("collect");render();
+}
 function ltap(k){
   const s=V();if(!lopen(s))return;const m=lmine(s);if(!m.o.includes(k))return;
-  m.give=false;m.wrong=[];
+  const ms=lelapsed();if(ms>=s.set.t*1000)return pickAnswer(PID,-1);
+  m.wrong=[];
   if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return render()}
   if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
   m.sel.push(k);if(!llocked())m.msg="";
@@ -714,7 +745,7 @@ function ltap(k){
   m.f.push(g);if(m.f.length===3)m.f.push([0,1,2,3].find(x=>!m.f.includes(x))); // the last four words are a giveaway
   m.o=m.o.filter(x=>!m.f.includes(x>>2));
   if(m.f.length<4){sfx("collect");return lsync()}
-  lsync(Math.round(now()-t0));
+  lsync(Math.round(ms));
 }
 function lsync(ms){ // report progress, and the finish time once all four are found
   const s=V(),lk={f:[...LK.f],x:LK.x};
@@ -728,9 +759,9 @@ function lsync(ms){ // report progress, and the finish time once all four are fo
 }
 function lact(a){
   const s=V();if(!lopen(s))return;const m=lmine(s);
-  if(a==="lclear"){m.sel=[];m.give=false;sfx("tick")}
-  else if(a==="lshuffle"){cmix(m.o);m.give=false;sfx("tick")}
-  else if(a==="lgive"){if(!m.give)m.give=true;else return pickAnswer(PID,-1)}
+  if(a==="lclear")m.sel=[];
+  else if(a==="lshuffle")cmix(m.o);
+  sfx("tick");
   render();
 }
 // a guest's progress as the host records it
@@ -766,22 +797,38 @@ function lspin(s){
 <p>Tap four related words at a time.</p>
 <p>${goal}</p></div></section>`;
 }
+// Resume the short reveal after a multiplayer repaint without replaying it.
+function drawThread(){
+  const age=now()-LK.clue.at;
+  if(age>=1600||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const grid=app.querySelector(".lgrid"),pins=grid?.querySelectorAll(".lpin");
+  if(pins?.length!==2)return;
+  const [a,b]=Array.from(pins,p=>p.getBoundingClientRect()),r=grid.getBoundingClientRect();
+  const dx=b.left-a.left,dy=b.top-a.top;
+  const thread=document.createElement("i");
+  thread.className="lthread";
+  thread.style.cssText=`left:${a.left+a.width/2-r.left}px;top:${a.top+a.height/2-r.top}px;width:${Math.hypot(dx,dy)}px;transform:rotate(${Math.atan2(dy,dx)}rad)`;
+  grid.style.setProperty("--trace-delay",-age+"ms");
+  grid.append(thread);
+}
 function lquestion(s){
   const m=lmine(s),lock=llocked(),done=!!myAns;
   const rival=s.players.find(p=>p.pid!==PID&&lcount(s,p)===4);
-  const shake=m.wrong.length&&fresh(m.wak,LWRONG);
-  const tiles=done?"":m.o.map(k=>{const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k);
-    return `<button class="lt${lsize(w)}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}">${esc(w)}</button>`}).join("");
+  const shake=m.wrong.length&&fresh(m.wak,LWRONG),cost=lcost(s);
+  const pair=m.clue?.pair||[];
+  const tiles=done?"":m.o.map(k=>{const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k),pin=pair.includes(k);
+    return `<button class="lt${lsize(w)}${pin?" pinned":""}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}"><span class="lword">${esc(w)}</span>${pin?'<i class="lpin" aria-hidden="true"></i><span class="lreader"> · Clue pair</span>':""}</button>`}).join("");
   let msg="Tap four words that belong together";
   if(done)msg=m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here";
   else if(lock)msg=`<span>${esc(m.msg)} · <span id="lwait"></span></span><small>${m.sel.length===3?"Wait to pick the fourth word":"You can still pick three while you wait."}</small>`;
   else if(m.sel.length)msg=`${lpips(m.sel.length)}Pick ${["","three","two","one"][m.sel.length]} more`;
   else if(m.msg)msg=esc(m.msg);
   else if(rival)msg=`${esc(rival.name)} solved it! Keep going`;
+  else if(pair.length&&m.o.includes(pair[0]))msg="The pinned words go together";
   return `<section class="lk lplay">${lboardTop(s)}
 <div class="lboard lgrid">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
 <p class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</p>
-${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns"><button class="btn2" data-a="lclear" ${m.sel.length?"":"disabled"}>${linkClear}Clear All</button><button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>${s.players.length<2||rival?`<button class="btn2" data-a="lgive">${m.give?"Tap to confirm":"Give up"}</button>`:""}</div>`}</section>`;
+${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns"><button class="btn2" data-a="lclear" ${m.sel.length?"":"disabled"}>${linkClear}Clear All</button><button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button><button type="button" class="btn2" id="lclue" data-a="lclue" ${m.clue?"disabled":`aria-label="Reveal two related words for ${cost} seconds, once per board"`}>${clueIcon}${m.clue?"Clue used":`Clue <small>−${cost}s</small>`}</button></div>`}</section>`;
 }
 function lreveal(s){
   const win=s.players.length>1?roundWinner(s,s.round-1):null,me=s.players.find(p=>p.pid===PID),end=s.round>=s.set.rounds;
@@ -789,7 +836,8 @@ function lreveal(s){
   const title=s.players.length<2?(solved(me)?"Solved it!":me.a&&me.a.ms>=s.set.t*1000?"Time's up!":"Here's the answer")
     :!win?"Nobody takes this board":win.pid===PID?"You win this board!":esc(win.name)+" wins this board!";
   const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
-    return `<div class="lrow" style="--pc:${thcol(s,p)}"><b>${nm(p)}</b><span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
+    const cost=p===me&&LK.k===qKey&&LK.clue?.cost;
+    return `<div class="lrow" style="--pc:${thcol(s,p)}"><b>${nm(p)}</b><span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s clue included`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
   return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
 <div class="lnote"><b>${llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
@@ -1035,7 +1083,11 @@ function runSpin(stage,s){
 function paintTimer(){
   const s=V();if(!s||s.phase!=="question")return false;
   if(isColor(s)){cpaint(s);return true}
-  const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(now()-t0)));
+  const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(isLink(s)?lelapsed():now()-t0)));
+  if(isLink(s)){
+    const clue=document.getElementById("lclue");
+    if(clue)clue.disabled=!!LK.clue||left<=lcost(s)*1000||llocked();
+  }
   const bar=document.getElementById("tbar"),num=document.getElementById("tnum");
   if(bar)bar.style.width=(left/T*100)+"%";
   const sec=Math.ceil(left/1000);
@@ -1054,7 +1106,7 @@ function startTick(){
 function pickAnswer(pid,c){
   const s=V();if(!s||s.phase!=="question"||held(s))return;
   if(isColor(s)){if(c===-1)cfinish(pid,-1);return}
-  const ms=Math.round(now()-t0);
+  const ms=Math.round(isLink(s)?lelapsed():now()-t0);
   if(isWord(s)){if(mode==="local"||mode==="solo")pid=activeP(s).pid;else if(activeP(s).pid!==PID)return}
   if(isDrag(s)){if(c===-1)dragCommit(true);return}
   if(isRoots(s))return pickRoot(s,pid,c,ms);
@@ -1196,10 +1248,13 @@ function render(){
   if(changed&&drag)clearDrag();
   lastScreen=screen;
   const html=view();
+  giveButton.hidden=!lcanGive(V());
+  if(confirmGive&&(giveButton.hidden||changed))armGive(false);
   if(html!==last){
     const previousY=scrollY;
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
     app.innerHTML=html;last=html;document.body.classList.toggle("thm",!!app.querySelector(".card.th"));setEl(app);paintTimer();
+    if(isLink(V())&&LK.clue)drawThread();
     const draw=app.querySelector(".coin-stage:not(.landed)");
     if(draw)runSpin(draw,V());
     if(fid&&!changed){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}
@@ -1941,7 +1996,7 @@ app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
 let lpress=-1e9; // Link Four acts on the press; the click that follows must not reach whatever has replaced the button
 app.addEventListener("pointerdown",e=>{
   const t=e.target.closest('[data-a="ct"]');if(t&&!t.disabled&&!e.button){e.preventDefault();return ctap(t.dataset.p,+t.dataset.k)}
-  const l=e.target.closest('[data-a="lt"],[data-a="lclear"],[data-a="lshuffle"],[data-a="lgive"]');if(l&&!l.disabled&&!e.button){lpress=now();return l.dataset.a==="lt"?ltap(+l.dataset.k):lact(l.dataset.a)}
+  const l=e.target.closest('[data-a="lt"],[data-a="lclear"],[data-a="lshuffle"]');if(l&&!l.disabled&&!e.button){lpress=now();return l.dataset.a==="lt"?ltap(+l.dataset.k):lact(l.dataset.a)}
   const b=e.target.closest('[data-a="ans"],[data-a="emo"]');if(!b||b.disabled||e.button)return;
   // Wordplay replaces choices in place for each root. Let click handle the whole
   // gesture so releasing a tap cannot answer the following root as well.
@@ -1951,6 +2006,7 @@ app.addEventListener("pointerdown",e=>{
 app.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b||b.disabled)return;
   const a=b.dataset.a;
+  if(a==="lclue")return lclue();
   if(isLink(V())&&e.detail&&now()-lpress<500)return;
   if(a==="host")hostGame();
   else if(a==="join")joinGame();
@@ -1962,7 +2018,7 @@ app.addEventListener("click",e=>{
   else if(a==="leave")leave();
   else if(a==="ct"){if(!e.detail)ctap(b.dataset.p,+b.dataset.k)} // keyboard; taps act on pointerdown
   else if(a==="lt"){if(!e.detail)ltap(+b.dataset.k)}
-  else if(["lclear","lshuffle","lgive"].includes(a)){if(!e.detail)lact(a)}
+  else if(["lclear","lshuffle"].includes(a)){if(!e.detail)lact(a)}
   else if(a==="ans")pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
   else if(a==="next")next();
   else if(a==="clue")useClue();
