@@ -91,7 +91,15 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
 .wq .cluebtn {gap:4px;min-height:40px;background:#ffdb8712;border:1px solid #ffda8773;
   padding:6px 10px 6px 7px;color:#ffdc8b;font:900 14px Nunito,sans-serif;box-shadow:none;flex:none}
 .cluebtn small {border-left:1px solid #ffda8761;margin-left:2px;padding-left:6px}
-.wprompt .tag {white-space:nowrap;flex:none}
+.wprompt .tag,.wclock .tag {white-space:nowrap;flex:none}
+.wmeaning .wprompt {justify-content:center}
+.wmeaning .ask {text-align:center;text-wrap:balance;font-size:clamp(23px,6.5vw,28px);line-height:1.25}
+.wmeaning .ask strong {font:bold clamp(26px,8.5vw,36px)/1.25 Georgia,serif;color:var(--gold)}
+.night-press .wmeaning .ask strong {
+  display:inline-block;font:700 clamp(19px,5.8vw,27px)/1.4 'Courier New',monospace;letter-spacing:0;
+  background:linear-gradient(#fff9e3,#f3deb5);color:#102f36;border-radius:7px;padding:0 8px;
+  box-shadow:inset 0 0 0 1px #fffbe1,0 3px #ab7942
+}
 .wordplay .wq .clue {margin:0;background:#ffda8615;color:#ffe4a3}
 .wordplay .opts {grid-template-columns:minmax(0,1fr);gap:10px}
 .wordplay .opt,.wordplay .pr,.wordplay .pool .frag {
@@ -263,7 +271,10 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
   .wconfig .wexample h3 {font-size:19px;margin-bottom:6px}
 }
 /* The pointer proxy lives on body while it crosses the tray and the targets. */
-body:has(.wordplay)>.frag.ghost {background:#ffebbf;color:#102f36;border:1px solid #efc578}
+.frag.word-drag {
+  position:fixed;z-index:50;pointer-events:none;margin:0;min-height:0;padding:5px;
+  background:#ffebbf;color:#102f36;border:1px solid #efc578;box-shadow:0 10px 24px #0005
+}
 @media(max-width:560px) {
   .wconfig.guest .ticket {display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;line-height:1.25}
   .wconfig.guest .code {grid-area:1/2/3/3;margin:0}
