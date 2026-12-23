@@ -694,7 +694,7 @@ function ltap(k){
   m.give=false;m.wrong=[];
   if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return render()}
   if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
-  m.sel.push(k);m.msg="";
+  m.sel.push(k);if(!llocked())m.msg="";
   if(m.sel.length<4){sfx("lock");return render()}
   const four=[...m.sel].sort((a,b)=>a-b),key=four.join();m.sel=[];
   if(m.tried.includes(key)){m.msg="You already tried those four";sfx("half");return render()}
