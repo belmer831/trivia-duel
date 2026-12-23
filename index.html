@@ -279,7 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=setup2">
+<link rel="stylesheet" href="link.css?v=case1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -669,16 +669,9 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</d
 const isLink=s=>!!(s&&s.set&&s.set.game==="link");
 const LLOCK=2000,LSPIN=3500,LWRONG=900;
 // Difficulty order matches each board's d in links.js.
-const LLEVELS=[["Easy","Everyday topics with a few traps."],
-  ["Medium","More words fit two groups."],
-  ["Hard","More specialized topics."],
-  ["Genius","Look for puns and hidden words."]];
+const LLEVELS=[["Easy","Everyday topics"],["Medium","Overlapping groups"],
+  ["Hard","Specialized topics"],["Genius","Puns & hidden words"]];
 const llevel=s=>LLEVELS[(s&&s.set&&s.set.lv)-1]?s.set.lv:1,lname=s=>LLEVELS[llevel(s)-1][0];
-function levelPicker(){
-  const [,hint]=LLEVELS[draft.ld-1]||LLEVELS[0];
-  return `<div class="llevel"><div class="llabel" id="lvl">Difficulty</div><div class="llevels" role="group" aria-labelledby="lvl">${LLEVELS.map(([n],i)=>`<button type="button" id="level-${i+1}" data-a="level" data-d="${i+1}" aria-pressed="${draft.ld===i+1}">${n}</button>`).join("")}</div>
-<p aria-live="polite">${hint}</p></div>`;
-}
 let lused=new Set(ls.get("lseen",[]));
 function lpick(players){
   const all=LINKS.map((_,i)=>i).filter(i=>LINKS[i].d===llevel(G)); // only boards at the chosen difficulty
@@ -1449,11 +1442,25 @@ ${w?`<h3>How clues work</h3><p>A clue shows the word in a sentence or removes tw
   :`<h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
 ${wheel(-1,true)}`}</section>`;
 }
+const linkCover='<div class="lhero"><h2>Link Four</h2></div>';
+function linkSettings(){
+  const row=(key,title,icon,options,format=v=>v)=>`<div class="lsetting">
+    <div class="llabel"><span id="${key}-label">${icon}${title}</span>${key==="ld"?`<small aria-live="polite">${esc((LLEVELS[draft.ld-1]||LLEVELS[0])[1])}</small>`:""}</div>
+    <div class="lchoices" id="${key}" role="radiogroup" aria-labelledby="${key}-label">
+      ${options.map(value=>`<label><input type="radio" id="${key}-${value}" name="${key}" data-f="${key}" value="${value}" ${+draft[key]===value?"checked":""}><span>${format(value)}</span></label>`).join("")}
+    </div></div>`;
+  return `<div class="lsettings">
+    ${row("ld","Difficulty",linkIcon("M4 20v-3m5 3v-8m5 8V8m5 12V4"),[1,2,3,4],v=>LLEVELS[v-1][0])}
+    ${row("lr","Boards",linkIcon("M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"),[1,2,3,4,5])}
+    ${row("lt","Minutes per board",clockIcon,[120,180,240,300,480],v=>v/60)}
+  </div>`;
+}
 function settings(){
-  const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${id==="lt"?o/60+" min":o}</option>`).join("")}</select></div>`;
-  const w=draft.game==="word",cl=draft.game==="color",lk=draft.game==="link";
-  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl||lk?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay</option><option value="color" ${cl?"selected":""}>Color Scramble</option>${mode==="local-setup"?"":`<option value="link" ${lk?"selected":""}>Link Four</option>`}</select></div></div>
-${lk?levelPicker():""}<div class="row">${sel(lk?"lr":"rounds",lk?"Boards":"Rounds",[1,2,3,4,5])}${lk?"":sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${lk?sel("lt","Time per board",[120,180,240,300,480]):w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl||lk?"":catPicker()}`;
+  if(draft.game==="link")return linkSettings();
+  const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
+  const w=draft.game==="word",cl=draft.game==="color";
+  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay</option><option value="color" ${cl?"selected":""}>Color Scramble</option>${mode==="local-setup"?"":`<option value="link">Link Four</option>`}</select></div></div>
+<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
 }
 function wordTheme(set){
   return set.wordTheme==="spellbound"?"spellbound":"night-press";
@@ -1483,7 +1490,12 @@ function wordSetup(solo){
 }
 function soloSetup(){
   if(draft.game==="word")return wordSetup(true);
-  return `<div class="card setup solo${draft.game==="link"?" link-setup":""}">${draft.game==="link"?linkArt():""}<h2>Solo game</h2>
+  if(draft.game==="link")return `<section class="setup solo link-setup">
+    ${linkCover}${linkSettings()}
+    ${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
+    <div class="row dock"><button class="btn2" data-a="leave">Back</button>
+      <button class="btn" data-a="solo-start">Start solo game</button></div></section>`;
+  return `<div class="card setup solo"><h2>Solo game</h2>
 <div class="solo-name"><label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
 ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
@@ -1509,8 +1521,8 @@ function lobby(s){
     const cats=word||link?[]:catsOf(s), pack=word||link?null:packOf(cats);
     const summary=cats.length===CATS.length?"All "+CATS.length:pack?pack.name+" pack":cats.map(i=>CATS[i].name).join(", ");
     return `<div class="room ${host?"":"guest"}${word?" wordplay wsetup wconfig "+wordTheme(s.set):link?" link-setup":""}">
-      ${word?wordArt:link?linkArt():""}
-      ${host||word?"":"<h2>You’re in!</h2>"}
+      ${word?wordArt:link?linkCover:""}
+      ${host||word||link?"":"<h2>You’re in!</h2>"}
       <div class="ticket"><span>${link&&host?"Share this code":"Game code"}</span><div class="code">${Array.from(code,c=>`<span>${esc(c)}</span>`).join("")}</div>
         <small>${host?(link?"Keep this page open.":"Share the code and keep this page open."):word?"You’re in! Keep this open.":"Keep this screen open."}</small></div>
       <div class="roster">${people}${s.players.length<2?'<div class="person">Waiting for a player…</div>':""}</div>
@@ -1918,8 +1930,10 @@ ${overButtons()}</div>`;
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=e.target.value;if(["name","name2","game","wt","lt"].includes(f))ls.set(f,e.target.value);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","lr","per","t","wt","ct","lt","game"].includes(f)){G.set=setNow();publish()}
+  draft[f]=f==="ld"?+e.target.value:e.target.value;
+  if(f==="ld")app.querySelector(".llabel small").textContent=LLEVELS[draft.ld-1][1];
+  if(["name","name2","game","wt","lt","ld"].includes(f))ls.set(f,draft[f]);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","lr","ld","per","t","wt","ct","lt","game"].includes(f)){G.set=setNow();publish()}
   if(f==="game")render();
 });
 let lpress=-1e9; // Link Four acts on the press; the click that follows must not reach whatever has replaced the button
@@ -1961,7 +1975,6 @@ app.addEventListener("click",e=>{
     else playAgain();
   }
   else if(a==="change")toLobby();
-  else if(a==="level"){draft.ld=+b.dataset.d;ls.set("ld",draft.ld);if(mode==="host"&&G&&G.phase==="lobby"){G.set=setNow();publish()}render()}
 });
 document.addEventListener("keydown",e=>{
   if(e.target.matches&&e.target.matches("input,select,textarea"))return;
