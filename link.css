@@ -64,7 +64,7 @@ main:has(> .lk) {padding:0}
 
 /* A completed group takes the space of exactly one row. */
 .lboard {display:grid;gap:10px 7px}
-.lplay .lhero {max-height:clamp(46px,calc((var(--play-height) - 470px) * .5),156px)}
+:is(.lintro,.lplay) .lhero {width:calc(100% + 2 * var(--pad));max-height:clamp(46px,calc((var(--play-height) - 470px) * .5),156px)}
 .lgrid {
   flex:1 0 auto;max-height:412px;grid-template-columns:repeat(4,minmax(0,1fr));
   grid-template-rows:repeat(4,1fr)
@@ -128,9 +128,10 @@ main:has(> .lk) {padding:0}
 .lbtns .btn2:active {transform:translateY(2px)}
 .lbtns:has(:nth-child(3)) .btn2 {font-size:16px;gap:4px}
 .lbtns svg {flex:none}
-.lready {margin:auto 0;display:grid;gap:14px;text-align:center;font-weight:800;padding:12px}
-.lready h2 {font-size:34px}
-.lintro .lhero {aspect-ratio:2.35}
+/* The ready message starts at the first tile's position, even with two rows of players. */
+.lready {font-size:clamp(15px,4.3vw,18px);font-weight:800;line-height:1.4;text-wrap:pretty}
+.lready h2 {text-align:left;font-size:clamp(28px,8vw,34px);margin-bottom:8px}
+.lready p+p {margin-top:3px;color:var(--soft);font-weight:700}
 .lresult {gap:10px}
 .lresult .lhero {aspect-ratio:3.65}
 .lresult .lhead {min-height:22px;color:var(--soft)}
@@ -233,7 +234,7 @@ main:has(> .lk) {padding:0}
   .lrow {padding-block:2px}
 }
 @media(max-height:640px) {
-  .lplay .lhero,.lresult .lhero {display:none}
+  :is(.lintro,.lplay,.lresult) .lhero {display:none}
   .lresult {padding-top:7px}
   .lt.on::after {bottom:7%}
 }
