@@ -134,7 +134,16 @@ button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:sc
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .cbwrap{position:relative}
 .cboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px auto 0;max-width:min(100%,calc(100svh - 315px))}
-.cempty{aspect-ratio:1;border-radius:14px;border:2px dashed var(--line);background:color-mix(in srgb,var(--pc) 14%,transparent)}
+.cempty{aspect-ratio:1;border-radius:14px;border:2px dashed var(--line)}
+.cboard{position:relative}.ct.drop{animation:cdrop .34s var(--el,0s) cubic-bezier(.5,0,.6,1.35) both}
+@keyframes cdrop{from{transform:translateY(calc(var(--dy) * (-100% - 8px)))}to{transform:none}}
+.cpoof{position:absolute;width:calc(25% - 6px);aspect-ratio:1;display:grid;place-items:center;pointer-events:none;z-index:3}
+.cpoof svg{position:absolute;inset:12%;width:76%;height:76%;animation:cburst .45s ease-out both}
+.cpoof b{position:relative;font:900 34px Nunito,sans-serif;animation:cmark .5s ease-out both}.cpoof.bad b{color:var(--bad)}.cpoof.ok b{color:var(--ok)}
+@keyframes cburst{from{transform:scale(1);opacity:1;filter:none}to{transform:scale(1.7) rotate(25deg);opacity:0;filter:blur(3px)}}
+@keyframes cmark{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.2);opacity:1}100%{transform:translateY(-26px);opacity:0}}
+.cpat.tray .ct.got{opacity:1;border-color:var(--ok);background:#e3f7ea}.cpat.tray .ct.got::after{content:"✓";top:-8px;right:-8px;font-size:15px;line-height:20px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;text-align:center}
+.cpat .ct.in{animation:pop .5s var(--el,0s) cubic-bezier(.3,1.4,.5,1) both}
 .ct.fall{animation:cfall .45s var(--el,0s) cubic-bezier(.3,1.3,.5,1) both}
 @keyframes cfall{from{transform:translateY(-60px);opacity:0}to{transform:none;opacity:1}}
 .ctoast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bad);color:#fff;font-weight:900;padding:10px 16px;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.2);pointer-events:none;white-space:nowrap}
@@ -475,12 +484,14 @@ const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*
 // ---- Color Scramble: each player gets a 3-tile pattern (shape + color) to tap in order on a 4x4 board.
 // Every tile you tap is yours: it leaves the board and a new tile falls into its spot a moment later.
 // Online, everyone shares one board and patterns overlap, so you can take a tile someone else needs.
-// A wrong tap costs 4 s and is a strike; 3 strikes and you're out of that pattern. Scored on time, like trivia.
+// A wrong tap costs 4 s (Brent: no strikes, the time penalty is enough). Scored on time, like trivia.
 const isColor=s=>!!(s&&s.set&&s.set.game==="color");
 const CCOL=[["red","#e5484d"],["blue","#2563eb"],["green","#16a34a"],["yellow","#f5b301"]];
 const CSHP=[["circle",'<circle cx="12" cy="12" r="9"/>'],["square",'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>'],
   ["triangle",'<path d="M12 2.8 22 20.2H2z" stroke-linejoin="round"/>'],["star",'<path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.8L12 17.3l-6 3.4 1.3-6.8-5-4.7 6.8-.8z" stroke-linejoin="round"/>']];
-const CN=16,CLEN=3,CPEN=4000,CSTR=3,CFALL=700,CBIAS=.4;
+const CN=16,CLEN=3,CPEN=4000,CBIAS=.4,CW=4;
+// a tapped tile leaves the board: the tiles above it in that column fall one row, and a new tile goes in at the top
+function cdrop(b,ci,nt){const c=ci%CW;for(let r=Math.floor(ci/CW);r>0;r--)b[r*CW+c]=b[(r-1)*CW+c];b[c]=nt}
 const cname=id=>CCOL[id%4][0]+" "+CSHP[Math.floor(id/4)][0];
 const cshape=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${CCOL[id%4][1]}" stroke="rgba(0,0,0,.28)" stroke-width="1.2">${CSHP[Math.floor(id/4)][1]}</g></svg>`;
 const crnd=k=>Math.floor(Math.random()*k);
@@ -503,31 +514,30 @@ const cmine=s=>mode==="local"?s.players.map(p=>p.pid):[PID]; // the players this
 let CP={k:"",s:0,t:[],st:0,lost:0};
 const cpend=()=>{if(CP.k!==qKey)CP={k:qKey,s:0,t:[],st:-1,lost:0};return CP};
 function cview(s,pid){
-  const pr=(s.cur.pr||{})[pid]||{i:0,pen:0,x:0,sq:0,st:0},v={i:pr.i,pen:pr.pen,x:pr.x,st:pr.st,hide:new Set()};
-  if(mode==="guest"&&pid===PID){const b=s.cur.bd[bkey(pid)]||[],pat=cpat(s,pid);
-    for(const t of cpend().t)if(t.s>pr.sq){v.hide.add(t.k);const c=b.find(c=>c&&!c.e&&c.k===t.k);if(c){if(c.t===pat[v.i])v.i++;else{v.pen+=CPEN;v.x++}}}}
-  const p=s.players.find(x=>x.pid===pid);v.out=v.x>=CSTR&&v.i<CLEN;v.done=v.i>=CLEN||v.out||!!(p&&p.a);
+  const pr=(s.cur.pr||{})[pid]||{i:0,pen:0,x:0,sq:0,st:0},b=s.cur.bd[bkey(pid)]||[],v={i:pr.i,pen:pr.pen,x:pr.x,st:pr.st,b};
+  if(mode==="guest"&&pid===PID){const pat=cpat(s,pid);v.b=b.slice();
+    for(const t of cpend().t)if(t.s>pr.sq){const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===t.k);
+      if(ci>=0){if(v.b[ci].t===pat[v.i])v.i++;else{v.pen+=CPEN;v.x++}cdrop(v.b,ci,{ph:1,k:"p"+t.s})}}}
+  const p=s.players.find(x=>x.pid===pid);v.done=v.i>=CLEN||!!(p&&p.a);
   return v;
 }
 const cleft=(s,pid)=>Math.max(0,s.set.t*1000-(now()-t0)-cview(s,pid).pen);
 // host / one device: apply a tap to the board
 function capply(pid,k,ms){
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a||G.phase!=="question")return;
-  const pr=G.cur.pr[pid],key=bkey(pid),b=G.cur.bd[key],ci=b.findIndex(c=>c&&!c.e&&c.k===k);
-  if(ci<0){pr.st++;return}                       // someone else got there first
-  const t=b[ci].t,ek=++G.cur.u;b[ci]={e:1,by:G.players.indexOf(p),k:ek};
-  if(t===cpat(G,pid)[pr.i])pr.i++;else{pr.pen+=CPEN;pr.x++}
-  const cur=G.cur;setTimeout(()=>crefill(cur,key,ci,ek),CFALL);
+  const pr=G.cur.pr[pid],key=bkey(pid),b=G.cur.bd[key],ci=b.findIndex(c=>c&&c.k===k);
+  if(ci<0){pr.st++;return}                       // someone else got there first (or it moved and was taken)
+  const t=b[ci].t;
+  if(t===cpat(G,pid)[pr.i])pr.i++;else{pr.pen+=CPEN;pr.x++} // right: into your tray; wrong: destroyed
+  cdrop(b,ci,null);b[ci%CW]={t:cnext(G.cur,key),k:++G.cur.u};
   if(pr.i>=CLEN)answer(pid,0,Math.round(ms+pr.pen),pr.x);
-  else if(pr.x>=CSTR||ms+pr.pen>=G.set.t*1000)answer(pid,-1,G.set.t*1000,pr.x); // 3 strikes and you're out
+  else if(ms+pr.pen>=G.set.t*1000)answer(pid,-1,G.set.t*1000,pr.x);
 }
-function crefill(cur,key,ci,ek){
-  if(!G||G.cur!==cur||G.phase!=="question")return;const b=cur.bd[key];if(!b[ci]||b[ci].k!==ek)return;
+function cnext(cur,key){
   // sometimes drop in a tile someone still needs that isn't on the board, so nobody gets stuck for long
-  const on=new Set(b.filter(c=>c&&!c.e).map(c=>c.t));
+  const b=cur.bd[key],on=new Set(b.filter(c=>c).map(c=>c.t));
   const need=G.players.filter(p=>!p.a&&bkey(p.pid)===key).flatMap(p=>cpat(G,p.pid).slice(cur.pr[p.pid].i)).filter(t=>!on.has(t));
-  const t=need.length&&Math.random()<CBIAS?need[crnd(need.length)]:crnd(CN);
-  b[ci]={t,k:++cur.u};publish();render();
+  return need.length&&Math.random()<CBIAS?need[crnd(need.length)]:crnd(CN);
 }
 function cfinish(pid,c){ // only for running out of time; finishing comes from the taps
   const s=V();if(!isColor(s)||s.phase!=="question")return;const v=cview(s,pid);if(v.done)return;
@@ -536,15 +546,15 @@ function cfinish(pid,c){ // only for running out of time; finishing comes from t
 }
 function ctap(pid,k){
   const s=V();if(!isColor(s)||s.phase!=="question"||held(s)||!cmine(s).includes(pid))return;
-  const v=cview(s,pid);if(v.done||(mode==="guest"&&myAns)||v.hide.has(k))return;
-  const c=(s.cur.bd[bkey(pid)]||[]).find(c=>c&&!c.e&&c.k===k);if(!c)return;
+  const v=cview(s,pid);if(v.done||(mode==="guest"&&myAns))return;
+  const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===k);if(ci<0)return;const c=v.b[ci];
   const ok=c.t===cpat(s,pid)[v.i],ms=Math.round(now()-t0);
-  if(ok)sfx(v.i+1>=CLEN?"right":"lock");else if(v.x+1>=CSTR)sfx("lose");else{sfx("wrong");try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
-  if(!ok){CB[pid]={k,at:now(),t:c.t};setTimeout(render,460)}
+  if(ok)sfx(v.i+1>=CLEN?"right":"lock");else{sfx("wrong");try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+  CB[pid]={at:now(),i:ci,ok,t:c.t};setTimeout(render,520);
   if(mode==="guest"){const P=cpend();P.t.push({g:s.gid,n:s.n,s:++P.s,k,ms});P.t=P.t.slice(-10);guestSend({taps:P.t});render();return}
   capply(pid,k,ms);if(G.phase==="question"){publish();render()}
 }
-let CB={}; // the last wrong tap per player, for a quick shake
+let CB={},CM={}; // CB: each player's last tap (a burst where it was); CM: each tile's row, to animate falls
 // every 100 ms while a pattern is open: timers, running out of time, a tile taken from under you
 function cpaint(s){
   if(held(s))return;
@@ -558,28 +568,31 @@ function cpaint(s){
   if(mode==="guest"){const P=cpend(),st=cview(s,PID).st;if(P.st<0)P.st=st;else if(st>P.st){P.st=st;P.lost=now();sfx("half");render();setTimeout(render,1300)}}
 }
 const ctile=(id,cls,extra)=>`<span class="ct${cls?" "+cls:""}"${extra||""}>${cshape(id)}</span>`;
-const cstrip=(pat,i,big)=>`<div class="cpat${big?" big":""}" aria-label="Pattern: ${pat.map(cname).join(", ")}">${pat.map((id,j)=>`${j?'<b class="arr">›</b>':""}${ctile(id,j<i?"got":j===i?"cur":"",` title="${cname(id)}"`)}`).join("")}</div>`;
+const cstrip=(pat,i,big,tk)=>`<div class="cpat${big?" big":""}${tk?" tray":""}" aria-label="Pattern: ${pat.map(cname).join(", ")}">${pat.map((id,j)=>{const ak=tk&&j<i?tk+":"+j:"";
+  return `${j?'<b class="arr">›</b>':""}${ctile(id,(j<i?"got":j===i?"cur":"")+(ak&&fresh(ak,600)?" in":""),` title="${cname(id)}"${ak?` data-ak="${ak}"`:""}`)}`}).join("")}</div>`;
 const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><span class="who">${s.players.length>1?s.players.map(p=>`<span class="st">${esc(p.name)} ${p.score.toLocaleString()}</span>`).join(""):`<span class="st">${s.players[0].score.toLocaleString()}</span>`}</span></div>`;
 function cspin(s){
   const k="cs:"+s.gid+":"+s.n,a=fresh(k,1200)?" pop":"",shared=mode!=="local"&&s.players.length>1;
   const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${esc(p.name)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
-  return `<div class="card">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. Every tile you tap is yours and a new one drops in. A wrong tap costs 4 seconds; 3 and you're out.${shared?" You share the board, so grab yours before someone else does!":""}</p><div class="cpreps">${pads}</div></div>`;
+  return `<div class="card">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board, so grab yours before someone else does!":""}</p><div class="cpreps">${pads}</div></div>`;
 }
 function cboard(s,pid){
-  const v=cview(s,pid),b=s.cur.bd[bkey(pid)]||[],bad=CB[pid]&&now()-CB[pid].at<450?CB[pid].k:-1;
-  return `<div class="cboard">${b.map(c=>{
-    if(!c||c.e||v.hide.has(c.k))return `<span class="cempty" style="--pc:${PCOL[(c&&c.by)||0]}"></span>`;
-    const ak="cf:"+s.gid+":"+s.n+":"+c.k;
-    return `<button class="ct${c.k===bad?" bad":""}${fresh(ak,500)?" fall":""}" data-ak="${ak}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${cname(c.t)}" ${v.done?"disabled":""}>${cshape(c.t)}</button>`}).join("")}</div>`;
+  const v=cview(s,pid),fx=CB[pid]&&now()-CB[pid].at<500?CB[pid]:null;
+  const burst=fx?`<span class="cpoof ${fx.ok?"ok":"bad"}" style="left:${fx.i%CW*25}%;top:${Math.floor(fx.i/CW)*25}%">${fx.ok?"":cshape(fx.t)}<b>${fx.ok?"✓":"✗"}</b></span>`:"";
+  return `<div class="cboard">${v.b.map((c,i)=>{
+    if(!c||c.ph)return `<span class="cempty"></span>`;
+    const r=Math.floor(i/CW),id=s.gid+":"+s.n+":"+c.k;let m=CM[id];
+    if(!m)m=CM[id]={r,from:-1,ak:"cf:"+id};else if(m.r!==r){m.from=m.r;m.r=r;m.ak="cd:"+id+":"+r}
+    const anim=m.from<0?(fresh(m.ak,500)?" fall":""):(fresh(m.ak,380)?" drop":"");
+    return `<button class="ct${anim}" data-ak="${m.ak}" style="--dy:${m.from<0?0:r-m.from}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${cname(c.t)}" ${v.done?"disabled":""}>${cshape(c.t)}</button>`}).join("")}${burst}</div>`;
 }
 function cpane(s,pid){
   const p=s.players.find(x=>x.pid===pid),v=cview(s,pid),pat=cpat(s,pid),pen=v.pen?`<span class="cpen">−${v.pen/1000}s</span>`:"";
-  const strikes=`<span class="cstr" aria-label="${v.x} of ${CSTR} strikes">${[...Array(CSTR)].map((_,j)=>`<b class="${j<v.x?"on":""}">✗</b>`).join("")}</span>`;
   const lost=mode==="guest"&&pid===PID&&now()-cpend().lost<1200?`<div class="ctoast">Someone grabbed it first!</div>`:"";
-  const head=`<div class="meta" style="margin-top:8px">${mode==="local"?`<b>${esc(p.name)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}${strikes}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
-<div class="timer"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false)}`;
+  const head=`<div class="meta" style="margin-top:8px">${mode==="local"?`<b>${esc(p.name)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
+<div class="timer"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false,"tr:"+s.gid+":"+s.n+":"+pid)}`;
   if(v.done){const a=p.a&&p.a.c!=null?p.a:mode==="guest"&&myAns?myAns:v.i>=CLEN?{c:0,ms:null}:{c:-1};
-    return `<div class="cpane">${head}<div class="cdone ${a.c===0?"ok":"no"}"><b>${a.c===0?(a.ms!=null?`Done in ${(a.ms/1000).toFixed(1)}s!`:"Done!"):v.x>=CSTR?"3 strikes, you're out!":"Out of time"}</b><span class="muted">${s.players.length>1?"Waiting for the others…":""}</span></div></div>`}
+    return `<div class="cpane">${head}<div class="cdone ${a.c===0?"ok":"no"}"><b>${a.c===0?(a.ms!=null?`Done in ${(a.ms/1000).toFixed(1)}s!`:"Done!"):"Out of time"}</b><span class="muted">${s.players.length>1?"Waiting for the others…":""}</span></div></div>`}
   return `<div class="cpane">${head}<div class="cbwrap">${cboard(s,pid)}${lost}</div></div>`;
 }
 function cquestion(s){
@@ -593,10 +606,10 @@ function creveal(s){
   const fin=rk.filter(p=>p.a&&p.a.c===0);
   const place=p=>{const i=fin.indexOf(p);return i<0?"—":["1st","2nd","3rd","4th"][i]};
   const row=p=>{const a=p.a||{c:-1,ms:T*1000,p:0};const ok=a.c===0,x=a.x||0,st=(s.cur.pr[p.pid]||{}).st||0,got=(s.cur.pr[p.pid]||{}).i||0;
-    const what=(ok?`Done in ${(a.ms/1000).toFixed(1)}s`:a.off?"Connection dropped":x>=CSTR?"Out on 3 strikes":"Ran out of time")+(x&&!(x>=CSTR&&!ok)?` · ${x} strike${x>1?"s":""} (−${x*CPEN/1000}s)`:"")+(st?` · beaten to ${st} tile${st>1?"s":""}`:"");
+    const what=(ok?`Done in ${(a.ms/1000).toFixed(1)}s`:a.off?"Connection dropped":"Ran out of time")+(x?` · ${x} miss${x>1?"es":""} (−${x*CPEN/1000}s)`:"")+(st?` · beaten to ${st} tile${st>1?"s":""}`:"");
     return `<div class="pr ${ok?"ok":"no"}"><div class="n">${s.players.length>1?`<span class="place">${place(p)}</span> `:""}${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</div><div class="pts">+${a.p||0}</div><div class="w">${cstrip(cpat(s,p.pid),ok?CLEN:got,false)}<span class="muted">${what}</span></div></div>`};
   const mine=(isOnline()||mode==="solo")&&me&&me.a;
-  const verdict=mine?(mine.c!==0?(mine.off?"Connection dropped":(mine.x||0)>=CSTR?"3 strikes!":"Time's up!"):s.players.length===1?"Done!":fin[0]===me?"You were first!":`You finished ${place(me)}`)
+  const verdict=mine?(mine.c!==0?(mine.off?"Connection dropped":"Time's up!"):s.players.length===1?"Done!":fin[0]===me?"You were first!":`You finished ${place(me)}`)
     :fin.length?`${esc(fin[0].name)} was first!`:"Nobody made it!";
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
   return `<div class="card">${chead(s)}<div class="meta" style="margin-top:14px"><b style="font:400 26px 'Lilita One',sans-serif">${verdict}</b></div>
@@ -1190,7 +1203,7 @@ ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check 
 ${wheel(-1,true)}</section>`;
   return `${modes}
 ${cl?`<section class="hero"><div><h2>Three tiles. One board. Grab yours!</h2>
-<p>You each get a pattern of three tiles, a shape and a color. Tap them in order. Every tile you tap is yours, and a new one drops into its spot. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds, and 3 wrong taps knock you out. Fastest finish scores most.</p></div>
+<p>You each get a pattern of three tiles, a shape and a color. Tap them in order. A right tile goes into your tray, a wrong one is destroyed, and the tiles above fall into the gap while a new one drops in on top. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds. Fastest finish scores most.</p></div>
 <div class="card" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
 <p>Each word has two parts. One of you picks what it means, then the other picks where it comes from, and you swap every word. Faster answers score more. Stuck? Take a clue for half points: a sentence using the word, or two wrong origins removed.</p></div>
 <div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`}

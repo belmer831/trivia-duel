@@ -25,9 +25,9 @@ Words live in `words.js`; roots in `WROOTS` there. Only words with roots are pla
 Pick **Color Scramble** at the top of the start page (or in the lobby settings).
 
 1. Each player gets their own pattern of 3 tiles (a shape and a color), shown for a moment before the board appears.
-2. Tap the tiles in order on the 4×4 board. Every tile you tap is yours: it leaves the board and a new tile falls into its spot a moment later.
-3. Online, everyone shares one board and the patterns overlap, so you can grab a tile someone else needs. They then have to wait for another one to drop in (new tiles lean toward ones someone still needs).
-4. A wrong tap (wrong symbol, or the right symbol out of order) knocks 4 seconds off your clock and is a strike. Three strikes and you're out for that pattern. Run out of clock and you score 0 too.
+2. Tap the tiles in order on the 4×4 board. A right tile goes into your tray; a wrong one is destroyed. Either way it leaves the board, the tiles above it in that column fall down a row, and a new tile drops in at the top, so the board keeps shifting under your fingers.
+3. Online, everyone shares one board and the patterns overlap, so you can grab a tile someone else needs. They then have to find another one or wait for one to drop in (new tiles lean toward ones someone still needs).
+4. A wrong tap (wrong symbol, or the right symbol out of order) knocks 4 seconds off your clock (and adds 4 seconds to your time). Run out of clock and you score 0 for that pattern.
 5. Scoring is like trivia: 500 plus up to 500 for speed. The reveal ranks who finished first.
 
 The host's page owns the board; a guest's taps show right away and the host settles who got a tile first. On one screen each player has their own board (no stealing). Solo works too.
