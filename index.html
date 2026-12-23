@@ -287,7 +287,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
-<script src="links.js?v=4"></script>
+<script src="links.js?v=5"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
 <script src="lb.js?v=link"></script>
@@ -685,7 +685,16 @@ const LLEVELS=[["Easy","Everyday topics"],["Medium","Overlapping groups"],
 const llevel=s=>LLEVELS[(s&&s.set&&s.set.lv)-1]?s.set.lv:1,lname=s=>LLEVELS[llevel(s)-1][0];
 let lused=new Set(ls.get("lseen",[]));
 function lpick(players){
-  const all=LINKS.map((_,i)=>i).filter(i=>LINKS[i].d===llevel(G)); // only boards at the chosen difficulty
+  // Guests with an older tab resolve IDs locally. Deal only boards their copy knows.
+  let limit=LINKS.length;
+  if(mode==="host"){
+    const peers=nroom.peers();
+    for(const p of players)if(p.pid!==PID){
+      const count=peers.find(r=>r.presence?.pid===p.pid)?.presence?.linkCount;
+      limit=Math.min(limit,Number.isInteger(count)&&count>=96?count:96);
+    }
+  }
+  const all=LINK_ACTIVE.filter(i=>i<limit&&LINKS[i].d===llevel(G));
   let pool=all.filter(i=>!lused.has(i));
   if(!pool.length){all.forEach(i=>lused.delete(i));pool=all} // that level is used up: start it over
   const b=pool[crnd(pool.length)];lused.add(b);ls.set("lseen",[...lused]);
@@ -1019,7 +1028,7 @@ async function joinGame(){
   try{await openRoom(c,false)}catch(e){return flash("Couldn't reach game "+c+". Check the code, and make sure the host still has the game open.")}
   flashMsg="";
   code=c;mode="guest";HS=null;hostPeerSeen=false;myAns=null;
-  nroom.presence({pid:PID,name:clean(draft.name),want:1}).catch(()=>{});
+  nroom.presence({pid:PID,name:clean(draft.name),want:1,linkCount:LINKS.length}).catch(()=>{});
   nroom.onPeers(onGuestPeers);render();
   setTimeout(()=>{if(mode==="guest"&&!HS){joinErr="No game found with that code yet. Make sure the host has the game open.";render()}},15000);
 }
