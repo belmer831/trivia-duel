@@ -279,7 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=case1">
+<link rel="stylesheet" href="link.css?v=ready1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -753,16 +753,18 @@ const linkClear=linkIcon("M4 13 13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-5-5
 const linkShuffle=linkIcon("M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3");
 const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<n?' class="on"':""}></i>`).join("")}</span>`;
 const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${right}</div>`;
-const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress?lcount(s,p):0;
+const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
   return `<div class="lplayer" style="--pc:${thcol(s,p)}"><span class="n">${nm(p)}</span>${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
 const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
+// Keep the board header still while the instructions give way to the tiles.
+const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}`;
 function lspin(s){
-  const duel=s.players.length>1;
-  return `<section class="lk lintro">${linkArt(s.round)}${lhead(s,"")}${lplayers(s,false)}
+  const goal=s.players.length>1?"First to find all four groups wins.":"Find all four groups before time runs out.";
+  return `<section class="lk lintro">${lboardTop(s)}
 <div class="lready"><h2>Get ready…</h2>
-<p>16 words hide four groups of four. Tap four that belong together, in any order you like.</p>
-<p>After a miss, you can pick three words while you wait ${LLOCK/1000} seconds.${duel?" First to find all four groups wins the board.":""}</p></div></section>`;
+<p>Tap four related words at a time.</p>
+<p>${goal}</p></div></section>`;
 }
 function lquestion(s){
   const m=lmine(s),lock=llocked(),done=!!myAns;
@@ -776,7 +778,7 @@ function lquestion(s){
   else if(m.sel.length)msg=`${lpips(m.sel.length)}Pick ${["","three","two","one"][m.sel.length]} more`;
   else if(m.msg)msg=esc(m.msg);
   else if(rival)msg=`${esc(rival.name)} solved it! Keep going`;
-  return `<section class="lk lplay">${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum"></span></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}
+  return `<section class="lk lplay">${lboardTop(s)}
 <div class="lboard lgrid">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
 <p class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</p>
 ${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns"><button class="btn2" data-a="lclear" ${m.sel.length?"":"disabled"}>${linkClear}Clear All</button><button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>${s.players.length<2||rival?`<button class="btn2" data-a="lgive">${m.give?"Tap to confirm":"Give up"}</button>`:""}</div>`}</section>`;
