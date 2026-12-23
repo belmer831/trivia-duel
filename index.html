@@ -282,6 +282,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link rel="stylesheet" href="portrait.css?v=fit1">
+<link rel="stylesheet" href="wordplay.css?v=1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -662,6 +663,8 @@ function newGame(players){
   const drag=game==="word"&&dragOn();
   G={gid:rid(),phase:"spin",step:1,set:{rounds:+draft.rounds,per:+draft.per,t:secs(),game,drag,cats:game==="trivia"?[...draft.cats]:[]},round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
      players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:null};
+  // Draw once on the host (or local device). Match settings travel with every snapshot.
+  if(game==="word")G.set.wordTheme=Math.random()<.5?"night-press":"spellbound";
   G.cur=game==="word"?wpick(drag):game==="color"?cpick(players):pick();
   enterSpin();
 }
@@ -1012,6 +1015,7 @@ let last="",lastScreen="";
 function render(){
   if(mode!=="guest"&&G)onStateQuiet();
   pill.textContent=mode==="guest"&&hostLostAt?"Reconnecting…":isOnline()?`Game ${code}`:mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
+  if(isWord(V())&&V().phase!=="lobby"&&!isOnline()&&(mode==="local"||mode==="solo"))pill.textContent="Wordplay";
   if(V()&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
   if(packDialog.open)syncPackAction();
   const screen=screenKey(),changed=screen!==lastScreen;
@@ -1219,7 +1223,11 @@ function view(){
   if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="portal connection"><div class="buzzer"></div><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
   if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="portal connection"><div class="buzzer"></div><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
   const V2=isColor(s)?{lobby,spin:cspin,question:cquestion,reveal:creveal,round,over}:isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
-  return V2[displayPhase(s)](s);
+  const phase=displayPhase(s),html=V2[phase](s);
+  if(!isWord(s)||phase==="lobby")return html;
+  const theme=s.set.wordTheme==="spellbound"?"spellbound":"night-press";
+  const summary=phase==="round"||phase==="over";
+  return `<div class="wordplay ${theme}${summary?" wsummary":""}">${summary?wordArt:""}${html}</div>`;
 }
 function home(){
   const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color";
@@ -1332,7 +1340,15 @@ function roundRows(s,upto,total){ // a row per round (future rounds empty), then
   if(total){const M=s.set.rounds*m;rows.push(`<div class="sep"></div><span><b>Total</b></span>${teamBar(s,p=>p.score,M)}<span class="num"><b>${team(s).toLocaleString()}</b> / ${M.toLocaleString()}</span>`)}
   return `<div class="rgrid">${rows.join("")}</div>`;
 }
-const head=s=>isWord(s)?`<div class="meta whead"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Word ${s.qi} of ${s.set.per}</span><span style="font-weight:900">${s.players.length>1?"Team":"Score"} ${team(s).toLocaleString()}${wordsDone(s)?` <span class="muted" style="font-weight:700">/ ${(wordsDone(s)*WMAX).toLocaleString()}</span>`:""}</span></div>${teamBar(s,p=>p.score,Math.max(1,wordsDone(s))*WMAX)}`
+const wordArt='<div class="wart" aria-hidden="true"></div>';
+const wordIcon=path=>`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+const teamIcon=wordIcon('<circle cx="9" cy="8" r="3.6"/><path d="M2 20q1-6 7-6t7 6M16 4.7q6 3 0 6.4m2 3.6q3 .6 4 5"/>');
+const clueIcon=wordIcon('<path d="M9 16C9 13 5.5 13 5.5 9a6.5 6.5 0 0 1 13 0c0 4-3.5 4-3.5 7Zm1 3h4m-3 2.5h2"/>');
+const clockIcon=wordIcon('<circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/>');
+const bookIcon=wordIcon('<path d="M12 7q-4-3-10-2v13q6-1 10 2 4-3 10-2V5q-6-1-10 2v13"/>');
+const head=s=>isWord(s)?`<div class="wtop"><div class="meta whead"><span>Round ${s.round}/${s.set.rounds} · Word ${s.qi}/${s.set.per}</span>
+<strong>${s.players.length>1?teamIcon+" Team":"Score"} ${team(s).toLocaleString()}${wordsDone(s)?` <small>/ ${(wordsDone(s)*WMAX).toLocaleString()}</small>`:""}</strong></div>
+${teamBar(s,p=>p.score,Math.max(1,wordsDone(s))*WMAX)}</div>${wordArt}`
 :`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${coinCount(s,p)} ${liveScore(s,p)}</span>`).join("")}</span></div>`;
 // ---- wordplay views ----
 const nm=p=>p.pid===PID&&isOnline()?"You":esc(p.name);
@@ -1343,12 +1359,28 @@ const fresh=(k,ms)=>{if(!(k in animAt))animAt[k]=now();return now()-animAt[k]<ms
 // Any re-render rebuilds the screen. A negative delay (--el) resumes each entrance animation where it was,
 // instead of replaying it from the start (online, state updates re-render often).
 const setEl=root=>root.querySelectorAll("[data-ak]").forEach(e=>{const t=animAt[e.dataset.ak];e.style.setProperty("--el",(t==null?0:-Math.round(now()-t))+"ms")});
+// Keep the complete word accessible even when the visible letters are separate keys.
+function wordType(s,text){
+  const letters=Array.from(text);
+  const ink=s.set.wordTheme==="spellbound"?esc(text):
+    `<span class="wkeys" aria-hidden="true">${letters.map(l=>`<span>${esc(l)}</span>`).join("")}</span><span class="wread">${esc(text)}</span>`;
+  return `<span class="wtype" style="--letters:${letters.length}">${ink}</span>`;
+}
+function wordTurns(s){
+  const solo=s.players.length===1;
+  const step=(i,label)=>{
+    const p=s.players[(s.n-1+i)%s.players.length],on=i===s.part;
+    const name=solo?`Part ${i+1}`:on?(isOnline()&&p.pid===PID?"Your turn":nm(p)+"’s turn"):nm(p);
+    return `<div${on?' aria-current="step"':""}><span aria-hidden="true">${!on&&i===0?"✓":""}</span><div>${name}<small>${label}</small></div></div>`;
+  };
+  return `<div class="wturns" aria-live="polite">${step(0,"Meaning")}<b aria-hidden="true">→</b>${step(1,s.cur.ro?.length?"Roots":"Origin")}</div>`;
+}
 function wspin(s){
   const q=wOf(s.cur),k="in:"+s.gid+":"+s.n;
-  return `<div class="card wq wintro">${head(s)}<div class="stage"><div class="word big1${fresh(k,1400)?" fall":""}" data-ak="${k}">${esc(q.w)}</div></div></div>`;
+  return `<div class="card wq wintro">${head(s)}<div class="stage"><div class="word big1${fresh(k,1400)?" fall":""}" data-ak="${k}">${wordType(s,q.w)}</div></div></div>`;
 }
 function wquestion(s){
-  const q=wOf(s.cur),part=s.part||0,a=activeP(s),solo=s.players.length===1,roots=isRoots(s);
+  const q=wOf(s.cur),part=s.part||0,a=activeP(s),roots=isRoots(s);
   const mine=a.pid===PID||mode==="local"||mode==="solo";
   const watch=isOnline()&&!mine;
   const done=!!(s.wa[part]||(mode==="guest"&&myAns));
@@ -1356,61 +1388,61 @@ function wquestion(s){
   const picks=roots?rootPicks(s):[],ri=isDrag(s)?0:Math.min(picks.length,roots?s.cur.ro.length-1:0),rt=roots&&q.rts[ri];
   const ch=roots?rt.ch:part?q.ety:q.def,ord=roots?s.cur.ro[ri]:part?s.cur.oe:s.cur.o;
   const gone=ci=>part===1&&clue&&(roots?s.cur.rx[ri]:s.cur.x).includes(ci);
-  const qk="q:"+s.gid+":"+s.n+":"+part+":"+ri,anim=fresh(qk,1600),rise=anim&&part===0,cardEl=` data-ak="${qk}"`;
+  const qk="q:"+s.gid+":"+s.n+":"+part+":"+ri,anim=fresh(qk,1600),cardEl=` data-ak="${qk}"`;
   const emos=curEmos(s);
   const chipFor=(ci,short)=>{const on=emos.filter(e=>e.c===ci);if(!on.length)return "";
     return `<span class="emos">${on.map(e=>{const ak="emo:"+e.k+":"+e.pid+":"+ci,n=nm(e.who);return `<span class="emo${fresh(ak,700)?" pop":""}" data-ak="${ak}">👍${n?" "+(short&&n!=="You"?esc(e.who.name.trim().charAt(0).toUpperCase()):n):""}</span>`}).join("")}</span>`};
-  const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${watch?" watch":""}${mode==="guest"&&myAns&&!roots&&myAns.c===ci?" mine":""}" data-a="${watch?"emo":"ans"}" data-p="${esc(a.pid)}" data-c="${ci}" ${(!mine&&!watch)||done?"disabled":""}><span class="k">${L[i]}</span><span class="t">${esc(ch[ci])}</span>${chipFor(ci)}</button>`).join("");
+  const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${watch?" watch":""}${mode==="guest"&&myAns&&!roots&&myAns.c===ci?" mine":""}" data-a="${watch?"emo":"ans"}" data-p="${esc(a.pid)}" data-c="${ci}" ${(!mine&&!watch)||done?"disabled":""}><span class="k"><span>${L[i]}</span></span><span class="t">${esc(ch[ci])}</span>${chipFor(ci)}</button>`).join("");
   const myTurn=isOnline()&&a.pid===PID,tk="turn:"+s.gid+":"+s.n+":"+part,newTurn=fresh(tk,1600);
   if(myTurn&&newTurn&&!done&&!animAt["vib:"+tk]){animAt["vib:"+tk]=1;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
-  const turn=solo?`Part ${part+1} of 2`:mode==="local"?`${esc(a.name)}'s turn`:myTurn?"Your turn!":`${esc(a.name)}'s turn`;
-  const w0=s.wa[0],p0=w0&&s.players.find(p=>p.pid===w0.pid);
-  const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}"><span>${w0.c===0?"✓":"✗"} It means: <b>${esc(q.def[0])}</b></span><span>+${w0.p}</span></div>`:"";
-  const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue">Clue</button>`:clue?`<span class="tag half${fresh("clue:"+s.gid+":"+s.n+":"+part,1500)?" pop":""}" data-ak="${"clue:"+s.gid+":"+s.n+":"+part}">½ points</span>`:"";
-  let word=`<div class="word${rise?" rise":""}">${esc(q.w)}</div>`,ask=part?"Where does it come from?":"What does it mean?";
+  const w0=s.wa[0];
+  const prev=part===1&&w0?`<div class="prev ${w0.c===0?"ok":"no"}"><span>${w0.c===0?"✓":"✗"} ${esc(q.def[0])}</span><b>+${w0.p}</b></div>`:"";
+  const btn=!clue&&mine&&!done?`<button class="cluebtn" data-a="clue" aria-label="Use a clue for half points">${clueIcon} Clue <small>½ pts</small></button>`:clue?'<span class="tag half">½ points</span>':"";
+  const title=`<div class="word">${wordType(s,q.w)}</div>`;
+  const top=`<div class="card wq${roots?" wroots":""}"${cardEl}>${head(s)}${roots?"":title}
+${wordTurns(s)}<div class="wclock">${clockIcon}<div class="timer${clue?" half":""}"><i id="tbar"></i></div><span id="tnum"></span></div>${prev}`;
+  const prompt=text=>`<div class="wprompt"><div class="ask">${text}</div>${btn}</div>`;
+  let word="",ask=part?"Where does it come from?":"What does it mean?";
   if(isDrag(s)){
     const R=s.cur.ro.length,pl=picks.slice();while(pl.length<R)pl.push(null);
     const ftext=pi=>{const f=s.cur.dp[pi];return q.rts[f[0]].ch[f[1]]};
     const canDrag=mine&&!done;
     let k=0;
-    word=`<div class="pcs dragrow">${q.pcs.map(pc=>{if(!pc.src)return `<span class="dcol"><span class="pc plain">${esc(pc.t)}</span></span>`;const j=k++,pi=pl[j];
-      return `<span class="dcol"><span class="pc ${pi==null?"todo":"set"}">${esc(pc.t)}</span><span class="slot${pi==null?"":" full"}" data-ri="${j}">${pi==null?"":`<span class="frag in"${canDrag?` data-drag="${j}" data-pi="${pi}"`:""}>${esc(ftext(pi))}</span>`}</span><span class="src">${esc(q.rts[j].src)}</span></span>`}).join("")}</div>`;
+    word=`<div class="pcs dragrow">${q.pcs.map(pc=>{if(!pc.src)return `<span class="dcol affix"><span class="pc plain">${esc(pc.t)}</span></span>`;const j=k++,pi=pl[j];
+      return `<span class="dcol"><span class="pc ${pi==null?"todo":"set"}">${wordType(s,pc.t)}</span><span class="slot${pi==null?"":" full"}" data-ri="${j}">${pi==null?(canDrag?"Drop here":"…"):`<span class="frag in"${canDrag?` data-drag="${j}" data-pi="${pi}"`:""}>${esc(ftext(pi))}</span>`}</span><span class="src">${esc(q.rts[j].src)}</span></span>`}).join("")}</div>`;
     const pool=s.cur.dp.map((f,pi)=>{if(clue&&s.cur.dx.includes(pi))return "";const used=pl.includes(pi);
       return `<button class="frag${used?" used":""}${watch?" watch":""}" style="--i:${pi}" ${watch?`data-a="emo" data-c="${pi}"`:canDrag&&!used?`data-drag="pool" data-pi="${pi}"`:"disabled"} ${used||(!watch&&!canDrag)?"disabled":""}>${esc(ftext(pi))}${chipFor(pi,1)}</button>`}).join("");
     const full=!pl.includes(null);
-    return `<div class="card wq${myTurn&&!done?" myturn":""}"${cardEl}>${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn${myTurn||mode==="local"?" me":watch?" them":""}${newTurn&&!solo?" pop":""}" data-ak="${tk}">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
-<div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}<div class="ask${anim?" slide":""}" style="margin-top:12px">${canDrag?"Drag a meaning under each part":"Building the meaning…"}</div>${word}
+    return `${top}${prompt(canDrag?"Match each root":"Building the meaning…")}${word}
 <div class="pool${anim?" slide":""}">${pool}</div>
-${canDrag?`<button class="btn lockin" data-a="commit" ${full?"":"disabled"}>Lock it in</button>`:watch&&!done?`<p class="note" style="text-align:center;margin-top:8px">Tap a piece you think fits to give a 👍</p>`:""}</div>`;
+${canDrag?`<button class="btn lockin" data-a="commit" ${full?"":"disabled"}>Lock it in</button>`:watch&&!done?`<p class="note">Tap a piece you think fits to give a 👍</p>`:""}</div>`;
   }
   if(roots){
     let k=0;
     word=`<div class="pcs">${q.pcs.map(pc=>{if(!pc.src)return `<span class="pc plain">${esc(pc.t)}</span>`;const j=k++,c=picks[j];
       const st=c==null?(j===picks.length?"cur":"todo"):c===0?"ok":"bad";
-      return `<span class="pc ${st}">${esc(pc.t)}<small>${c==null?"?":esc(q.rts[j].ch[0])}</small></span>`}).join("")}</div>`;
-    ask=`What does <b>${esc(rt.t)}</b> mean? <span class="src">${esc(rt.src)}</span>`;
-  }else ask=esc(ask);
-  const tcls=myTurn||mode==="local"?" me":watch?" them":"";
-  return `<div class="card wq${myTurn&&!done?" myturn":""}"${cardEl}>${head(s)}<div class="meta" style="margin-top:8px"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="turn${tcls}${newTurn&&!solo?" pop":""}" data-ak="${tk}">${turn}</span>${btn}</span><span id="tnum" style="font:400 24px 'Lilita One',sans-serif"></span></div>
-<div class="timer${clue?" half":""}"><i id="tbar"></i></div>${prev}${word}<div class="ask${anim?" slide":""}">${ask}</div>
-${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div>${watch&&!done?`<p class="note" style="text-align:center;margin-top:8px">Tap the answer you think is right to give a 👍</p>`:""}</div>`;
+      return `<span class="pc ${st}">${wordType(s,pc.t)}<span class="src">${esc(pc.src)}</span><small>${c===0?"✓ ":c!=null?"✗ ":""}${c==null?"?":esc(q.rts[j].ch[0])}</small></span>`}).join("")}</div>`;
+    ask=`What does <b>${esc(rt.t)}</b> mean?`;
+  }
+  return `${top}${word}${prompt(ask)}
+${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div>${watch&&!done?`<p class="note">Tap the answer you think is right to give a 👍</p>`:""}</div>`;
 }
 function wreveal(s){
   const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
   const row=(label,right,a,ch)=>{const p=s.players.find(x=>x.pid===a.pid),ok=a.c===0,sec=(a.ms/1000).toFixed(1);
     const what=a.c===-1?"Ran out of time":ok?`Right in ${sec}s`:`Picked “${esc(ch[a.c])}”`;
-    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${label}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
+    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${!solo&&p?nm(p)+" · ":""}${label}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
   const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
   const rootsRow=a=>{const p=s.players.find(x=>x.pid===a.pid),cs=a.cs||[];
     const wrongTxt=(j,c)=>{if(a.pl){const pi=a.pl[j],f=pi!=null&&s.cur.dp[pi];return f?q.rts[f[0]].ch[f[1]]:null}return c>0?q.rts[j].ch[c]:null};
     const parts=q.rts.map((rt,j)=>{const c=cs[j]??-1,wt=c===0?null:wrongTxt(j,c);return `<span class="${c===0?"rok":"rbad"}">${c===0?"✓":"✗"} <b>${esc(rt.t)}</b> = ${esc(rt.ch[0])}${wt?`<span class="muted">, not ${esc(wt)}</span>`:c!==0?`<span class="muted"> (no pick)</span>`:""}</span>`}).join("");
-    return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">Origin${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
+    return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">${!solo&&p?nm(p)+" · ":""}Roots${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
   const n=w.filter(a=>a.c===0).length+(w[1].cs&&w[1].c===1?.5:0);
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
-  return `<div class="card wq">${head(s)}<div class="meta" style="margin-top:8px"><span class="turn">${n===2?"Perfect word!":n>=1?"Halfway there":n>0?"Almost!":"Tough one!"}</span><b>+${w[0].p+w[1].p}</b></div>
-<div class="word" style="margin-bottom:0">${esc(q.w)}</div>
+  return `<div class="card wq wreveal">${head(s)}<div class="word">${wordType(s,q.w)}</div>
+<div class="woutcome"><span>${n===2?"Perfect word!":n>=1?"Halfway there":n>0?"Almost!":"Tough one!"}</span><b>+${(w[0].p+w[1].p).toLocaleString()}</b></div>
 <div class="res" style="grid-template-columns:1fr">${row("Meaning",q.def[0],w[0],q.def)}${w[1].cs?rootsRow(w[1]):row("Origin",q.ety[0],w[1],q.ety)}</div>
-<div class="fact"><b>Word story</b>${esc(q.f)}</div>
+<div class="fact"><b>${bookIcon} Word story</b>${esc(q.f)}</div>
 ${nextBtn(s,end?"See final results":last?"See round results":"Next word")}</div>`;
 }
 // ---- category scenes: art that frames the question card (see docs/STYLE.md). ----
@@ -1679,7 +1711,9 @@ app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
 app.addEventListener("pointerdown",e=>{
   const t=e.target.closest('[data-a="ct"]');if(t&&!t.disabled&&!e.button){e.preventDefault();return ctap(t.dataset.p,+t.dataset.k)}
   const b=e.target.closest('[data-a="ans"],[data-a="emo"]');if(!b||b.disabled||e.button)return;
-  // the same tap's click can land on the next screen's button (an answer re-renders the screen), so act here only
+  // Wordplay replaces choices in place for each root. Let click handle the whole
+  // gesture so releasing a tap cannot answer the following root as well.
+  if(b.dataset.a==="ans"&&isWord(V()))return;
   if(b.dataset.a==="emo")sendEmo(+b.dataset.c);else pickAnswer(mode==="local"?b.dataset.p:PID,+b.dataset.c);
 });
 app.addEventListener("click",e=>{
