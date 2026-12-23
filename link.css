@@ -238,3 +238,35 @@ main:has(> .lk) {padding:0}
   .lresult {padding-top:7px}
   .lt.on::after {bottom:7%}
 }
+
+/* Trace a link. Brass pins stay with the words when the board is shuffled. */
+.lgrid {position:relative}
+.lreader {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.lt.pinned {outline:2px solid #ffbf39;outline-offset:-2px}
+.lt.pinned:not(.on):not(.bad) {background-color:#ffd27d;background-image:linear-gradient(#ffecaf,#ffcf70)}
+.lt.pinned.on::before {display:none}
+.lpin {
+  position:absolute;top:-3px;left:50%;transform:translateX(-50%);z-index:2;
+  width:15px;height:15px;border-radius:50%;border:1px solid #7e420e;pointer-events:none;
+  background:radial-gradient(circle at 32% 23%,#fffbe5 4%,#ffdc65 22%,#cc7822 57%,#82400d 75%,#ffd55d);
+  box-shadow:0 0 0 2px #a81e26,1px 3px 4px #51240788
+}
+.lthread {
+  position:absolute;pointer-events:none;z-index:1;height:2.5px;margin-top:-1.25px;
+  transform-origin:0 50%;background:#ea192d;border-radius:2px;box-shadow:0 1px 2px #50061288;
+  animation:thread-draw 1.6s var(--trace-delay) both
+}
+.lgrid:has(.lthread) .lword {position:relative;z-index:2}
+.lgrid:has(.lthread) .lt.pinned:not(.bad) {animation:thread-pulse 1.6s var(--trace-delay) both}
+@keyframes thread-draw {
+  from {clip-path:inset(-3px 100% -3px -3px)}
+  28%,65% {clip-path:inset(-3px);opacity:1}
+  to {clip-path:inset(-3px);opacity:0}
+}
+@keyframes thread-pulse {
+  18%,54% {box-shadow:0 0 0 3px #ffe58d,0 0 17px 6px #ffba32d6}
+}
+.lbtns #lclue {flex:1.15;background:linear-gradient(#ffe099,#ffbe5f);color:#492513;box-shadow:0 4px #99551a}
+#lclue small {font:900 13px Nunito,sans-serif}
+#lgive {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
+#lgive:active {background:#9c303c;color:white}
