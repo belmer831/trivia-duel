@@ -1,4 +1,4 @@
-/* Match-only palettes. The host chooses once, so the art stays put between parts. */
+/* The host shares the upcoming theme through setup and every match snapshot. */
 .wordplay {
   --base:#081d27; --top:#123b43; --light:#24545b; --mid:#143743; --edge:#477474;
   --accent:#6de6c4; --soft:#aed1d0; --gold:#ffda8d; --ink:#f8faff; --ok:#92ffda; --bad:#ffadae;
@@ -195,4 +195,85 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
   .wordplay .wroots .opts {gap:6px}
   .wordplay .wroots .frag {min-height:40px}
   .wordplay .btn {min-height:44px;font-size:18px}
+}
+
+/* The same ink, surfaces and lettering run from the mode switcher to the match. */
+.wordplay.wsetup {
+  --card:#08132999;--line:var(--edge);display:flex;flex-direction:column;
+  padding:0 var(--gutter);gap:12px;overflow-wrap:anywhere
+}
+.wsetup>* {flex:none}
+.wsetup>.wart {flex:none;height:min(39vw,19vh,176px);margin-inline:calc(-1 * var(--gutter))}
+.wsetup.portal {padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.wsetup.portal .modes button[aria-pressed=true] {background:var(--accent);color:#0c2037}
+.wsetup .wlead h2,.wconfig h2 {color:var(--gold);font:27px var(--display);margin:0 0 3px}
+.wsetup .wlead p {font-size:15px}
+.wsetup .btn2 {color:white;border:1px solid var(--edge);background:var(--panel);font:18px var(--display)}
+.wsetup :is(input,select) {background:#040c2199;color:var(--ink);border:1px solid var(--edge);font-weight:800;padding:7px 10px}
+.wsetup :is(input,select):focus {outline-color:var(--accent)}
+.wsetup input::placeholder,.wsetup #cd::placeholder {color:var(--soft)}
+.wsetup .rank-copy {border:0;padding:0}
+.wsetup .rank-link {align-items:center;gap:9px;margin-top:auto}
+.wsetup .rank-link svg {width:21px;height:21px;flex:none;color:var(--gold)}
+.wsetup .rank-link span {margin-left:auto}
+.wconfig>.wart {height:min(39vw,17vh,170px)}
+.wconfig .wnames {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px}
+.wconfig label {color:var(--soft);font:900 13px/1.2 Nunito,sans-serif;margin:0 0 5px}
+.wconfig>.row:has(#game)>div {display:flex;align-items:center;justify-content:space-between}
+.wconfig label[for=game] {font:21px var(--display);color:var(--ink);margin:0}
+.wconfig:not(.room) label[for=game]::after {content:" settings"}
+.wconfig #game {max-width:51%}
+.wconfig>.row:has(#rounds) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+.wconfig .dock {margin:auto calc(-1 * var(--gutter)) 0;padding-inline:var(--gutter);flex-wrap:nowrap;background:var(--base)}
+.wconfig .dock .btn {flex:2}
+.wconfig .dock .btn2 {flex:1;padding-inline:9px}
+.wconfig .dock .btn:only-child {flex:1}
+.wconfig .err {margin:0;color:#ffbdc5}
+.wconfig .person {background:#080c285e}
+.wconfig .person small,.wconfig .ticket {color:var(--soft)}
+.wconfig .ticket .code span {box-shadow:0 3px #b47636}
+.wconfig.room {gap:9px;padding-top:0}
+.wconfig.room .wart {height:min(33vw,15vh,140px)}
+.wconfig .summary :is(h3,p) {margin:0}
+.wconfig .summary h3 {color:var(--gold)}
+.wconfig .summary p {font:800 15px Nunito,sans-serif}
+.wconfig .wait {margin:0}
+.wexample {border:1px solid var(--edge);border-radius:17px;background:#03091d59;padding:12px 14px}
+.wexample h3 {display:flex;align-items:center;justify-content:space-between;font:21px var(--display);margin:0 0 9px}
+.wexample small {color:var(--accent);font:900 12px Nunito,sans-serif;letter-spacing:1px;text-transform:uppercase}
+.wpairs {display:grid;grid-template-columns:1fr auto 1fr;gap:9px;align-items:center;text-align:center;color:var(--gold);font:bold 25px Georgia,serif}
+.wpairs .wkeys>span {font-size:19px;line-height:26px;max-width:22px}
+.wpairs b {display:block;border-radius:8px;background:var(--panel);color:#fff;font:900 15px Nunito,sans-serif;margin-top:8px;padding:4px}
+.wexample p {margin:10px 0 0;font:800 14px/1.3 Nunito,sans-serif;color:var(--soft)}
+.wordplay .lockin span {font:900 15px Nunito,sans-serif;margin-left:6px}
+.wordplay .dcol:has(.slot.over) {box-shadow:inset 0 0 0 2px var(--accent)}
+.wordplay .slot {transition:background .12s}
+.wordplay .pool .frag {min-height:44px}
+.wordplay .frag:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(max-height:740px),(max-width:360px){
+  .wordplay.wsetup {gap:8px}
+  .wsetup>.wart {height:min(35vw,17vh)}
+  .wconfig>.wart {height:min(33vw,14vh)}
+  .wconfig.room>.wart {display:none}
+  .wconfig.room {padding-top:9px}
+  .wconfig .wexample {padding:9px 11px}
+  .wconfig :is(input,select) {min-height:42px;padding-block:4px}
+  .wconfig .dock {padding-top:9px}
+  .wconfig .wexample p {font-size:13px}
+  .wconfig .wexample h3 {font-size:19px;margin-bottom:6px}
+}
+/* The pointer proxy lives on body while it crosses the tray and the targets. */
+body:has(.wordplay)>.frag.ghost {background:#ffebbf;color:#102f36;border:1px solid #efc578}
+@media(max-width:560px) {
+  .wconfig.guest .ticket {display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;line-height:1.25}
+  .wconfig.guest .code {grid-area:1/2/3/3;margin:0}
+  .wconfig.guest .code span {width:clamp(27px,9vw,42px);height:40px;margin:0 2px;font-size:27px}
+}
+@media(max-height:640px) {
+  .wordplay.wsetup {gap:7px}
+  .wsetup>.wart {display:none}
+  .wordplay.wsetup {padding-top:9px}
+  .wsetup .rank-link {margin:0}
+  .wconfig .summary {padding:7px 10px}
+  .wconfig .dock {padding-bottom:max(10px,env(safe-area-inset-bottom))}
 }
