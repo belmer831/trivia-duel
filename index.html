@@ -287,7 +287,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
-<script src="links.js?v=1"></script>
+<script src="links.js?v=2"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
 <script src="lb.js?v=link"></script>
@@ -667,11 +667,12 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</d
 // The fourth tap checks the group. A wrong one costs LLOCK of waiting. First to find all four wins the board.
 // A board is a round (one board per round), so trivia's round coins decide the match.
 const isLink=s=>!!(s&&s.set&&s.set.game==="link");
-const LLOCK=5000,LSPIN=3500,LWRONG=900;
+const LLOCK=2000,LSPIN=3500,LWRONG=900;
 let lused=new Set(ls.get("lseen",[]));
 function lpick(players){
   let pool=LINKS.map((_,i)=>i).filter(i=>!lused.has(i));
   if(!pool.length){lused.clear();pool=LINKS.map((_,i)=>i)}
+  const easy=pool.filter(i=>LINKS[i].e);if(easy.length)pool=easy; // easier boards first
   const b=pool[crnd(pool.length)];lused.add(b);ls.set("lseen",[...lused]);
   const cur={b,o:cmix([...Array(16).keys()]),pr:{}}; // word k belongs to group k>>2
   players.forEach(p=>cur.pr[p.pid]={f:[],x:0});
