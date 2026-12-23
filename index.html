@@ -990,6 +990,7 @@ function next(){if(mode!=="guest"&&G&&["reveal","round"].includes(G.phase))advan
 let flashMsg="";
 function flash(m){flashMsg=m;render();setTimeout(()=>{if(flashMsg===m){flashMsg="";render()}},4000)}
 function leave(){
+  if(updWaiting&&!(+sessionStorage.getItem("td.upd")>Date.now()-60000)){sessionStorage.setItem("td.upd",Date.now());location.reload();return}
   showBoard=false;
   clearTimeout(timer);clearTimeout(timeoutT);
   if(nroom){nroom.leave().catch(()=>{});nroom=null}
@@ -1731,6 +1732,22 @@ app.addEventListener("submit",e=>e.preventDefault());
 if(window.TDLB){TDLB.onChange(()=>render());TDLB.sync()}
 render();
 initRoom();
+// GitHub Pages lets a phone keep its copy of this page for up to 10 minutes, so an update can look missing.
+// On start, and when the app comes back to the front, fetch a fresh copy; if it differs, reload on the start screen
+// (never mid-game: then it waits until you go back to the start).
+let updWaiting=false;
+async function freshCheck(){
+  try{
+    if(location.protocol!=="https:")return;
+    const u=location.href.split("#")[0],last=+sessionStorage.getItem("td.upd")||0;
+    if(Date.now()-last<60000)return; // at most one reload a minute, whatever happens
+    const a=await(await fetch(u,{cache:"force-cache"})).text(),b=await(await fetch(u,{cache:"reload"})).text();
+    if(a===b||!b.includes("Trivia Duel"))return;
+    if(mode==="home"&&!showBoard){sessionStorage.setItem("td.upd",Date.now());location.reload()}else updWaiting=true;
+  }catch(e){}
+}
+setTimeout(freshCheck,1500);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")freshCheck()});
 }
 </script>
 </body>
