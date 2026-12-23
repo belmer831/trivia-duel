@@ -10,7 +10,7 @@ LINKS.forEach((b,i)=>{
   for(const w of words)if(w.split(" ").some(t=>t.length>9))fail(i,`"${w}" is too long for a tile`);
   if(!b.n)fail(i,"has no note");
   for(const w in b.x)if(!words.includes(w)||b.x[w].some(g=>!(g>=0&&g<4)))fail(i,`bad decoy entry "${w}"`);
-  if(!b.e&&!Object.keys(b.x).length)fail(i,"has no decoys");
+  if(!Object.keys(b.x).length)fail(i,"has no decoys");
   const fits=words.map((w,k)=>[k>>2,...(b.x[w]||[])]),room=[4,4,4,4];
   const count=k=>k===16?1:fits[k].reduce((n,g)=>{if(!room[g])return n;room[g]--;n+=count(k+1);room[g]++;return n},0);
   const n=count(0);if(n!==1)fail(i,`has ${n} solutions`);
