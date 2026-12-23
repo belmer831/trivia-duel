@@ -127,7 +127,13 @@ button:disabled{opacity:.5;cursor:default}
 .qtext{margin:10px 0 12px}.opt{min-height:52px;font-size:17px}.st{font-size:13px;padding:4px 10px}.status{margin-top:10px}}
 @media(max-width:560px){.pads{grid-template-columns:1fr}.wheel{gap:6px}.tile{font-size:12px;padding:10px 4px}.wheel.many{grid-template-columns:repeat(4,minmax(0,1fr))}.wheel.many .tile{font-size:10px;padding:6px 2px}.code{font-size:38px}}
 .modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 16px}
-.ct{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:#f4f6ff;border:2px solid #dfe4f7;padding:10%;box-shadow:0 4px 0 rgba(0,0,0,.14);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ct{display:grid;place-items:center;aspect-ratio:1;border-radius:18px 22px 16px 20px;background:radial-gradient(90% 80% at 35% 25%,#5b6170 0%,#3c414c 55%,#2a2e36 100%);border:1px solid rgba(255,255,255,.08);padding:12%;box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -4px 6px rgba(0,0,0,.35),0 5px 0 #15181d;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ct:nth-child(4n+2){border-radius:22px 16px 20px 18px}.ct:nth-child(4n+3){border-radius:16px 20px 22px 18px}.ct:nth-child(4n){border-radius:20px 18px 16px 22px}
+.card.rune{background:radial-gradient(120% 70% at 50% 0%,#2b3340 0%,#161b22 55%,#0d1015 100%);color:#efe6d4;--ink:#efe6d4;--soft:#b9ae98;--line:#3a414c}
+.rune .muted{color:#b9ae98}.rune .st{background:#262d38;color:#efe6d4}.rune .st.done{background:#2f4a33}.rune .pr{background:#222832}.rune .timer{background:#1a1612}.rune .timer i{background:linear-gradient(90deg,#e8c27a,#ff9a3d)}
+.rune .fact{background:#2a241d;border-left-color:#e8c27a;color:#efe6d4}.rune .fact>b{color:#e8c27a}
+.rune .cpat .ct.cur{outline-color:#e8c27a}.rune .place{color:#e8c27a}.rune .cpen{color:#ff7a6b}.rune .cempty{border-color:#3a414c}
+.rfact{display:inline-flex;align-items:center;gap:6px;margin:6px 14px 0 0}.rfact svg{width:22px;height:22px;fill:none;stroke:#e8c27a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.rfact b{color:#efe6d4}
 .ct svg{width:100%;height:100%;display:block}
 button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:scale(.93)}
 .ct.bad{background:#ffe1e2;border-color:var(--bad);animation:shake .4s}
@@ -135,17 +141,31 @@ button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:sc
 .cbwrap{position:relative}
 .cboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px auto 0;max-width:min(100%,calc(100svh - 315px))}
 .cempty{aspect-ratio:1;border-radius:14px;border:2px dashed var(--line)}
-.cboard{position:relative}.ct.drop{animation:cdrop .34s var(--el,0s) cubic-bezier(.5,0,.6,1.35) both}
-@keyframes cdrop{from{transform:translateY(calc(var(--dy) * (-100% - 8px)))}to{transform:none}}
+.cboard{position:relative}
+/* the stones above a gap hang for a beat, then drop with weight and land with a squash */
+.ct.drop{animation:cdrop .62s calc(var(--el,0s) + .2s) both}
+@keyframes cdrop{0%{transform:translateY(calc(var(--dy) * (-100% - 8px)));animation-timing-function:cubic-bezier(.55,0,1,.45)}
+  62%{transform:translateY(0) scale(1.06,.9);animation-timing-function:ease-out}78%{transform:translateY(-7px) scale(.97,1.03)}90%{transform:translateY(0) scale(1.02,.98)}100%{transform:none}}
+.cboard.shake{animation:bshake .42s var(--el,0s) both}
+@keyframes bshake{0%,100%{transform:none}15%{transform:translate(-7px,2px) rotate(-.6deg)}30%{transform:translate(6px,-2px) rotate(.5deg)}48%{transform:translate(-4px,1px)}66%{transform:translate(3px,0)}82%{transform:translate(-1px,0)}}
 .cpoof{position:absolute;width:calc(25% - 6px);aspect-ratio:1;display:grid;place-items:center;pointer-events:none;z-index:3}
-.cpoof svg{position:absolute;inset:12%;width:76%;height:76%;animation:cburst .45s ease-out both}
-.cpoof b{position:relative;font:900 34px Nunito,sans-serif;animation:cmark .5s ease-out both}.cpoof.bad b{color:var(--bad)}.cpoof.ok b{color:var(--ok)}
-@keyframes cburst{from{transform:scale(1);opacity:1;filter:none}to{transform:scale(1.7) rotate(25deg);opacity:0;filter:blur(3px)}}
-@keyframes cmark{0%{transform:scale(.4);opacity:0}30%{transform:scale(1.2);opacity:1}100%{transform:translateY(-26px);opacity:0}}
-.cpat.tray .ct.got{opacity:1;border-color:var(--ok);background:#e3f7ea}.cpat.tray .ct.got::after{content:"✓";top:-8px;right:-8px;font-size:15px;line-height:20px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;text-align:center}
+.cpoof .ct{position:absolute;inset:0;width:100%;box-sizing:border-box}
+.shard{animation:cshard .9s var(--el,0s) both}
+@keyframes cshard{0%{transform:none;filter:brightness(1.8)}12%{transform:translate(calc(var(--tx) * .12),calc(var(--ty) * .12)) rotate(calc(var(--r) * .1));filter:brightness(1.3)}
+  100%{transform:translate(var(--tx),calc(var(--ty) + 120px)) rotate(var(--r));opacity:0;filter:brightness(.6)}}
+.cpoof .ring{position:absolute;inset:-6%;border-radius:50%;border:4px solid #ff7a6b;animation:cring .5s var(--el,0s) ease-out both}
+@keyframes cring{from{transform:scale(.4);opacity:1}to{transform:scale(1.5);opacity:0}}
+.ghost{animation:cghost .7s var(--el,0s) cubic-bezier(.4,0,.7,1) both;box-shadow:0 0 0 3px #7ee07e,0 0 24px #7ee07e}
+@keyframes cghost{0%{transform:none}22%{transform:translateY(-10%) scale(1.15)}100%{transform:translateY(-320%) scale(.45);opacity:0}}
+.cpoof b{position:relative;font:900 36px "Lilita One",Nunito,sans-serif;animation:cmark .95s var(--el,0s) ease-out both;text-shadow:0 2px 0 rgba(0,0,0,.5)}.cpoof.bad b{color:#ff7a6b}.cpoof.ok b{color:#7ee07e}
+.timer.hit{animation:thit .7s var(--el,0s) both}
+@keyframes thit{0%,60%{box-shadow:0 0 0 3px #ff7a6b,0 0 18px #ff7a6b}100%{box-shadow:none}}
+@keyframes cmark{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.35);opacity:1}55%{transform:scale(1);opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.cpat.tray .ct.got{opacity:1;box-shadow:0 0 0 2px #7ee07e,0 4px 0 #15181d}.cpat.tray .ct.got::after{content:"✓";top:-8px;right:-8px;font-size:15px;line-height:20px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;text-align:center}
 .cpat .ct.in{animation:pop .5s var(--el,0s) cubic-bezier(.3,1.4,.5,1) both}
-.ct.fall{animation:cfall .45s var(--el,0s) cubic-bezier(.3,1.3,.5,1) both}
-@keyframes cfall{from{transform:translateY(-60px);opacity:0}to{transform:none;opacity:1}}
+.ct.fall{animation:cfall .75s calc(var(--el,0s) + .32s) both}
+@keyframes cfall{0%{transform:translateY(-110%);opacity:0;animation-timing-function:cubic-bezier(.55,0,1,.45)}30%{opacity:1}
+  60%{transform:translateY(0) scale(1.07,.88);animation-timing-function:ease-out}76%{transform:translateY(-8px) scale(.97,1.03)}90%{transform:translateY(0) scale(1.02,.98)}100%{transform:none;opacity:1}}
 .ctoast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bad);color:#fff;font-weight:900;padding:10px 16px;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.2);pointer-events:none;white-space:nowrap}
 .cpat{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}.cpat .ct{width:46px;padding:6px}.cpat.big .ct{width:72px;padding:9px}
 .cpat .arr{font-size:22px;color:var(--soft)}.cpat .ct.cur{outline:3px solid var(--hot);outline-offset:2px}.cpat .ct.got{opacity:.35;position:relative}
@@ -360,6 +380,11 @@ function sfx(name){
     case"count":tone(880,t,.05,{type:"sine",vol:.18});break;
     case"right":seq([72,76,79,84],.08,{type:"triangle",vol:.2,dur:.3});seq([60,64,67,72],.08,{type:"square",vol:.05,dur:.3});break;
     case"lose":tone(300,t,.5,{type:"sawtooth",vol:.12,to:80});tone(200,t+.15,.6,{type:"sawtooth",vol:.1,to:60});break;
+    case"crack":{const c=A.ctx,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=A.noise;f.type="lowpass";f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(300,t+.35);
+      g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.0005,t+.4);n.connect(f);f.connect(g);g.connect(A.master);n.start(t);n.stop(t+.42);
+      tone(120,t,.35,{type:"sine",vol:.35,to:38});tone(1900,t,.05,{type:"square",vol:.05,to:500});break}
+    case"thud":tone(85,t,.16,{type:"sine",vol:.22,to:42});tone(160,t,.05,{type:"triangle",vol:.06,to:90});break;
+    case"collect":seq([79,86,91],.06,{type:"triangle",vol:.17,dur:.22});break;
     case"wrong":tone(220,t,.35,{type:"sawtooth",vol:.1,to:110});tone(233,t,.35,{type:"sawtooth",vol:.08,to:116});break;
     case"round":seq([67,72,76,72,79],.12,{type:"square",vol:.08,dur:.2});break;
     case"win":seq([60,64,67,72,67,72,76,79,84],.11,{type:"triangle",vol:.2,dur:.25});seq([48,55,60],.33,{type:"square",vol:.06,dur:.5});break;
@@ -486,14 +511,17 @@ const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*
 // Online, everyone shares one board and patterns overlap, so you can take a tile someone else needs.
 // A wrong tap costs 4 s (Brent: no strikes, the time penalty is enough). Scored on time, like trivia.
 const isColor=s=>!!(s&&s.set&&s.set.game==="color");
-const CCOL=[["red","#e5484d"],["blue","#2563eb"],["green","#16a34a"],["yellow","#f5b301"]];
-const CSHP=[["circle",'<circle cx="12" cy="12" r="9"/>'],["square",'<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/>'],
-  ["triangle",'<path d="M12 2.8 22 20.2H2z" stroke-linejoin="round"/>'],["star",'<path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.8L12 17.3l-6 3.4 1.3-6.8-5-4.7 6.8-.8z" stroke-linejoin="round"/>']];
-const CN=16,CLEN=3,CPEN=4000,CBIAS=.4,CW=4;
+// Nordic rune stones: every stone is one rune in one glow colour. Add a rune or a colour here and the board uses it.
+// (Othala, Algiz, Sowilo and Tiwaz are left out on purpose: hate groups have adopted them.)
+const CCOL=[["ember","#ff7a45"],["frost","#5cd0ff"],["moss","#7ee07e"],["violet","#c99bff"]];
+const CRUNE=[["Fehu","cattle, wealth","M9 3v18M9 9l7-5M9 14l7-5"],["Raidho","ride, journey","M8 3v18M8 3l7 4.5L8 12l8 9"],
+  ["Gebo","gift","M6 3l12 18M18 3L6 21"],["Dagaz","day, dawn","M5 4v16L19 4v16z"]];
+const CN=CCOL.length*CRUNE.length,CLEN=3,CPEN=4000,CBIAS=.4,CW=4;
 // a tapped tile leaves the board: the tiles above it in that column fall one row, and a new tile goes in at the top
 function cdrop(b,ci,nt){const c=ci%CW;for(let r=Math.floor(ci/CW);r>0;r--)b[r*CW+c]=b[(r-1)*CW+c];b[c]=nt}
-const cname=id=>CCOL[id%4][0]+" "+CSHP[Math.floor(id/4)][0];
-const cshape=id=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${CCOL[id%4][1]}" stroke="rgba(0,0,0,.28)" stroke-width="1.2">${CSHP[Math.floor(id/4)][1]}</g></svg>`;
+const crune=id=>CRUNE[Math.floor(id/CCOL.length)],ccol=id=>CCOL[id%CCOL.length];
+const cname=id=>ccol(id)[0]+" "+crune(id)[0];
+const cshape=id=>{const c=ccol(id)[1];return `<svg viewBox="0 0 24 24" aria-hidden="true" style="filter:drop-shadow(0 0 3px ${c}) drop-shadow(0 0 8px ${c}99)"><path d="${crune(id)[2]}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
 const crnd=k=>Math.floor(Math.random()*k);
 const cmix=a=>{for(let i=a.length-1;i>0;i--){const j=crnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const bkey=pid=>mode==="local"?pid:"_"; // one shared board, except on one screen where each player has their own
@@ -549,12 +577,12 @@ function ctap(pid,k){
   const v=cview(s,pid);if(v.done||(mode==="guest"&&myAns))return;
   const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===k);if(ci<0)return;const c=v.b[ci];
   const ok=c.t===cpat(s,pid)[v.i],ms=Math.round(now()-t0);
-  if(ok)sfx(v.i+1>=CLEN?"right":"lock");else{sfx("wrong");try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
-  CB[pid]={at:now(),i:ci,ok,t:c.t};setTimeout(render,520);
+  if(ok)sfx(v.i+1>=CLEN?"right":"collect");else{sfx("crack");try{navigator.vibrate&&navigator.vibrate([70,40,120])}catch(e){}}
+  CB[pid]={at:now(),i:ci,ok,t:c.t};setTimeout(render,CFX+20);
   if(mode==="guest"){const P=cpend();P.t.push({g:s.gid,n:s.n,s:++P.s,k,ms});P.t=P.t.slice(-10);guestSend({taps:P.t});render();return}
   capply(pid,k,ms);if(G.phase==="question"){publish();render()}
 }
-let CB={},CM={}; // CB: each player's last tap (a burst where it was); CM: each tile's row, to animate falls
+let CB={},CM={},cthud=0;const CFX=950; // how long a shatter / collect plays // CB: each player's last tap (a burst where it was); CM: each tile's row, to animate falls
 // every 100 ms while a pattern is open: timers, running out of time, a tile taken from under you
 function cpaint(s){
   if(held(s))return;
@@ -574,23 +602,29 @@ const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Ro
 function cspin(s){
   const k="cs:"+s.gid+":"+s.n,a=fresh(k,1200)?" pop":"",shared=mode!=="local"&&s.players.length>1;
   const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${esc(p.name)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
-  return `<div class="card">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board, so grab yours before someone else does!":""}</p><div class="cpreps">${pads}</div></div>`;
+  return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board, so grab yours before someone else does!":""}</p><div class="cpreps">${pads}</div></div>`;
 }
 function cboard(s,pid){
-  const v=cview(s,pid),fx=CB[pid]&&now()-CB[pid].at<500?CB[pid]:null;
-  const burst=fx?`<span class="cpoof ${fx.ok?"ok":"bad"}" style="left:${fx.i%CW*25}%;top:${Math.floor(fx.i/CW)*25}%">${fx.ok?"":cshape(fx.t)}<b>${fx.ok?"✓":"✗"}</b></span>`:"";
-  return `<div class="cboard">${v.b.map((c,i)=>{
+  const v=cview(s,pid),fx=CB[pid]&&now()-CB[pid].at<CFX?CB[pid]:null,ago=fx?Math.round(now()-fx.at):0,d=` style="--el:-${ago}ms"`;
+  // a miss: the stone cracks into shards that fly and fall; a hit: the stone lifts and flies up to your tray
+  const SH=[["0 0,62% 0,50% 50%",-34,-46,-38],["62% 0,100% 0,100% 44%,50% 50%",42,-40,46],["100% 44%,100% 100%,56% 100%,50% 50%",46,18,70],["56% 100%,0 100%,0 58%,50% 50%",-8,34,-60],["0 58%,0 0,50% 50%",-48,4,-90]];
+  const burst=!fx?"":`<span class="cpoof ${fx.ok?"ok":"bad"}" style="left:${fx.i%CW*25}%;top:${Math.floor(fx.i/CW)*25}%">${fx.ok
+    ?`<span class="ghost ct"${d}>${cshape(fx.t)}</span>`
+    :SH.map(([cp,x,y,r])=>`<span class="shard ct" style="clip-path:polygon(${cp});--tx:${x}px;--ty:${y}px;--r:${r}deg;--el:-${ago}ms">${cshape(fx.t)}</span>`).join("")+`<i class="ring"${d}></i>`}<b${d}>${fx.ok?"✓":"−"+CPEN/1000+"s"}</b></span>`;
+  return `<div class="cboard${fx&&!fx.ok?" shake":""}"${fx&&!fx.ok?d:""}>${v.b.map((c,i)=>{
     if(!c||c.ph)return `<span class="cempty"></span>`;
     const r=Math.floor(i/CW),id=s.gid+":"+s.n+":"+c.k;let m=CM[id];
-    if(!m)m=CM[id]={r,from:-1,ak:"cf:"+id};else if(m.r!==r){m.from=m.r;m.r=r;m.ak="cd:"+id+":"+r}
-    const anim=m.from<0?(fresh(m.ak,500)?" fall":""):(fresh(m.ak,380)?" drop":"");
+    if(!m){m=CM[id]={r,from:-1,ak:"cf:"+id};if(v.b.length&&now()-qT0()>600)cland()}else if(m.r!==r){m.from=m.r;m.r=r;m.ak="cd:"+id+":"+r;cland()}
+    const anim=m.from<0?(fresh(m.ak,1100)?" fall":""):(fresh(m.ak,850)?" drop":"");
     return `<button class="ct${anim}" data-ak="${m.ak}" style="--dy:${m.from<0?0:r-m.from}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${cname(c.t)}" ${v.done?"disabled":""}>${cshape(c.t)}</button>`}).join("")}${burst}</div>`;
 }
+const qT0=()=>t0===Infinity?now():t0;
+function cland(){if(now()-cthud<250)return;cthud=now();setTimeout(()=>sfx("thud"),620)} // the stones land a moment after the break
 function cpane(s,pid){
   const p=s.players.find(x=>x.pid===pid),v=cview(s,pid),pat=cpat(s,pid),pen=v.pen?`<span class="cpen">−${v.pen/1000}s</span>`:"";
   const lost=mode==="guest"&&pid===PID&&now()-cpend().lost<1200?`<div class="ctoast">Someone grabbed it first!</div>`:"";
   const head=`<div class="meta" style="margin-top:8px">${mode==="local"?`<b>${esc(p.name)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
-<div class="timer"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false,"tr:"+s.gid+":"+s.n+":"+pid)}`;
+<div class="timer${CB[pid]&&!CB[pid].ok&&now()-CB[pid].at<CFX?" hit":""}" style="--el:-${CB[pid]?Math.round(now()-CB[pid].at):0}ms"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false,"tr:"+s.gid+":"+s.n+":"+pid)}`;
   if(v.done){const a=p.a&&p.a.c!=null?p.a:mode==="guest"&&myAns?myAns:v.i>=CLEN?{c:0,ms:null}:{c:-1};
     return `<div class="cpane">${head}<div class="cdone ${a.c===0?"ok":"no"}"><b>${a.c===0?(a.ms!=null?`Done in ${(a.ms/1000).toFixed(1)}s!`:"Done!"):"Out of time"}</b><span class="muted">${s.players.length>1?"Waiting for the others…":""}</span></div></div>`}
   return `<div class="cpane">${head}<div class="cbwrap">${cboard(s,pid)}${lost}</div></div>`;
@@ -598,7 +632,7 @@ function cpane(s,pid){
 function cquestion(s){
   const others=s.players.filter(p=>!cmine(s).includes(p.pid));
   const status=others.length?`<div class="status">${others.map(p=>{const i=(s.cur.pr[p.pid]||{}).i||0;return `<span class="st${p.a?" done":""}">${esc(p.name)}: ${p.a?"done!":i+" of "+CLEN}</span>`}).join("")}</div>`:"";
-  return `<div class="card cq">${chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${status}</div>`;
+  return `<div class="card cq rune">${chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${status}</div>`;
 }
 function creveal(s){
   const T=s.set.t;const me=s.players.find(p=>p.pid===PID);
@@ -612,8 +646,11 @@ function creveal(s){
   const verdict=mine?(mine.c!==0?(mine.off?"Connection dropped":"Time's up!"):s.players.length===1?"Done!":fin[0]===me?"You were first!":`You finished ${place(me)}`)
     :fin.length?`${esc(fin[0].name)} was first!`:"Nobody made it!";
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
-  return `<div class="card">${chead(s)}<div class="meta" style="margin-top:14px"><b style="font:400 26px 'Lilita One',sans-serif">${verdict}</b></div>
-<div class="res" style="grid-template-columns:1fr">${rk.map(row).join("")}</div>
+  // the trivia part: what each rune in the patterns means
+  const seen=[...new Set(s.players.flatMap(p=>cpat(s,p.pid)).map(id=>crune(id)[0]))].map(n=>CRUNE.find(r=>r[0]===n));
+  const fact=`<div class="fact"><b>The runes</b>${seen.map(r=>`<span class="rfact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${r[2]}"/></svg><b>${esc(r[0])}</b> ${esc(r[1])}</span>`).join("")}</div>`;
+  return `<div class="card rune">${chead(s)}<div class="meta" style="margin-top:14px"><b style="font:400 26px 'Lilita One',sans-serif">${verdict}</b></div>
+<div class="res" style="grid-template-columns:1fr">${rk.map(row).join("")}</div>${fact}
 ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</div>`;
 }
 
@@ -1202,9 +1239,9 @@ ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check 
 <h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
 ${wheel(-1,true)}</section>`;
   return `${modes}
-${cl?`<section class="hero"><div><h2>Three tiles. One board. Grab yours!</h2>
-<p>You each get a pattern of three tiles, a shape and a color. Tap them in order. A right tile goes into your tray, a wrong one is destroyed, and the tiles above fall into the gap while a new one drops in on top. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds. Fastest finish scores most.</p></div>
-<div class="card" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
+${cl?`<section class="hero"><div><h2>Three runes. One board. Grab yours!</h2>
+<p>You each get a pattern of three rune stones, each a rune in a glowing colour. Tap them in order. A right tile goes into your tray, a wrong one is destroyed, and the tiles above fall into the gap while a new one drops in on top. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds. Fastest finish scores most.</p></div>
+<div class="card rune" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
 <p>Each word has two parts. One of you picks what it means, then the other picks where it comes from, and you swap every word. Faster answers score more. Stuck? Take a clue for half points: a sentence using the word, or two wrong origins removed.</p></div>
 <div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`}
 ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
