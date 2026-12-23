@@ -19,7 +19,7 @@
 
   function valid(g) {
     if (!g || typeof g.id !== "string" || g.id.length > 40 || !Array.isArray(g.players) || !g.players.length || g.players.length > 4) return null;
-    const mode = ["solo", "duel", "local"].includes(g.mode) ? g.mode : "duel";
+    const mode = ["solo", "duel", "local", "word", "color", "csolo", "link", "lsolo"].includes(g.mode) ? g.mode : "duel";
     const players = g.players.map((p) => ({ name: clean(p && p.name) || "Player", score: num(p && p.score), ...(p && Number.isFinite(p.won) ? { won: Math.min(20, num(p.won)) } : {}) }));
     return { id: g.id, at: Number.isFinite(+g.at) && +g.at > 0 && +g.at < 4e12 ? Math.round(+g.at) : 0, mode, len: String(g.len || "").replace(/[^0-9x]/g, "").slice(0, 12), players };
   }

@@ -32,6 +32,17 @@ Pick **Color Scramble** at the top of the start page (or in the lobby settings).
 
 The host's page owns the board; a guest's taps show right away and the host settles who got a tile first. On one screen each player has their own board (no stealing). Solo works too.
 
+## Link Four (race)
+
+Pick **Link Four** at the top of the start page (or in the lobby settings).
+
+1. Everyone gets the same 16 words, which hide four groups of four. Each player solves their own copy, in any order. Some words seem to fit two groups, but only one arrangement uses all 16.
+2. Tap four words; the fourth tap checks them. Tap a word again to unselect it, or use *Clear*. A wrong guess makes you wait 5 seconds, and only you are told if you were one word off.
+3. You see how many groups the other players have found, never which ones. Once three groups are found, the last one fills itself in.
+4. The first to find all four wins the board (a round coin), and the most boards wins the match. Solving scores 1,000 plus up to 1,000 for speed; an unsolved board scores 200 per group found. Points break ties.
+
+Works online and solo. Each player needs their own screen. Boards live in `links.js`; run `node tools/check-links.js` after adding one to check it has exactly one solution.
+
 ## Playing
 
 - **Two devices:** one player clicks *Host game* and shares the 4-letter code; the other opens the same page and clicks *Join*. Browsers try a direct WebRTC link via [PeerJS](https://peerjs.com/) and, at the same time, a relay through free public MQTT brokers over secure WebSockets; whichever reaches the host first is used. The relay is what makes it work on hotel Wi-Fi and mobile networks. The host's page runs the game, so keep it open.
@@ -41,6 +52,8 @@ The host's page owns the board; a guest's taps show right away and the host sett
 
 - `index.html` – the game
 - `words.js` – the Wordplay word bank (`[word, meaning, 3 wrong meanings, sentence with *word*, origin, 3 wrong origins, word story]`); only append
+- `links.js` – the Link Four boards; only append
+- `link.css` – Link Four's look
 - `questions.js` – the question bank (`[question, correct, wrong, wrong, wrong, fun fact]` per entry); add questions here
 - `net.js` – the peer-to-peer room
 - `peerjs.min.js` – PeerJS 1.5.5 (MIT)
