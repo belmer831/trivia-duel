@@ -279,7 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=clues1">
+<link rel="stylesheet" href="link.css?v=levels1">
 </head>
 <body>
 <header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button></span></span></header>
@@ -287,7 +287,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
-<script src="links.js?v=3"></script>
+<script src="links.js?v=4"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
 <script src="lb.js?v=link"></script>
@@ -449,7 +449,7 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,lr:5,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),lt:ls.get("lt",240),game:ls.get("game","trivia")};
+let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,lr:5,ld:ls.get("ld",1),per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),lt:ls.get("lt",240),game:ls.get("game","trivia")};
 const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:draft.game==="link"?+draft.lt:+draft.t;
 // Preview the next random theme through setup. A match consumes it once.
 const rollWordTheme=()=>Math.random()<.5?"night-press":"spellbound";
@@ -463,7 +463,7 @@ const isOnline=()=>mode==="host"||mode==="guest";
 // ---- question picking ----
 function setNow(){
   const game=["word","color","link"].includes(draft.game)?draft.game:"trivia";
-  const set={rounds:game==="link"?+draft.lr:+draft.rounds,per:game==="link"?1:+draft.per,t:secs(),game,drag:game==="word",cats:game==="trivia"?[...draft.cats]:[]};
+  const set={rounds:game==="link"?+draft.lr:+draft.rounds,per:game==="link"?1:+draft.per,t:secs(),game,...(game==="link"?{lv:draft.ld}:{}),drag:game==="word",cats:game==="trivia"?[...draft.cats]:[]};
   if(set.drag)set.wordTheme=upcomingWordTheme;
   return set;
 }
@@ -668,11 +668,22 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</d
 // A board is a round (one board per round), so trivia's round coins decide the match.
 const isLink=s=>!!(s&&s.set&&s.set.game==="link");
 const LLOCK=2000,LSPIN=3500,LWRONG=900;
+// difficulty: a board's d in links.js. The samples are not on any board, so they spoil nothing.
+const LLEVELS=[["Easy","Everyday groups with a trap or two.","Door, jar, book and window are things you open."],
+  ["Medium","Familiar groups, more words that fit two places.","Flush, straight, pair and full house are poker hands."],
+  ["Hard","Groups that take real knowledge.","Io, Europa, Ganymede and Callisto are moons of Jupiter."],
+  ["Genius","The link is in the words themselves.","Fire, book, earth and silk all go before WORM."]];
+const llevel=s=>LLEVELS[(s&&s.set&&s.set.lv)-1]?s.set.lv:1,lname=s=>LLEVELS[llevel(s)-1][0];
+function levelPicker(){
+  const [,what,like]=LLEVELS[draft.ld-1]||LLEVELS[0];
+  return `<div class="llevel"><div class="llabel" id="lvl">Difficulty</div><div class="llevels" role="group" aria-labelledby="lvl">${LLEVELS.map(([n],i)=>`<button type="button" data-a="level" data-d="${i+1}" aria-pressed="${draft.ld===i+1}">${n}</button>`).join("")}</div>
+<p aria-live="polite"><b>${what}</b> ${like}</p></div>`;
+}
 let lused=new Set(ls.get("lseen",[]));
 function lpick(players){
-  let pool=LINKS.map((_,i)=>i).filter(i=>!lused.has(i));
-  if(!pool.length){lused.clear();pool=LINKS.map((_,i)=>i)}
-  const easy=pool.filter(i=>LINKS[i].e);if(easy.length)pool=easy; // easier boards first
+  const all=LINKS.map((_,i)=>i).filter(i=>LINKS[i].d===llevel(G)); // only boards at the chosen difficulty
+  let pool=all.filter(i=>!lused.has(i));
+  if(!pool.length){all.forEach(i=>lused.delete(i));pool=all} // that level is used up: start it over
   const b=pool[crnd(pool.length)];lused.add(b);ls.set("lseen",[...lused]);
   const cur={b,o:cmix([...Array(16).keys()]),pr:{}}; // word k belongs to group k>>2
   players.forEach(p=>cur.pr[p.pid]={f:[],x:0});
@@ -748,7 +759,7 @@ const linkFile=linkIcon("M3 19V5h7l2 3h9v12H3z M8 14l3 3 5-5");
 const linkClear=linkIcon("M4 13 13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-5-5a2 2 0 0 1 1-3ZM8 9l8 8M9 21h12");
 const linkShuffle=linkIcon("M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3");
 const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<n?' class="on"':""}></i>`).join("")}</span>`;
-const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds}</b>${right}</div>`;
+const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${right}</div>`;
 const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress?lcount(s,p):0;
   return `<div class="lplayer" style="--pc:${thcol(s,p)}"><span class="n">${nm(p)}</span>${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
@@ -786,7 +797,7 @@ function lreveal(s){
     return `<div class="lrow" style="--pc:${thcol(s,p)}"><b>${nm(p)}</b><span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
   return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
-<div class="lnote"><b>The traps</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
+<div class="lnote"><b>${llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
 }
 
 // ---- engine (runs on host or local device) ----
@@ -1442,7 +1453,7 @@ function settings(){
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${id==="lt"?o/60:o}</option>`).join("")}</select></div>`;
   const w=draft.game==="word",cl=draft.game==="color",lk=draft.game==="link";
   return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl||lk?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay</option><option value="color" ${cl?"selected":""}>Color Scramble</option>${mode==="local-setup"?"":`<option value="link" ${lk?"selected":""}>Link Four</option>`}</select></div></div>
-<div class="row">${sel(lk?"lr":"rounds",lk?"Boards":"Rounds",[1,2,3,4,5])}${lk?"":sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${lk?sel("lt","Minutes per board",[120,180,240,300,480]):w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl||lk?"":catPicker()}`;
+${lk?levelPicker():""}<div class="row">${sel(lk?"lr":"rounds",lk?"Boards":"Rounds",[1,2,3,4,5])}${lk?"":sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${lk?sel("lt","Minutes per board",[120,180,240,300,480]):w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl||lk?"":catPicker()}`;
 }
 function wordTheme(set){
   return set.wordTheme==="spellbound"?"spellbound":"night-press";
@@ -1479,7 +1490,7 @@ ${draft.game==="link"?'<p class="ltip"><b>How to play</b>Tap four words that go 
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
 }
-const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":isLink(s)?".link":"");
+const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":isLink(s)?".link"+(llevel(s)>1?llevel(s):""):"");
 function localSetup(){
   if(draft.game==="word")return wordSetup(false);
   return `<div class="card setup"><h2>One-screen game</h2>
@@ -1505,7 +1516,7 @@ function lobby(s){
         <small>${host?"Share the code and keep this page open.":word?"You’re in! Keep this open.":"Keep this screen open."}</small></div>
       <div class="roster">${people}${s.players.length<2?'<div class="person">Waiting for a player…</div>':""}</div>
       ${host?settings():word?`<div class="summary"><h3>Wordplay</h3>
-        <p>${+s.set.rounds} round${+s.set.rounds===1?"":"s"} × ${+s.set.per} words · ${+s.set.t}s per turn</p></div>`:link?`<div class="summary"><h3>Link Four</h3>
+        <p>${+s.set.rounds} round${+s.set.rounds===1?"":"s"} × ${+s.set.per} words · ${+s.set.t}s per turn</p></div>`:link?`<div class="summary"><h3>Link Four · ${lname(s)}</h3>
         <p>${+s.set.rounds} board${+s.set.rounds===1?"":"s"} · ${s.set.t/60} minutes each</p></div>`:`<div class="summary"><h3>Game settings</h3>
         <dl><dt>Game</dt><dd>Trivia</dd><dt>Rounds</dt><dd>${s.set.rounds}</dd>
         <dt>Questions per round</dt><dd>${s.set.per}</dd><dt>Seconds per question</dt><dd>${s.set.t}</dd>
@@ -1828,7 +1839,7 @@ function lbSummary(){
   if(table.length>=2){const[a,b]=table;return a.wins===b.wins?`${a.name} and ${b.name} are tied at ${a.wins} win${a.wins===1?"":"s"} each.`:`${a.name} leads with ${a.wins} win${a.wins===1?"":"s"} to ${b.name}'s ${b.wins}.`}
   return `${games.length} game${games.length>1?"s":""} played so far.`;
 }
-const lenLabel=(l,m)=>{const[r,q,t]=String(l||"").split("x");if(m==="link"||m==="lsolo")return `${r} board${r==="1"?"":"s"}`;return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
+const lenLabel=(l,m)=>{const[r,q,t,d]=String(l||"").split("x");if(m==="link"||m==="lsolo")return `${LLEVELS[d-1]?LLEVELS[d-1][0]+", ":""}${r} board${r==="1"?"":"s"}`;return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
 const modeLabel={solo:"Solo",duel:"Online",local:"One screen",word:"Wordplay",color:"Color Scramble",csolo:"Color Scramble solo",link:"Link Four",lsolo:"Link Four solo"};
 const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
 function board(){
@@ -1885,7 +1896,7 @@ function roundAward(s,final){
 }
 function over(s){
   if(recorded!==s.gid&&window.TDLB){recorded=s.gid;
-    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":isColor(s)?(mode==="solo"?"csolo":"color"):isLink(s)?(mode==="solo"?"lsolo":"link"):mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t,
+    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":isColor(s)?(mode==="solo"?"csolo":"color"):isLink(s)?(mode==="solo"?"lsolo":"link"):mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isLink(s)?"x"+llevel(s):""),
       players:isWord(s)?[{name:s.players.map(p=>clean(p.name)).join(" & "),score:team(s)}]:s.players.map(p=>({name:p.name,score:p.score,...(byRounds(s)?{won:roundsWon(s,p)}:{})}))})}
   if(byRounds(s))return roundAward(s,true);
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
@@ -1951,6 +1962,7 @@ app.addEventListener("click",e=>{
     else playAgain();
   }
   else if(a==="change")toLobby();
+  else if(a==="level"){draft.ld=+b.dataset.d;ls.set("ld",draft.ld);if(mode==="host"&&G&&G.phase==="lobby"){G.set=setNow();publish()}render()}
 });
 document.addEventListener("keydown",e=>{
   if(e.target.matches&&e.target.matches("input,select,textarea"))return;
