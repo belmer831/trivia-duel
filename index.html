@@ -167,7 +167,7 @@ button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:sc
 @keyframes cfall{0%{transform:translateY(-110%);opacity:0;animation-timing-function:cubic-bezier(.55,0,1,.45)}30%{opacity:1}
   60%{transform:translateY(0) scale(1.07,.88);animation-timing-function:ease-out}76%{transform:translateY(-8px) scale(.97,1.03)}90%{transform:translateY(0) scale(1.02,.98)}100%{transform:none;opacity:1}}
 .ctoast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--bad);color:#fff;font-weight:900;padding:10px 16px;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.2);pointer-events:none;white-space:nowrap}
-.cpat{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}.cpat .ct{width:46px;padding:6px}.cpat.big .ct{width:72px;padding:9px}
+.cpat{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}.cpat .ct{width:min(46px,13vw);padding:6px}.cpat.big .ct{width:min(60px,14vw);padding:8px}.cpat{gap:5px}.cpat .arr{font-size:16px!important}
 .cpat .arr{font-size:22px;color:var(--soft)}.cpat .ct.cur{outline:3px solid var(--hot);outline-offset:2px}.cpat .ct.got{opacity:.35;position:relative}
 .cpat .ct.got::after{content:"✓";position:absolute;font:900 26px Nunito,sans-serif;color:var(--ok)}
 .res .cpat{justify-content:flex-start;margin:2px 0 4px}.res .cpat .ct{width:30px;padding:3px;border-radius:8px;box-shadow:none}.res .cpat .ct.got{opacity:1}.res .cpat .ct.got::after{content:none}.res .cpat .arr{font-size:14px}
@@ -450,7 +450,7 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct",20),game:ls.get("game","trivia")};
+let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),game:ls.get("game","trivia")};
 const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:+draft.t;
 draft.wdrag=ls.get("wdrag","0");
 const dragOn=()=>draft.game==="word"&&draft.wdrag==="1";
@@ -506,7 +506,7 @@ const activeP=s=>s.players[((s.n-1)+(s.part||0))%s.players.length];
 const qOf=c=>{const r=QBANK[c.cat][c.id];return{q:r[0],ch:[r[1],r[2],r[3],r[4]],f:r[5]}};
 const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*10:0;
 
-// ---- Color Scramble: each player gets a 3-tile pattern (shape + color) to tap in order on a 4x4 board.
+// ---- Color Scramble: each player gets a 5-stone pattern (rune + colour, CLEN) to tap in order on a 4x4 board.
 // Every tile you tap is yours: it leaves the board and a new tile falls into its spot a moment later.
 // Online, everyone shares one board and patterns overlap, so you can take a tile someone else needs.
 // A wrong tap costs 4 s (Brent: no strikes, the time penalty is enough). Scored on time, like trivia.
@@ -516,7 +516,7 @@ const isColor=s=>!!(s&&s.set&&s.set.game==="color");
 const CCOL=[["ember","#ff7a45"],["frost","#5cd0ff"],["moss","#7ee07e"],["violet","#c99bff"]];
 const CRUNE=[["Fehu","cattle, wealth","M9 3v18M9 9l7-5M9 14l7-5"],["Raidho","ride, journey","M8 3v18M8 3l7 4.5L8 12l8 9"],
   ["Gebo","gift","M6 3l12 18M18 3L6 21"],["Dagaz","day, dawn","M5 4v16L19 4v16z"]];
-const CN=CCOL.length*CRUNE.length,CLEN=3,CPEN=4000,CBIAS=.4,CW=4;
+const CN=CCOL.length*CRUNE.length,CLEN=5,CPEN=4000,CBIAS=.4,CW=4;
 // a tapped tile leaves the board: the tiles above it in that column fall one row, and a new tile goes in at the top
 function cdrop(b,ci,nt){const c=ci%CW;for(let r=Math.floor(ci/CW);r>0;r--)b[r*CW+c]=b[(r-1)*CW+c];b[c]=nt}
 const crune=id=>CRUNE[Math.floor(id/CCOL.length)],ccol=id=>CCOL[id%CCOL.length];
@@ -531,7 +531,9 @@ function cpick(players){
     if(p>0&&mode!=="local"){const prev=pats[crnd(p)];a.push(prev[crnd(CLEN)])} // share a tile with someone else's pattern
     while(a.length<CLEN){const t=crnd(CN);if(!a.includes(t))a.push(t)}
     pats.push(cmix(a))});
-  const fill=need=>{const c=[...new Set(need)];while(c.length<CN){const t=crnd(CN);if(!need.includes(t))c.push(t)}return cmix(c).map(t=>({t,k:++cur.u}))};
+  // every needed stone once (a shared one only once, so it can be stolen), the rest random; a board holds CW*CW stones
+  const fill=need=>{const n=CW*CW,c=cmix([...new Set(need)]).slice(0,n),free=[...Array(CN).keys()].filter(t=>!need.includes(t));
+    while(c.length<n)c.push(free.length?free[crnd(free.length)]:crnd(CN));return cmix(c).map(t=>({t,k:++cur.u}))};
   if(mode==="local")players.forEach((p,i)=>cur.bd[p.pid]=fill(pats[i]));else cur.bd["_"]=fill(pats.flat());
   players.forEach(p=>cur.pr[p.pid]={i:0,pen:0,x:0,sq:0,st:0});
   return cur;
@@ -669,7 +671,7 @@ let holdUntil=0,holdT=null,hostTimeoutT=null,awayT=null;
 const AWAY_GRACE=3000; // a player whose connection dropped still gets the whole clock (plus this) before the question ends without them
 const HOLD_MAX=10000;
 const READ_MAX=8000; // host waits up to this long for guests to see a reveal before Next unlocks anyway
-function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:isColor(G)?3000:SPIN_MS)}
+function enterSpin(){for(const p of G.players)p.a=null;G.ack=[];clearTimeout(timer);publish();render();timer=setTimeout(toQuestion,isWord(G)?2300:isColor(G)?3800:SPIN_MS)}
 function toSpin(){G.cur=isWord(G)?wpick(G.set.drag):isColor(G)?cpick(G.players):pick();G.part=0;G.clue=false;G.wa=[null,null];G.rp=[];G.emos={};G.phase="spin";G.step++;phaseAt=now();enterSpin()}
 function toQuestion(){
   clearTimeout(hostTimeoutT);clearTimeout(awayT);
@@ -1240,9 +1242,9 @@ ${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check 
 <h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
 ${wheel(-1,true)}</section>`;
   return `${modes}
-${cl?`<section class="hero"><div><h2>Three runes. One board. Grab yours!</h2>
-<p>You each get a pattern of three rune stones, each a rune in a glowing colour. Tap them in order. A right tile goes into your tray, a wrong one is destroyed, and the tiles above fall into the gap while a new one drops in on top. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds. Fastest finish scores most.</p></div>
-<div class="card rune" style="text-align:center">${cstrip([4,9,14],1,true)}</div></section>`:`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
+${cl?`<section class="hero"><div><h2>Five runes. One board. Grab yours!</h2>
+<p>You each get a pattern of five rune stones, each a rune in a glowing colour. Tap them in order. A right tile goes into your tray, a wrong one is destroyed, and the tiles above fall into the gap while a new one drops in on top. You share the board, so if someone grabs a tile you need, you have to find another. A wrong tap costs 4 seconds. Fastest finish scores most.</p></div>
+<div class="card rune" style="text-align:center">${cstrip([4,9,14,3,10],2,true)}</div></section>`:`<section class="hero"><div><h2>Two halves. One team. Every word.</h2>
 <p>Each word has two parts. One of you picks what it means, then the other picks where it comes from, and you swap every word. Faster answers score more. Stuck? Take a clue for half points: a sentence using the word, or two wrong origins removed.</p></div>
 <div class="card" style="text-align:center"><div class="word">serendipity</div><p class="muted" style="margin:0">Meaning? Origin? Work it out together.</p></div></section>`}
 ${flashMsg?`<p class="card err">${esc(flashMsg)}</p>`:""}
@@ -1263,7 +1265,7 @@ function settings(){
   const w=draft.game==="word",cl=draft.game==="color";
   return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay (co-op)</option><option value="color" ${cl?"selected":""}>Color Scramble</option></select></div></div>
 ${w?`<div class="row"><div><label for="wdrag">Origin style</label><select id="wdrag" data-f="wdrag"><option value="0" ${draft.wdrag==="1"?"":"selected"}>Pick each root's meaning</option><option value="1" ${draft.wdrag==="1"?"selected":""}>Drag & build</option></select></div></div>`:""}
-<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[10,15,20,30]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
+<div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per answer",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
 }
 function soloSetup(){
   return `<div class="card setup solo"><h2>Solo game</h2>
@@ -1670,7 +1672,7 @@ ${overButtons()}</div>`;
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=e.target.value;if(["name","name2","game","wt","ct","wdrag"].includes(f))ls.set(f,e.target.value);
+  draft[f]=e.target.value;if(["name","name2","game","wt","wdrag"].includes(f))ls.set(f,e.target.value);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
   if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","per","t","wt","ct","game","wdrag"].includes(f)){G.set=setNow();publish()}
   if(f==="game")render();
 });
