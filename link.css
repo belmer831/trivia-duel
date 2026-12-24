@@ -251,13 +251,15 @@ main:has(> .lk) {padding:0}
   color:#bb1025;background:#fff4dc;font:900 19px/17px Nunito,sans-serif;box-shadow:0 1px 3px #53111855
 }
 .lhmark {position:absolute;left:4px;top:0;width:10px;height:13px;background:#ed9c23;clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
-.lfeedback {display:flex;align-items:center;gap:8px;min-height:79px;padding:8px 0 4px}
-.lstatus {flex:1;min-width:0;text-align:center;font:800 13px/1.2 Nunito,sans-serif;color:#f1d7bc}
+/* Reserve the same space for idle instructions, attempts, category and selection tips. */
+.lfeedback {box-sizing:border-box;flex:none;display:flex;align-items:center;gap:8px;height:79px;padding:8px 0 4px}
+.lstatus {flex:1;min-width:0;max-height:100%;overflow-y:auto;scrollbar-width:none;text-align:center;font:800 13px/1.2 Nunito,sans-serif;color:#f1d7bc}
 .lstatus>small {display:block;font-size:13px;margin-top:3px}
 .lk .lstatus .lmsg {min-height:0;padding:0;font-size:15px;color:#fff9ef;gap:6px}
 .lk .lstatus .lmsg.lock {color:#ffbbb2}
 .lhlabel {color:var(--sun);font-weight:900}
-.lsets {display:flex;gap:7px;overflow-x:auto;margin-top:4px;scrollbar-width:thin;overscroll-behavior-inline:contain}
+.lsets {display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;margin-top:3px;scrollbar-width:none;overscroll-behavior-inline:contain}
+.lsets::-webkit-scrollbar,.lstatus::-webkit-scrollbar {display:none}
 .lsets span {flex:none;white-space:nowrap;padding:4px 8px;background:#170d1566;border-radius:6px;border-bottom:2px dashed #fe746a}
 .lsets span:only-child {margin:auto}
 .lhcount,#lhistory button {border:1px solid #f3bf894d;border-radius:12px;background:#31191bbb;color:#ffe8c5;min-height:44px;padding:0 10px;font:900 14px Nunito,sans-serif}
@@ -274,8 +276,10 @@ main:has(> .lk) {padding:0}
 #lhistory li {border-top:1px dashed #c27864;padding:10px 0}
 #lhistory small {display:block;color:#ffb09f;margin-top:3px}
 @media(max-height:735px){
-  .lfeedback {min-height:67px;padding-block:5px}
+  .lfeedback {height:67px;padding-block:5px}
   .lstatus>small,.lsets,.lmsg small {font-size:12px}
+  .lhlabel {font-size:14px}
+  .lsets span {padding-block:2px}
   .lt.prior::after {bottom:7%}
 }
 @media(max-width:360px){
@@ -284,6 +288,7 @@ main:has(> .lk) {padding:0}
   .lmsg .lpips i {width:8px;height:8px}
 }
 .lbtns #lclue {flex:1.15;background:linear-gradient(#ffe099,#ffbe5f);color:#492513;box-shadow:0 4px #99551a}
+#lclue.guide {opacity:.78}
 #lclue small {font:900 13px Nunito,sans-serif}
 #lgive {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
 #lgive:active {background:#9c303c;color:white}

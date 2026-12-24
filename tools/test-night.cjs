@@ -66,6 +66,17 @@ async function finish(h){
    const tile=k=>p.locator('[data-k="'+k+'"].lt');
    const tap=async(...ids)=>{for(const k of ids)await tile(k).tap()};
    const clue=p.locator('#lclue');
+   const rects=()=>p.locator('.lt').evaluateAll(tiles=>tiles.map(tile=>{
+     const {x,y,width,height}=tile.getBoundingClientRect();
+     return [x,y,width,height];
+   }));
+   const checkTip=async()=>{
+     const {sel,spent}=await local();
+     await clue.tap();
+     assert.equal(await p.locator('.lmsg').innerText(),'Select only one word');
+     assert.deepEqual((await local()).sel,sel);
+     assert.equal((await local()).spent,spent);
+   };
    const marks=cls=>p.locator('.lt.'+cls).evaluateAll(nodes=>nodes.map(n=>+n.dataset.k).sort((a,b)=>a-b));
    const local=()=>p.evaluate(()=>probe.board());
    const miss=async(...ids)=>{await tap(...ids);await p.waitForFunction(()=>!document.querySelector('.lmsg.lock'))};
@@ -73,11 +84,13 @@ async function finish(h){
    // Oslo, Cairo, Seoul, Chile and Oslo, Cairo, Lima, Nile in the five-board trial.
    await miss(0,1,2,6);await miss(0,1,3,14);await miss(0,5,9,15);
    assert.deepEqual(await marks('prior'),[]);
-   await tap(0);assert.deepEqual(await marks('prior'),[1,2,3,5,6,9,14,15]);
-   await tap(1);assert.ok(await clue.isDisabled());assert.deepEqual(await marks('prior'),[2,3,6,14]);
+   const board=await rects();
+   await tap(0);assert.deepEqual(await rects(),board);assert.deepEqual(await marks('prior'),[1,2,3,5,6,9,14,15]);
+   await tap(1);await checkTip();assert.deepEqual(await rects(),board);assert.deepEqual(await marks('prior'),[2,3,6,14]);
    assert.equal(await p.locator('.lsets span').count(),2);await shot(p,'pairs');
    await click(p,'lshuffle');assert.deepEqual(await marks('prior'),[2,3,6,14]);
    await tap(2);assert.deepEqual(await marks('repeat'),[6]);await shot(p,'exact');
+   await checkTip();assert.deepEqual(await rects(),board);
    await tile(6).dispatchEvent('pointerdown',{button:0});assert.deepEqual((await local()).sel,[0,1,2]);assert.equal((await local()).x,3);
    await click(p,'lclear');await tap(6,2,1);assert.deepEqual(await marks('repeat'),[0]);
    await tile(0).dispatchEvent('pointerdown',{button:0});assert.deepEqual((await local()).sel,[6,2,1]);await click(p,'lclear');
@@ -86,6 +99,9 @@ async function finish(h){
    assert.equal(await p.locator('#lhistory li small').getByText('Three fit').count(),2);
    await p.locator('#lhistory button').click();
    await clue.tap();assert.equal((await local()).spent,30);assert.ok(await clue.isDisabled());
+   const category=await p.evaluate(()=>LINKS[probe.state().G.cur.b].g[1][0]);
+   assert.equal(await p.locator('.lhlabel').innerText(),category);
+   assert.ok(await tile(6).locator('.lhmark').isVisible());
    await shot(p,'clue');await click(p,'lclear');await tap(4);await clue.tap();
    assert.equal((await local()).spent,30);await click(p,'lclear');await tap(8);await clue.tap();
    assert.equal((await local()).spent,60);

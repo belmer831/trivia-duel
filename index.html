@@ -279,7 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=history2">
+<link rel="stylesheet" href="link.css?v=history3">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
@@ -734,9 +734,21 @@ const lhint=(m,k)=>m.hints.find(h=>h.k===k);
 function lcanClue(s,m,left){
   return m.sel.length===1&&!lhint(m,m.sel[0])&&left>lcost(s)*1000&&!llocked();
 }
+// Multi-select taps give guidance without buying a clue or changing the board.
+let ltip=null;
 function lclue(){
   const s=V();if(!lopen(s))return;
   const m=lmine(s),left=s.set.t*1000-lelapsed();
+  if(m.sel.length>1){
+    const notice=ltip={board:m};
+    render();
+    setTimeout(()=>{
+      if(ltip!==notice)return;
+      ltip=null;
+      if(m===LK&&lopen(V()))render();
+    },2200);
+    return;
+  }
   if(!lcanClue(s,m,left))return;
   // Do not expose the other members by enabling or disabling the button on unmarked words.
   const k=m.sel[0],g=k>>2,cost=m.hints.some(h=>h.g===g)?0:lcost(s);
@@ -758,7 +770,7 @@ const lnear=a=>a.some(k=>a.filter(x=>(x>>2)===(k>>2)).length===3);
 function ltap(k){
   const s=V();if(!lopen(s))return;const m=lmine(s);if(!m.o.includes(k))return;
   const ms=lelapsed();if(ms>=s.set.t*1000)return pickAnswer(PID,-1);
-  m.wrong=[];
+  ltip=null;m.wrong=[];
   if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return render()}
   if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
   if(m.sel.length===3&&m.tried.includes([...m.sel,k].sort((a,b)=>a-b).join())){
@@ -792,6 +804,7 @@ function lsync(ms){ // report progress, and the finish time once all four are fo
 }
 function lact(a){
   const s=V();if(!lopen(s))return;const m=lmine(s);
+  ltip=null;
   if(a==="lclear"){m.sel=[];if(!llocked())m.msg=""}
   else if(a==="lshuffle")cmix(m.o);
   sfx("tick");
@@ -866,13 +879,14 @@ function lquestion(s){
   }).join("");
   let msg="Tap four related words";
   if(done)msg=m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here";
+  else if(ltip?.board===m)msg='<strong class="lhlabel">Select only one word</strong>';
   else if(lock)msg=`<span>${esc(m.msg)} · <span id="lwait"></span></span><small>${count===3?"Wait to pick the fourth word":"You can still pick three while you wait."}</small>`;
-  else if(focus)msg=`<strong class="lhlabel">${esc(lword(s,focus.k))} · ${esc(lgroup(s,focus.g)[0])}</strong>`;
+  else if(focus)msg=`<strong class="lhlabel">${esc(lgroup(s,focus.g)[0])}</strong>`;
   else if(count===3&&matches.length)msg="× would repeat a miss";
   else if(count)msg=`${lpips(count)}Pick ${["","three","two","one"][count]} more`;
   else if(m.msg)msg=esc(m.msg);
   else if(rival)msg=`${esc(rival.name)} solved it! Keep going`;
-  const sets=count<3&&matches.length?`<div class="lsets" tabindex="0" aria-label="Tried together">${matches.map(a=>`<span>${lnames(s,a)}</span>`).join("")}</div>`:"";
+  const sets=!lock&&!done&&count<3&&matches.length?`<div class="lsets" tabindex="0" aria-label="Tried together">${matches.map(a=>`<span>${lnames(s,a)}</span>`).join("")}</div>`:"";
   const tip=sets||(!count&&!lock&&!done?'<small>Select one word for a category clue</small>':"");
   return `<section class="lk lplay">${lboardTop(s)}
 <div class="lboard lgrid">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
@@ -883,7 +897,7 @@ function lquestion(s){
 ${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
   <button class="btn2" data-a="lclear" ${count?"":"disabled"}>${linkClear}Clear All</button>
   <button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>
-  <button type="button" class="btn2" id="lclue" data-a="lclue" disabled aria-label="${focus?"Category revealed":count===1?`Reveal the category of ${lnames(s,m.sel)} for ${cost} seconds`:"Select exactly one word for a category clue"}">${clueIcon}${focus?"Revealed":`Clue <small>−${cost}s</small>`}</button>
+  <button type="button" class="btn2${count>1?" guide":""}" id="lclue" data-a="lclue" disabled aria-label="${focus?"Category revealed":count===1?`Reveal the category of ${lnames(s,m.sel)} for ${cost} seconds`:"Clue · Select only one word"}">${clueIcon}${focus?"Revealed":`Clue <small>−${cost}s</small>`}</button>
 </div>`}</section>`;
 }
 
@@ -1292,7 +1306,7 @@ function paintTimer(){
   if(isLink(s)){
     const clue=document.getElementById("lclue");
     if(clue){
-      clue.disabled=!lcanClue(s,LK,left);
+      clue.disabled=LK.sel.length<=1&&!lcanClue(s,LK,left);
       const price=clue.querySelector("small");
       if(price)price.textContent=left<=lcost(s)*1000?"Too late":`−${lcost(s)}s`;
     }
