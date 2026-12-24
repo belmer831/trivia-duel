@@ -292,3 +292,42 @@ main:has(> .lk) {padding:0}
 #lclue small {font:900 13px Nunito,sans-serif}
 #lgive {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
 #lgive:active {background:#9c303c;color:white}
+
+
+/* The rating control lives in the board header, clear of the grid and clock. */
+.lhead .lrate {
+  flex:none;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;
+  padding:0 7px;border:0;background:transparent;color:#ffe6b7;font:900 14px Nunito,sans-serif
+}
+.lrate span {font-size:18px;line-height:1}
+.lplay .lhead,.lintro .lhead {min-height:44px}
+.lhead:has(.lrate) .lclock {font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:380px) {
+  .lhead:has(.lrate) {font-size:14px}
+  .lhead:has(.lrate) .lvl {padding:2px 5px;margin-left:1px;font-size:12px}
+  .lhead:has(.lrate) .lclock svg {display:none}
+  .lhead:has(.lrate) .lclock {font-size:22px}
+  .lhead .lrate {padding:0 3px;gap:2px}
+}
+#lrate-dialog {
+  width:min(94vw,400px);border:1px solid #b9805c;border-radius:21px;background:linear-gradient(#5d302b,#2f1a21);
+  color:#fff5e4;padding:0;margin:auto;box-shadow:0 16px 60px #14060780;font:800 16px Nunito,sans-serif
+}
+#lrate-dialog::backdrop {background:#150a10ae}
+.lrbody {padding:8px 12px 14px}
+.lrtitle {display:flex;align-items:center;justify-content:space-between}
+.lrtitle h2 {margin:0 0 0 4px;font:clamp(19px,5.3vw,24px)/1.2 var(--display);color:#ffdeb0}
+.lrtitle button {width:44px;height:44px;background:transparent;color:#ffe2c5;font:25px/1 sans-serif}
+.lrchoices {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.lrchoices button {
+  display:grid;place-items:center;gap:7px;border-radius:12px;color:#fff6e6;font:900 14px/1.25 Nunito,sans-serif;
+  background:#1f101765;border:1px solid #f4c39742;padding:13px 1px 11px;min-width:0
+}
+.lrchoices button span {font-size:27px}
+.lrchoices button:is([aria-pressed=true],:active) {background:#ffe2a6;color:#40231a;border-color:#ffc252}
+.lrbody p {margin:13px 0 0;font-size:14px;color:#f4cfb5;text-align:center}
+@media(max-width:370px) {
+  .lrbody {padding-inline:8px}
+  .lrchoices {gap:4px;grid-template-columns:1fr 1fr 1fr 1.24fr}
+  .lrchoices button {font-size:13px}
+}
