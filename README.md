@@ -1,28 +1,33 @@
 # Trivia Duel
 
-A two-player competitive trivia game that runs entirely in the browser.
+A mobile game collection for 2–6 people in a shared room, with solo and one-screen options.
+
+## Game night
+
+1. Choose a name or switch to a saved profile. One person taps **Host a room** and shares the four-letter code or invite link. Everyone should load the same version of the game. A link fills in the code so each person can check their profile before joining.
+2. Everyone joins the hub. The host picks a game, chooses settings and starts the match. Guests see the choice and follow automatically. Players who arrive during a match wait for the hub. If all six seats are occupied, the next player waits for an opening.
+3. At the results, guests can request another game. The host can play again or return everyone to the hub to change modes or admit waiting players. **Tonight** counts one win per competitive match across Trivia and Link Four. It lists team percentages for Wordplay. Color Scramble is experimental and unranked.
+4. To change hosts between games, open room options in the hub and select **Pass hosting**. Keep both phones open while the room reconnects. During a match, use room options to stop the match and return everyone to the hub without recording a result. Ending the room shows a final recap.
+
+**My record** belongs to the selected profile in this browser. Switching profiles keeps records separate. Names and badges identify people during play, and duplicates get distinct labels. Personal records stay on the device. Clearing site data removes them. The old leaderboard is no longer loaded and its results are not imported.
+
+**Resume** is available on the same browser and profile for up to 12 hours after the most recent saved room update. A guest can rejoin an active match if the host is still running it. A host reload restores the hub with completed results and cancels an unfinished match. Keep the host page open throughout a match.
+
+## Trivia
 
 - A roulette picks one of 24 categories. Before a game you can optionally choose a theme pack (Classic, Movie Night, Explorer, Time Travelers, Brain Gym, Kids' Pick, Game Night Mix) or tap your own mix of categories; an empty basket plays them all.
-- Both players answer the same question against the clock. Correct answers score 500 points plus up to 500 more for speed; wrong answers and timeouts score 0.
+- All players answer the same question against the clock. Correct answers score 500 points plus up to 500 more for speed; wrong answers and timeouts score 0.
 - The best score in a round wins that round, and whoever wins the most rounds wins the game. A tied round goes to nobody. Total points only break a tie on rounds, and the results screen also names the player with the most points.
-- The reveal shows the right answer, what the other player picked and a fun fact.
+- The reveal shows the right answer, what everyone picked and a fun fact.
 - Games are played in rounds (default 3 rounds of 5 questions, 15 seconds each).
 
 ## Wordplay mode (co-op prototype)
 
-Pick **Wordplay** at the top of the start page (or in the lobby settings). Players work as a team on each word:
-
-1. One player picks the word's **meaning**, then the other picks its **origin**. The roles swap every word.
-2. Answers are timed like trivia: 500 points plus up to 500 for speed.
-3. Either half can take a **clue** for half points (250 plus up to 250): for the meaning, the word used in a sentence; for the origin, two wrong answers are removed.
-
-The origin half is **root building blocks**: the word is split into its roots (com + panion) and you pick what each root means, one at a time. Each root is an equal share of the points. An optional **Origin style: Drag & build** setting turns this into dragging meaning pieces (the right ones plus decoys, about 6) into a slot under each root, then *Lock it in*; tapping a piece also drops it in the next empty slot. Online, the partner who isn't answering can tap an answer to show a 👍 hint.
+One player chooses a definition and the next matches meanings to roots. The roles rotate each word. Drag the meanings into place or tap to fill the next slot, then lock in the answer. A clue reduces the available points for that part by half. Other players can react while waiting.
 
 Words live in `words.js`; roots in `WROOTS` there. Only words with roots are played for now (70). Works online, on one screen and solo.
 
 ## Color Scramble (race prototype)
-
-Pick **Color Scramble** at the top of the start page (or in the lobby settings).
 
 1. Each player gets their own pattern of 5 rune stones (one of 4 Nordic runes in one of 4 glow colours; add more in `CRUNE`/`CCOL`), shown for a moment before the board appears. The results show what each rune means.
 2. Tap the tiles in order on the 4×4 board. A right tile goes into your tray; a wrong one is destroyed. Either way it leaves the board, the tiles above it in that column fall down a row, and a new tile drops in at the top, so the board keeps shifting under your fingers.
@@ -34,8 +39,6 @@ The host's page owns the board; a guest's taps show right away and the host sett
 
 ## Link Four (race)
 
-Pick **Link Four** at the top of the start page (or in the lobby settings).
-
 1. Everyone gets the same 16 words, which hide four groups of four. Each player solves their own copy, in any order. Some words seem to fit two groups, but only one arrangement uses all 16.
 2. Tap four words; the fourth tap checks them. Tap a word again to unselect it, or use *Clear*. A wrong guess makes you wait 2 seconds, and only you are told if you were one word off.
 3. You see how many groups the other players have found, never which ones. Once three groups are found, the last one fills itself in.
@@ -43,14 +46,26 @@ Pick **Link Four** at the top of the start page (or in the lobby settings).
 
 A match is 5 boards unless you change it. Works online and solo. Each player needs their own screen. The host (or solo player) picks a difficulty: Easy (everyday groups), Medium (more traps), Hard (real knowledge) or Genius (the link is in the words themselves). Boards live in `links.js`, each with a level `d` from 1 to 4; run `node tools/check-links.js` after adding one to check it has exactly one solution.
 
-## Playing
+## Connections and shared devices
 
-- **Two devices:** one player clicks *Host game* and shares the 4-letter code; the other opens the same page and clicks *Join*. Browsers try a direct WebRTC link via [PeerJS](https://peerjs.com/) and, at the same time, a relay through free public MQTT brokers over secure WebSockets; whichever reaches the host first is used. The relay is what makes it work on hotel Wi-Fi and mobile networks. The host's page runs the game, so keep it open.
-- **One screen:** player 1 answers with keys 1–4, player 2 with 7–0, or tap your own pad.
+- Online rooms use PeerJS and public MQTT relays. Use nicknames. Anyone with the code can try to join, and room traffic includes the current game, display names and tonight’s results. A code is not a password.
+- On one screen, choose a saved second profile to record both results, or type a guest name to record only player one’s result. For Trivia, use the two touch pads or keys 1–4 and 7–0. Link Four needs separate screens for multiplayer.
+
+## Room tests
+
+With Node, Playwright and Chromium installed, run these from the repository root. Set `CHROME` to a browser executable if needed. Set `SHOTS` to an existing directory to capture screens.
+
+```sh
+node tools/test-night.cjs
+node tools/test-night.cjs --capacity
+```
+
+The tests use isolated browser contexts, a local MQTT simulation and accelerated game steps. They exercise room transitions and scoring without contacting live players. Before releasing, also check real phones on separate networks, including locking and reopening a guest phone and transferring hosting.
 
 ## Files
 
-- `index.html` – the game
+- `index.html` – the game and room flow
+- `night.js` and `night.css` – player identity, game modes, results, standings and mobile styles
 - `words.js` – the Wordplay word bank (`[word, meaning, 3 wrong meanings, sentence with *word*, origin, 3 wrong origins, word story]`); only append
 - `links.js` – the Link Four boards; only append
 - `link.css` – Link Four's look

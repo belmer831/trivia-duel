@@ -1,0 +1,168 @@
+// Run with Node + Playwright from repo root. Isolated browser contexts and in-memory MQTT delivery.
+// All room traffic goes through the production net.js handlers. No external calls or live players.
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const errors=[],pages=[];
+const btn=(p,a)=>p.locator('[data-a="'+a+'"]').first();
+const click=(p,a)=>btn(p,a).click();
+const pick=(p,g)=>p.locator('[data-game="'+g+'"]').click();
+const visible=(p,s)=>p.locator(s).first().waitFor({state:"visible"});
+const shot=async(p,id)=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+id+'.png',fullPage:true})};
+async function phone(browser,name,width=390,height=844){
+ const ctx=await browser.newContext({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
+ const p=await ctx.newPage();pages.push(p);p.setDefaultTimeout(6500);
+ p.on('pageerror',e=>{console.error(name,e.stack);errors.push(e.message)});
+ await p.exposeFunction('broadcast',(t,m)=>{for(const q of pages)if(q!==p&&!q.isClosed())q.evaluate(([t,m])=>window.receive?.(t,m),[t,m]).catch(()=>{})});
+ await p.route('**/*',async r=>{
+   const u=new URL(r.request().url());
+   if(u.origin!=='http://test.local')return r.abort();
+   const k=u.pathname.slice(1)||'index.html';
+   if(k==='mqtt.min.js')return r.fulfill({contentType:'text/javascript',body:`
+    window.TD_BROKERS=["local"];window.mqtt={connect(){
+      const events={};let topic;const c={connected:true,on(n,fn){events[n]=fn},subscribe(t){topic=t},
+        publish(t,m){if(c.connected)broadcast(t,m)},end(){c.connected=false}};
+      window.receive=(t,m)=>{if(topic===t&&c.connected)events.message(t,m)};
+      setTimeout(()=>events.connect(),10);return c;
+    }};`});
+   if(k==='peerjs.min.js')return r.fulfill({contentType:'text/javascript',body:''});
+   if(!fs.existsSync(k))return r.abort();
+   if(k==='index.html'){
+     const html=fs.readFileSync(k,'utf8').replace('let updWaiting=false;',`window.probe={state:()=>({mode,night,G:V(),PID,panel}),expire,advance,toQuestion,ltap,answer,playAgain};let updWaiting=false;`);
+     return r.fulfill({contentType:'text/html',body:html});
+   }
+   return r.fulfill({path:path.resolve(k)});
+ });
+ await p.addInitScript(()=>{localStorage.setItem('td.music','false');localStorage.setItem('td.sfx','false');window.AudioContext=window.webkitAudioContext=undefined});
+ await p.goto('http://test.local/');await p.fill('#nm',name);return p;
+}
+const state=p=>p.evaluate(()=>probe.state());
+async function join(p,code){await p.fill('#cd',code);await click(p,'join')}
+async function seats(p,n){await p.waitForFunction(n=>document.querySelectorAll('.n-people>div').length===n,n)}
+async function phase(p,value){await p.waitForFunction(x=>probe.state().G?.phase===x,value)}
+async function start(h,game){
+ await pick(h,game);await visible(h,'[data-a="start"]');
+ if(game==='link')await h.locator('label:has(input[data-f=lr][value="1"])').click();
+ else {await h.selectOption('#rounds','1');await h.selectOption('#per','3')}
+ await shot(h,game+'-setup');await click(h,'start');await phase(h,'spin');
+}
+async function question(h){await h.evaluate(()=>probe.toQuestion());await phase(h,'question');await wait(380)}
+async function finish(h){
+ for(let j=0;j<16;j++){
+   const s=(await state(h)).G;
+   if(s.phase==="over")return;
+   if(s.phase==="spin")await question(h);
+   else if(s.phase==="question")await h.evaluate(()=>probe.expire());
+   else await h.evaluate(()=>probe.advance());
+   await wait(170);
+ }
+ throw Error('no finish');
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
+ try{
+ if(process.argv.includes('--capacity')){
+ const h=await phone(browser,'Brent',375,667);
+ await click(h,'host');await visible(h,'.n-code');
+ const code=await h.locator('.n-code strong').innerText();
+ const group=[h];
+ for(const name of ['Kevin','Keira','Keira','ChristopherJones','AlexandraJones12']){
+   let p=await phone(browser,name,320,568);group.push(p);await join(p,code);await seats(p,group.length);
+ }
+ const last=group.at(-1);await shot(last,'sixhub');
+ const extra=await phone(browser,'New');await join(extra,code);await extra.getByText('Room full').waitFor();
+ assert.equal((await state(h)).G.players.length,6);
+ const before=(await state(h)).G.players;
+ console.log('Full room OK');
+ await pick(h,'word');await click(h,'change');await seats(h,6);
+ for(const game of ['link','trivia','word','color']){
+   await start(h,game);await phase(last,'spin');await question(h);await phase(last,'question');
+   await shot(last,'six-'+game);
+   const sizes=await last.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
+   assert.equal(sizes[0],320);
+   console.log(game,sizes);
+   if(game==='link'){
+     await last.locator('#lclue').tap();await wait(150);await last.reload();await click(last,'resume');await phase(last,'question');await visible(last,'.lpin');assert.equal(await last.locator('.lpin').count(),2);
+   }
+   if(game==='color'){
+     await h.evaluate(()=>{const s=probe.state().G;for(const p of s.players)probe.answer(p.pid,0,1000+s.players.indexOf(p)*100)});
+     await phase(last,'reveal');await shot(last,'six-color-reveal');
+     assert.deepEqual(await h.locator('.place').allTextContents(),['1st','2nd','3rd','4th','5th','6th']);
+   }
+   await finish(h);await phase(last,'over');await shot(last,'six-'+game+'-over');
+   await click(h,'change');await seats(h,6);await seats(last,6)
+ }
+ await group[1].click('#tset');await group[1].click('#manageRoom');await click(group[1],'leave');await seats(extra,6);
+ assert.equal((await state(h)).G.players.length,6);
+ const after=(await state(h)).G.players;for(const p of after){const old=before.find(q=>q.pid===p.pid);if(old)assert.equal(old.tone,p.tone)}
+ await click(group[1],'profiles');await group[1].fill('#newName','Owen');await click(group[1],'new-profile');await click(group[1],'board');assert.equal(await group[1].locator('.n-totals>div').first().innerText(),'0\nWins');
+ assert.deepEqual(errors,[]);console.log('6 seats, clue continuity, queue, stable colors, separate profiles OK')
+
+ return;
+ }
+ const h=await phone(browser,'Brent'),a=await phone(browser,'Keira',375,667),b=await phone(browser,'Kevin',320,568);
+ await click(h,'host');await visible(h,'.n-code');
+ const code=await h.locator('.n-code strong').innerText();
+ await join(a,code);await seats(h,2);await join(b,code);await seats(h,3);await seats(b,3);
+ await shot(h,'hub');await shot(b,'small-hub');
+ console.log('room joined');
+ const roster=(await state(h)).G.players.map(p=>p.mark);
+ assert.equal(new Set(roster).size,3);
+ await start(h,'trivia');await phase(a,'spin');await question(h);
+ await visible(a,'[data-a="ans"]');await shot(h,'trivia');
+ await a.locator('[data-a=ans]').first().tap();await wait(350);
+ assert.ok((await state(h)).G.players[1].a);
+ await a.reload();await click(a,'resume');await phase(a,'question');await wait(350);
+ assert.equal((await state(a)).G.players.length,3);assert.ok((await state(a)).G.players[1].a);
+ await shot(a,'resumed');await h.locator('[data-a=ans]').first().tap();await b.locator('[data-a=ans]').first().tap();await phase(a,'reveal');await shot(a,'reveal');
+ const late=await phone(browser,'Keira');await late.goto('http://test.local/#join='+code);await late.reload();
+ assert.equal(await late.inputValue('#cd'),code);await click(late,'join');await late.getByText('Match in progress').waitFor();
+ await finish(h);await phase(a,'over');await shot(h,'over');
+ await click(a,'again');await wait(500);assert.equal((await state(h)).G.phase,'over');
+ assert.equal((await state(h)).night.history.length,1);
+ await click(h,'change');await seats(late,4);await seats(h,4);
+ const joined=(await state(h)).G.players;
+ assert.equal(joined[3].name,'Keira 2');assert.deepEqual(joined.slice(0,3).map(p=>p.mark),roster);
+ await shot(h,'hub4');console.log('rejoin, rematch, duplicate name and late entry OK');
+ await click(a,'tonight');await start(h,'link');await phase(a,'spin');await question(h);await visible(a,'.lgrid');
+ await shot(b,'link-small');await shot(h,'link');
+ for(const p of [h,a,b,late])await p.evaluate(()=>{for(let i=0;i<12;i++)probe.ltap(i)});
+ await phase(h,'reveal');await finish(h);await phase(a,'over');
+ await click(h,'again');await phase(b,'spin');await finish(h);await phase(a,'over');await click(h,'change');
+ for(const g of ['word','color']){
+   await start(h,g);await question(h);await phase(b,'question');await shot(b,g+'-small');await shot(h,g);
+   if(g==='word'){
+     await h.locator('[data-a=ans]').first().tap();await visible(a,'.pool');await shot(a,'roots');
+   }
+   await finish(h);await phase(b,'over');await shot(h,g+'-over');await click(h,'change');
+ }
+ await seats(h,4);console.log('four games OK');
+ const hist=(await state(h)).night.history;assert.equal(hist.length,5);assert.equal(hist.filter(g=>g.ranked).length,3);
+ const oldSeat=(await state(b)).PID;
+ await b.click('#tset');await b.click('#manageRoom');await click(b,'leave');await seats(h,3);
+ await join(b,code);await seats(b,4);await seats(h,4);assert.equal((await state(b)).PID,oldSeat);
+ await click(h,'tonight');await shot(h,'tonight');await click(h,'dismiss');
+ await h.click('#tset');await h.click('#manageRoom');await click(h,'hosts');await click(h,'pass');
+ await a.waitForFunction(()=>probe.state().mode==='host');await seats(a,4);await seats(h,4);assert.equal((await state(a)).night.history.length,5);
+ console.log('host transfer OK');
+ await start(a,'trivia');await question(a);await phase(b,'question');
+ await a.click('#tset');await a.click('#manageRoom');await click(a,'confirm-stop');await click(a,'change');
+ await seats(b,4);await seats(a,4);assert.equal((await state(b)).night.history.length,5);
+ await start(a,'link');await question(a);await phase(h,'question');
+ await a.reload();await click(a,'resume');await seats(a,4);await seats(h,4);assert.equal((await state(a)).night.history.length,5);
+ console.log('host recovery OK');
+ await a.click('#tset');await a.click('#manageRoom');await click(a,'confirm-end');await click(a,'end');
+ await visible(h,'.n-line');await click(h,'leave');await shot(h,'home');await click(h,'board');await shot(h,'records');
+ assert.equal(await h.locator('.n-totals div').nth(1).innerText().then(s=>parseInt(s)),3);
+ await click(h,'board-back');await click(h,'profiles');await h.fill('#newName','Owen');await click(h,'new-profile');
+ await click(h,'local-setup');await pick(h,'trivia');
+ await h.selectOption('#partner',{label:'Brent'});await h.selectOption('#rounds','1');await h.selectOption('#per','3');
+ await click(h,'local-start');await question(h);await visible(h,'.pads');
+ await h.evaluate(()=>{probe.answer('p1',0,1000);probe.answer('p2',1,1200)});
+ await finish(h);
+ const local=await h.evaluate(()=>JSON.parse(localStorage['td.profiles']).map(p=>[p.name,JSON.parse(localStorage['td.results.'+p.id])[0].result]));
+ assert.deepEqual(local,[['Owen','Win'],['Brent','Loss']]);await click(h,'leave');
+ await click(h,'solo-setup');await pick(h,'link');await click(h,'solo-start');await question(h);await visible(h,'.lgrid');
+ assert.deepEqual(errors,[]);console.log('summary, records, one screen, solo OK');
+ }catch(e){for(let p of pages.slice(0,4))console.log(await p.locator('body').innerText({timeout:500}).then(x=>x.slice(0,280)).catch(()=>''));throw e}
+ finally{await browser.close()}
+})();

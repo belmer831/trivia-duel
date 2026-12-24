@@ -280,9 +280,10 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
 <link rel="stylesheet" href="link.css?v=trace1">
+<link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
-<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><button id="lgive" hidden>Give up</button></span></span></header>
+<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><button id="manageRoom" hidden>Room options</button><button id="lgive" hidden>Give up</button></span></span></header>
 <main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
@@ -290,8 +291,8 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <script src="links.js?v=5"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
-<script src="lb.js?v=link"></script>
-<script src="net.js"></script>
+<script src="night.js?v=1"></script>
+<script src="net.js?v=night1"></script>
 <script>
 {
 const CATS=[
@@ -340,7 +341,15 @@ const L="ABCD", SPIN_MS=3000;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const ls={get(k,d){try{const v=localStorage.getItem("td."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("td."+k,JSON.stringify(v))}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10);
-let PID;try{PID=sessionStorage.getItem("td.pid")||rid();sessionStorage.setItem("td.pid",PID)}catch(e){PID=rid()}
+let PID=rid(),night=null,panel="",busy=false,changing=false,lastPublication="",joinGeneration=0;
+let profiles=ls.get("profiles",[]),profile=profiles.find(p=>p.id===ls.get("profile",""));
+const N=window.GameNight;
+function chooseProfile(p){
+  profile=p;
+  profiles=[p,...profiles.filter(x=>x.id!==p.id)];
+  ls.set("profiles",profiles);ls.set("profile",p.id);ls.set("name",p.name);
+}
+if(!profile&&ls.get("name","").trim())chooseProfile({id:rid()+rid(),name:ls.get("name","").trim().slice(0,16),tone:0});
 const app=document.getElementById("app"),pill=document.getElementById("pill");
 const now=()=>performance.now();
 const clean=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,16);
@@ -434,6 +443,7 @@ giveButton.addEventListener("click",()=>{
   show(false);b.focus({preventScroll:true});pickAnswer(PID,-1);
 });
 b.addEventListener("click",e=>{e.stopPropagation();show(m.hidden)});
+document.getElementById("manageRoom").onclick=()=>{show(false);panel="options";render()};
 addEventListener("click",e=>{if(!m.hidden&&!m.contains(e.target))show(false)});
 addEventListener("keydown",e=>{if(e.key==="Escape")show(false)})}
 // sound cues follow what this screen shows
@@ -460,7 +470,7 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:ls.get("name",""),name2:ls.get("name2",""),code:"",rounds:3,lr:5,ld:ls.get("ld",1),per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),lt:ls.get("lt",240),game:ls.get("game","trivia")};
+let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:profile?.name||"",name2:ls.get("name2",""),code:"",rounds:3,lr:5,ld:ls.get("ld",1),per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),lt:ls.get("lt",240),game:ls.get("game","trivia")};
 const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:draft.game==="link"?+draft.lt:+draft.t;
 // Preview the next random theme through setup. A match consumes it once.
 const rollWordTheme=()=>Math.random()<.5?"night-press":"spellbound";
@@ -617,10 +627,10 @@ function cpaint(s){
 const ctile=(id,cls,extra)=>`<span class="ct${cls?" "+cls:""}"${extra||""}>${cshape(id)}</span>`;
 const cstrip=(pat,i,big,tk)=>`<div class="cpat${big?" big":""}${tk?" tray":""}" aria-label="Pattern: ${pat.map(cname).join(", ")}">${pat.map((id,j)=>{const ak=tk&&j<i?tk+":"+j:"";
   return `${j?'<b class="arr">›</b>':""}${ctile(id,(j<i?"got":j===i?"cur":"")+(ak&&fresh(ak,600)?" in":""),` title="${cname(id)}"${ak?` data-ak="${ak}"`:""}`)}`}).join("")}</div>`;
-const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><span class="who">${s.players.length>1?s.players.map(p=>`<span class="st">${esc(p.name)} ${p.score.toLocaleString()}</span>`).join(""):`<span class="st">${s.players[0].score.toLocaleString()}</span>`}</span></div>`;
+const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><span class="who">${s.players.length>1?s.players.map(p=>`<span class="st">${playerTag(p)} ${p.score.toLocaleString()}</span>`).join(""):`<span class="st">${s.players[0].score.toLocaleString()}</span>`}</span></div>`;
 function cspin(s){
   const k="cs:"+s.gid+":"+s.n,a=fresh(k,1200)?" pop":"",shared=mode!=="local"&&s.players.length>1;
-  const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${esc(p.name)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
+  const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${playerTag(p)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
   return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board, so grab yours before someone else does!":""}</p><div class="cpreps">${pads}</div></div>`;
 }
 function cboard(s,pid){
@@ -642,7 +652,7 @@ function cland(){if(now()-cthud<250)return;cthud=now();setTimeout(()=>sfx("thud"
 function cpane(s,pid){
   const p=s.players.find(x=>x.pid===pid),v=cview(s,pid),pat=cpat(s,pid),pen=v.pen?`<span class="cpen">−${v.pen/1000}s</span>`:"";
   const lost=mode==="guest"&&pid===PID&&now()-cpend().lost<1200?`<div class="ctoast">Someone grabbed it first!</div>`:"";
-  const head=`<div class="meta" style="margin-top:8px">${mode==="local"?`<b>${esc(p.name)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
+  const head=`<div class="meta" style="margin-top:8px">${mode==="local"?`<b>${playerTag(p)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
 <div class="timer${CB[pid]&&!CB[pid].ok&&now()-CB[pid].at<CFX?" hit":""}" style="--el:-${CB[pid]?Math.round(now()-CB[pid].at):0}ms"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false,"tr:"+s.gid+":"+s.n+":"+pid)}`;
   if(v.done){const a=p.a&&p.a.c!=null?p.a:mode==="guest"&&myAns?myAns:v.i>=CLEN?{c:0,ms:null}:{c:-1};
     return `<div class="cpane">${head}<div class="cdone ${a.c===0?"ok":"no"}"><b>${a.c===0?(a.ms!=null?`Done in ${(a.ms/1000).toFixed(1)}s!`:"Done!"):"Out of time"}</b><span class="muted">${s.players.length>1?"Waiting for the others…":""}</span></div></div>`}
@@ -650,17 +660,17 @@ function cpane(s,pid){
 }
 function cquestion(s){
   const others=s.players.filter(p=>!cmine(s).includes(p.pid));
-  const status=others.length?`<div class="status">${others.map(p=>{const i=(s.cur.pr[p.pid]||{}).i||0;return `<span class="st${p.a?" done":""}">${esc(p.name)}: ${p.a?"done!":i+" of "+CLEN}</span>`}).join("")}</div>`:"";
+  const status=others.length?`<div class="status">${others.map(p=>{const i=(s.cur.pr[p.pid]||{}).i||0;return `<span class="st${p.a?" done":""}">${playerTag(p)} ${p.a?"Done":i+"/"+CLEN}</span>`}).join("")}</div>`:"";
   return `<div class="card cq rune">${chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${status}</div>`;
 }
 function creveal(s){
   const T=s.set.t;const me=s.players.find(p=>p.pid===PID);
   const rk=[...s.players].sort((a,b)=>{const x=a.a||{c:-1},y=b.a||{c:-1};return(x.c===0?0:1)-(y.c===0?0:1)||(x.ms||0)-(y.ms||0)});
   const fin=rk.filter(p=>p.a&&p.a.c===0);
-  const place=p=>{const i=fin.indexOf(p);return i<0?"—":["1st","2nd","3rd","4th"][i]};
+  const place=p=>{const i=fin.indexOf(p);return i<0?"—":["1st","2nd","3rd","4th","5th","6th"][i]};
   const row=p=>{const a=p.a||{c:-1,ms:T*1000,p:0};const ok=a.c===0,x=a.x||0,st=(s.cur.pr[p.pid]||{}).st||0,got=(s.cur.pr[p.pid]||{}).i||0;
     const what=(ok?`Done in ${(a.ms/1000).toFixed(1)}s`:a.off?"Connection dropped":"Ran out of time")+(x?` · ${x} miss${x>1?"es":""} (−${x*CPEN/1000}s)`:"")+(st?` · beaten to ${st} tile${st>1?"s":""}`:"");
-    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${s.players.length>1?`<span class="place">${place(p)}</span> `:""}${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</div><div class="pts">+${a.p||0}</div><div class="w">${cstrip(cpat(s,p.pid),ok?CLEN:got,false)}<span class="muted">${what}</span></div></div>`};
+    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${s.players.length>1?`<span class="place">${place(p)}</span> `:""}${playerTag(p)}</div><div class="pts">+${a.p||0}</div><div class="w">${cstrip(cpat(s,p.pid),ok?CLEN:got,false)}<span class="muted">${what}</span></div></div>`};
   const mine=(isOnline()||mode==="solo")&&me&&me.a;
   const verdict=mine?(mine.c!==0?(mine.off?"Connection dropped":"Time's up!"):s.players.length===1?"Done!":fin[0]===me?"You were first!":`You finished ${place(me)}`)
     :fin.length?`${esc(fin[0].name)} was first!`:"Nobody made it!";
@@ -713,7 +723,8 @@ function lmine(s){
   return LK;
 }
 const llocked=()=>now()<LK.until;
-const lopen=s=>isLink(s)&&s.phase==="question"&&!held(s)&&!myAns;
+const participating=s=>!!s&&!night?.ended&&(mode!=="guest"||s.players.some(p=>p.pid===PID));
+const lopen=s=>isLink(s)&&participating(s)&&s.phase==="question"&&!held(s)&&!myAns;
 const lcanGive=s=>lopen(s)&&(s.players.length===1||s.players.some(p=>p.pid!==PID&&lcount(s,p)===4));
 const LCOST={120:15,180:20,240:30,300:40,480:60};
 const lcost=s=>LCOST[s.set.t]??Math.round(s.set.t/8);
@@ -794,7 +805,7 @@ const linkShuffle=linkIcon("M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m
 const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<n?' class="on"':""}></i>`).join("")}</span>`;
 const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${right}</div>`;
 const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
-  return `<div class="lplayer" style="--pc:${thcol(s,p)}"><span class="n">${nm(p)}</span>${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
+  return `<div class="lplayer" style="--pc:${thcol(s,p)}">${playerTag(p)}${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
 const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
 // Keep the board header still while the instructions give way to the tiles.
@@ -846,7 +857,7 @@ function lreveal(s){
     :!win?"Nobody takes this board":win.pid===PID?"You win this board!":esc(win.name)+" wins this board!";
   const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
     const cost=p===me&&LK.k===qKey&&LK.clue?.cost;
-    return `<div class="lrow" style="--pc:${thcol(s,p)}"><b>${nm(p)}</b><span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s clue included`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
+    return `<div class="lrow" style="--pc:${thcol(s,p)}">${playerTag(p)}<span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s clue included`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
   return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
 <div class="lnote"><b>${llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
@@ -855,16 +866,16 @@ function lreveal(s){
 // ---- engine (runs on host or local device) ----
 const deal=players=>isWord(G)?wpick():isColor(G)?cpick(players):isLink(G)?lpick(players):pick();
 function newGame(players){
-  showBoard=false; // someone may be reading the leaderboard when the other player starts the next match
+  showBoard=false; panel=""; againFor=""; clearClocks();
   // All new Wordplay matches use one shared pool, regardless of legacy td.wdrag.
   G={gid:rid(),phase:"spin",step:1,set:setNow(),round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
-     players:players.map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null})),cur:null};
+     players:players.map(N.fresh),cur:null};
   if(isWord(G))upcomingWordTheme=rollWordTheme();
   G.cur=deal(players);
   enterSpin();
 }
 let phaseAt=0;
-function go(phase){G.phase=phase;G.step++;G.ack=[];phaseAt=now();clearTimeout(timer);publish();render();if(mode==="host"&&["reveal","round"].includes(phase))setTimeout(render,READ_MAX+50)}
+function go(phase){panel="";G.phase=phase;if(phase==="over")finishMatch(G);G.step++;G.ack=[];phaseAt=now();clearTimeout(timer);publish();render();if(mode==="host"&&["reveal","round"].includes(phase))setTimeout(render,READ_MAX+50)}
 let holdUntil=0,holdT=null,hostTimeoutT=null,awayT=null;
 const AWAY_GRACE=3000; // a player whose connection dropped still gets the whole clock (plus this) before the question ends without them
 const HOLD_MAX=10000;
@@ -949,17 +960,71 @@ function advance(){
     else go("over");
   }else if(G.phase==="round")nextRound();
 }
-// Play again, from any player: straight into a new match with the same settings and whoever is still here
+// Rematches reuse the room. Admit waiting guests before dealing.
 let againFor="";
 function playAgain(){
-  if(!G||G.phase!=="over")return;
+  if(!G||G.phase!=="over"||mode==="guest")return;
   if(mode!=="host")return newGame(G.players);
-  const here=G.players.filter(p=>p.pid===PID||online.has(p.pid));
-  if(here.length<2)return toLobby();
-  newGame(here);
+  if(night.waiting||ready().length<2)return toLobby();
+  newGame(ready());
 }
 function nextRound(){G.round++;G.qi=1;G.n++;for(const p of G.players)p.rs.push(0);toSpin()}
-function toLobby(){clearTimeout(timer);G={phase:"lobby",step:(G?.step||0)+1,set:isWord(G)?setNow():G?.set||{rounds:3,per:5,t:15},ack:[],players:(G?.players||[]).map(p=>({pid:p.pid,name:p.name,score:0,rs:[0],a:null}))};publish();render()}
+function clearClocks(){
+  [timer,timeoutT,holdT,hostTimeoutT,awayT].forEach(clearTimeout);
+  clearInterval(tick);tick=null;holdUntil=0;qKey="";myAns=null;myRp=[];myEmo=null;LK={k:""};
+}
+const ready=()=>G.players.filter(p=>p.pid===PID||online.has(p.pid));
+function toLobby(game=null){
+  if(mode!=="host"||changing)return;
+  clearClocks();panel="";showBoard=false;againFor="";
+  if(game)draft.game=game;
+  G={phase:"lobby",step:(G?.step||0)+1,hub:!game,set:setNow(),ack:[],players:G.players.map(N.fresh)};
+  onHostPeers({peers:nroom.peers()});
+}
+function ensureProfile(){
+  if(profile)return true;
+  if(!clean(draft.name)){flash("Enter your name first.");document.querySelector("#nm")?.focus();return false}
+  chooseProfile({id:rid()+rid(),name:clean(draft.name),tone:profiles.length%6});return true;
+}
+function resumeInfo(){
+  const r=ls.get("resume",null);
+  return r&&r.profile===profile?.id&&Date.now()-r.at<12*3600000?r:null;
+}
+function remember(){
+  if(!night||!profile||night.ended||night.transfer||!isOnline())return;
+  const r={code,profile:profile.id,pid:PID,id:night.id,at:Date.now(),host:mode==="host"};
+  if(r.host){r.night=night;r.players=G.players.map(N.fresh);r.interrupted=!["lobby","over"].includes(G.phase)}
+  ls.set("resume",r);
+  ls.set("lastSeat."+profile.id,{id:night.id,pid:PID});
+}
+function finishMatch(s){
+  const ranked=byRounds(s),winner=ranked?gameWinner(standings(s))?.p:null;
+  const g=N.result(s,ranked,winner,team(s),s.set.rounds*s.set.per*WMAX);
+  if(mode==="host"){
+    if(!night.history.some(x=>x.id===g.id))night.history.push(g);
+  }
+  if(mode==="local"){
+    saveResults([g],profile,"p1");
+    saveResults([g],partner(),"p2");
+  }else if(mode==="solo")saveResults([g]);
+  else if(mode==="host")saveResults(night.history);
+}
+function saveResults(entries,owner=profile,seatId=PID){
+  if(!owner)return;
+  const key="results."+owner.id,log=ls.get(key,[]),seen=new Set(log.map(g=>g.id));
+  let changed=false;
+  for(const g of entries){
+    if(seen.has(g.id))continue;
+    const me=g.players.find(p=>p.pid===seatId);
+    if(!me)continue;
+    log.unshift({id:g.id,night:night?.id,at:g.at,game:g.game,ranked:g.ranked,
+      result:!g.ranked?null:!g.winner?"Tie":g.winner===me.pid?"Win":"Loss",
+      score:me.score,teamPct:g.teamPct,solo:g.players.length===1,
+      names:g.players.filter(p=>p.pid!==me.pid).map(p=>p.name)});
+    seen.add(g.id);changed=true;
+  }
+  if(changed)ls.set(key,log);
+}
 
 // ---- online ----
 function pub(st){ // hide picks while a question is open
@@ -967,35 +1032,89 @@ function pub(st){ // hide picks while a question is open
   if(s.phase==="question")for(const p of s.players)if(p.a)p.a={d:1};
   return s;
 }
-function publish(){if(mode==="host"&&nroom)nroom.presence({host:1,pid:PID,name:clean(draft.name),st:pub(G)}).catch(()=>{})}
+function publish(){
+  if(mode!=="host"||!nroom||!night)return;
+  const payload={host:1,pid:PID,st:pub(G),night};
+  const signature=JSON.stringify(payload);
+  if(signature===lastPublication)return;
+  lastPublication=signature;
+  remember();
+  nroom.presence(payload).catch(()=>{});
+}
 async function initRoom(){
   try{
     room=window.TDNet&&window.TDNet.ready()?window.TDNet:null;roomState=room?"ok":"none";
   }catch(e){roomState="none"}
   render();
 }
-async function openRoom(c,asHost){nroom=await room.join(c.toLowerCase(),asHost);}
-async function hostGame(){
-  if(!clean(draft.name))return flash("Type your name first.");
-  let ok=false;flash("Opening a game room…");
-  for(let i=0;i<3&&!ok;i++){
-    code=Array.from({length:4},()=>"BCDFGHJKLMNPQRSTVWXZ"[Math.floor(Math.random()*20)]).join("");
-    try{await openRoom(code,true);ok=true}catch(e){if(!e||e.type!=="unavailable-id")break}
+async function connectRoom(asHost,c,resume=null,transfer=null){
+  if(busy||!ensureProfile())return;
+  if(!asHost&&!/^[A-Z]{4}$/.test(c))return flash("Room codes are four letters.");
+  busy=true;flashMsg="";render();
+  const gen=++joinGeneration;
+  try{
+    let transport;
+    for(let i=0;i<3;i++){
+      if(!c)c=Array.from({length:4},()=>"BCDFGHJKLMNPQRSTVWXZ"[Math.floor(Math.random()*20)]).join("");
+      try{transport=await room.join(c.toLowerCase(),asHost);break}
+      catch(err){if(err?.type!=="unavailable-id"||i===2)throw err;
+        if(resume||transfer)await new Promise(r=>setTimeout(r,1200));else c=""}
+    }
+    if(gen!==joinGeneration){transport.leave();return}
+    busy=false;nroom=transport;code=c;lastPublication="";lastSeen="";hostLostAt=0;hostPeerSeen=false;
+    const observed=asHost?null:transport.peers().find(p=>p.presence?.host)?.presence.night?.id;
+    const previous=ls.get("lastSeat."+profile.id,null);
+    PID=resume?.pid||(observed&&previous?.id===observed?previous.pid:rid()+rid());
+    clearClocks();G=null;HS=null;panel="";showBoard=false;joinErr="";
+    online=new Set();mode=asHost?"host":"guest";changing=false;
+    if(asHost){
+      night=transfer?.night||resume?.night||{id:rid()+rid(),history:[],seats:[]};
+      night.host=PID;delete night.transfer;delete night.offer;night.waiting=0;
+      if(!night.seats.length)night.seats.push(N.seat([],PID,profile.name,profile.tone));
+      const host=night.seats.find(p=>p.pid===PID);
+      G={phase:"lobby",step:1,hub:true,set:setNow(),ack:[],players:[N.fresh(host)]};
+      if(resume?.interrupted)flashMsg="Room restored. The interrupted match was canceled.";
+      nroom.onPeers(evt=>{if(nroom===transport&&mode==="host")onHostPeers(evt)});
+      publish();
+    }else{
+      night=null;
+      guestSend({pid:PID,name:profile.name,tone:profile.tone,want:1,linkCount:LINKS.length,nightId:resume?.id||observed||""});
+      nroom.onPeers(evt=>{if(nroom===transport&&mode==="guest")onGuestPeers(evt,resume?.id)});
+    }
+    render();
+  }catch(err){
+    if(gen!==joinGeneration)return;
+    busy=false;changing=false;mode="home";night=null;panel="";
+    flash("Couldn’t open the room. Check the code and connection, then retry.");
   }
-  if(!ok)return flash("Couldn't open a game room. Check your internet connection and try again, or play on one screen.");
-  flashMsg="";
-  mode="host";G=null;G={phase:"lobby",step:1,set:setNow(),ack:[],players:[{pid:PID,name:clean(draft.name),score:0,rs:[0],a:null}]};
-  nroom.onPeers(onHostPeers);publish();render();
 }
+function hostGame(){return connectRoom(true,"")}
+function joinGame(){return connectRoom(false,clean(draft.code).toUpperCase())}
 function onHostPeers({peers}){
-  online=new Set();
+  if(!G||!night||night.ended||changing)return;
+  const current=new Map();
   for(const pr of peers){
-    const s=pr.presence||{};if(pr.sameTab||typeof s.pid!=="string")continue;
-    online.add(s.pid);
+    const s=pr.presence;
+    if(pr.sameTab||!s?.want||typeof s.pid!=="string"||!/^[a-z0-9]{1,32}$/.test(s.pid)||s.pid===PID)continue;
+    if(s.nightId&&s.nightId!==night.id)continue;
+    current.set(s.pid,s);
+  }
+  online=new Set(current.keys());
+  if(G.phase==="lobby")G.players=ready();
+  night.waiting=0;
+  for(const s of current.values()){
     let p=G.players.find(x=>x.pid===s.pid);
-    if(!p&&G.phase==="lobby"&&s.want&&G.players.length<4){p={pid:s.pid,name:clean(s.name)||"Player",score:0,rs:[0],a:null};G.players.push(p)}
-    if(!p)continue;
-    if(clean(s.name))p.name=clean(s.name);
+    if(!p&&G.phase==="lobby"&&G.players.length<6){
+      const known=night.seats.find(x=>x.pid===s.pid);
+      const preferred=known?.tone??s.tone;
+      p=N.seat(G.players,s.pid,known?.name||clean(s.name),preferred,night.seats.filter(x=>x!==known));
+      if(known)p.mark=known.mark;
+      if(known)Object.assign(known,p);else night.seats.push(N.fresh(p));
+      G.players.push(p);
+    }
+    if(!p){night.waiting++;continue}
+    if(night.offer===s.pid&&s.accept===night.token)return handoff(s.pid);
+    if(s.again&&s.again===G.gid&&G.phase==="over")p.rematch=true;
     if(G.phase==="question"&&isLink(G))lreport(p,s.lk);
     if(G.phase==="question"&&isWord(G)&&!G.clue&&s.clue&&s.clue.g===G.gid&&s.clue.n===G.n&&s.clue.pt===G.part&&p.pid===activeP(G).pid)G.clue=true;
     if(G.phase==="question"&&isWord(G)&&s.emo&&s.emo.k===emoKey(G)&&p.pid!==activeP(G).pid){const o=(G.emos||(G.emos={}))[p.pid];if(!o||o.k!==s.emo.k||o.c!==s.emo.c)G.emos[p.pid]={k:s.emo.k,c:s.emo.c}}
@@ -1014,34 +1133,59 @@ function onHostPeers({peers}){
     else if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&(!isWord(G)||s.ans.pt===G.part))answer(p.pid,s.ans.c,s.ans.ms,s.ans.h);
     p.seen=s.seen;
   }
-  if(G.phase==="over"&&peers.some(p=>!p.sameTab&&p.presence&&p.presence.again===G.gid&&G.players.some(x=>x.pid===p.presence.pid)))return playAgain();
-  if(G.phase==="lobby")G.players=G.players.filter(p=>p.pid===PID||online.has(p.pid));
+  if(G.phase==="over")G.away=G.players.filter(away).map(p=>p.pid);
+  if(night.offer&&!online.has(night.offer))delete night.offer;
   checkHold();
   if(G.phase==="question"&&!isWord(G)&&allIn())return toReveal();
   publish();render();
 }
-async function joinGame(){
-  const c=String(draft.code||"").toUpperCase().replace(/[^A-Z]/g,"");
-  if(!clean(draft.name))return flash("Type your name first.");
-  if(c.length!==4)return flash("Game codes are 4 letters.");
-  flash("Connecting to game "+c+"…");
-  try{await openRoom(c,false)}catch(e){return flash("Couldn't reach game "+c+". Check the code, and make sure the host still has the game open.")}
-  flashMsg="";
-  code=c;mode="guest";HS=null;hostPeerSeen=false;myAns=null;
-  nroom.presence({pid:PID,name:clean(draft.name),want:1,linkCount:LINKS.length}).catch(()=>{});
-  nroom.onPeers(onGuestPeers);render();
-  setTimeout(()=>{if(mode==="guest"&&!HS){joinErr="No game found with that code yet. Make sure the host has the game open.";render()}},15000);
+// Acknowledge the new host before relinquishing the old transport.
+async function handoff(target){
+  if(changing)return;
+  changing=true;
+  const next=JSON.parse(JSON.stringify(night));
+  next.host=target;delete next.offer;delete next.transfer;
+  const resume={pid:PID,id:night.id,host:target===PID,night:next,profile:profile.id,code,at:Date.now()};
+  ls.set("resume",resume);
+  if(mode==="host"){night.transfer=target;publish()}
+  render();
+  await new Promise(r=>setTimeout(r,mode==="host"?850:1300));
+  const old=nroom;nroom=null;await old.leave();
+  mode="home";night=null;G=HS=null;
+  if(target!==PID)await new Promise(r=>setTimeout(r,900));
+  await connectRoom(target===PID,code,resume);
 }
-function onGuestPeers({peers}){
-  const h=peers.find(p=>!p.isMe&&p.presence&&p.presence.host&&p.presence.st&&typeof p.presence.st==="object");
+function onGuestPeers({peers},expected){
+  if(changing||night?.ended)return;
+  const h=peers.find(p=>!p.isMe&&p.presence?.host&&p.presence.st&&p.presence.night)?.presence;
   if(!h){if(hostPeerSeen&&!hostLostAt)hostLostAt=Date.now();render();return}
-  hostPeerSeen=true;joinErr="";hostLostAt=0;
-  const st=h.presence.st;
-  if(!Array.isArray(st.players)||!st.set)return;
-  if(HS&&HS.gid!==st.gid&&st.phase!=="over")showBoard=false;
-  HS=st;
-  const sk=st.gid+":"+st.step;if(sk!==lastSeen){lastSeen=sk;guestSend({seen:sk});if(window.TD_DEBUG)console.log("TD guest saw",st.phase,sk,Date.now())}
+  if((expected&&expected!==h.night.id)||(night&&night.id!==h.night.id)){
+    joinErr="That room code now belongs to another game night.";render();return;
+  }
+  const st=h.st;
+  if(!Array.isArray(st.players)||!st.set||!Array.isArray(h.night.history))return;
+  hostPeerSeen=true;hostLostAt=0;joinErr="";
+  if(HS&&(HS.gid!==st.gid||HS.phase!==st.phase||HS.hub!==st.hub||HS.set.game!==st.set.game)){
+    showBoard=false;panel="";
+    document.getElementById("setm").hidden=true;document.getElementById("tset").setAttribute("aria-expanded","false");
+  }
+  if(HS?.phase!=="lobby"&&st.phase==="lobby")clearClocks();
+  HS=st;night=h.night;
+  if(night.ended){clearClocks();ls.set("resume",null);panel="";showBoard=false;saveResults(night.history);render();return}
+  if(night.transfer===PID)return handoff(PID);
+  if(night.offer===PID&&peers.find(p=>p.isMe)?.presence?.accept!==night.token&&accepted!==night.token){
+    accepted=night.token;guestSend({accept:accepted});
+  }
+  const sk=(st.gid||night.id)+":"+st.step;
+  if(sk!==lastSeen){lastSeen=sk;remember();saveResults(night.history);guestSend({seen:sk,nightId:night.id})}
+  if(!st.players.some(p=>p.pid===PID)){clearClocks();render();return}
   onState();
+}
+let accepted="";
+function endNight(){
+  if(mode!=="host"||changing)return;
+  clearClocks();panel="";night.ended=true;ls.set("resume",null);publish();render();
+  const r=nroom;setTimeout(()=>{if(nroom===r&&night?.ended){nroom=null;r.leave()}},3000);
 }
 function guestSend(patch){nroom&&nroom.presence(patch).catch(()=>{})}
 
@@ -1050,8 +1194,20 @@ function onState(){
   const s=V();if(!s)return;
   if(s.phase==="question"){
     const k=s.gid+":"+s.n+":"+(s.part||0);
-    if(qKey!==k){qKey=k;t0=now();myAns=null;myRp=[];clearTimeout(timeoutT);
-      if(mode==="guest"&&(!isWord(s)||activeP(s).pid===PID))timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&HS.gid+":"+HS.n+":"+(HS.part||0)===qKey)pickAnswer(PID,-1)},s.set.t*1000);
+    if(qKey!==k){
+      qKey=k;t0=now();myAns=null;myRp=[];clearTimeout(timeoutT);
+      const saved=ls.get("inPlay",null);
+      if(saved?.key===k&&saved.pid===PID){
+        t0-=Math.max(0,Date.now()-saved.at);
+        myAns=saved.ans;
+        if(saved.lk){LK=saved.lk;LK.until=0;if(LK.clue)LK.clue.at=-1e6}
+        if(isDrag(s))myRp=saved.rp||s.rp||[];
+      }
+      const me=s.players.find(p=>p.pid===PID);
+      if(me?.a&&!myAns)myAns={g:s.gid,n:s.n,c:-1,ms:s.set.t*1000};
+      if(myAns&&!me?.a)guestSend({ans:myAns});
+      if(isColor(s))cpend().s=Math.max(cpend().s,s.cur.pr[PID]?.sq||0);
+      if(mode==="guest"&&(!isWord(s)||activeP(s).pid===PID))timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&HS.gid+":"+HS.n+":"+(HS.part||0)===qKey)pickAnswer(PID,-1)},Math.max(0,s.set.t*1000-(isLink(s)?lelapsed():now()-t0)));
     }
     startTick();
   }
@@ -1090,7 +1246,7 @@ function runSpin(stage,s){
   frame();
 }
 function paintTimer(){
-  const s=V();if(!s||s.phase!=="question")return false;
+  const s=V();if(!participating(s)||s.phase!=="question")return false;
   if(isColor(s)){cpaint(s);return true}
   const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(isLink(s)?lelapsed():now()-t0)));
   if(isLink(s)){
@@ -1113,7 +1269,7 @@ function startTick(){
 
 // ---- player actions ----
 function pickAnswer(pid,c){
-  const s=V();if(!s||s.phase!=="question"||held(s))return;
+  const s=V();if(!s||s.phase!=="question"||held(s)||night?.ended||!s.players.some(p=>p.pid===pid)&&mode==="guest")return;
   if(isColor(s)){if(c===-1)cfinish(pid,-1);return}
   const ms=Math.round(isLink(s)?lelapsed():now()-t0);
   if(isWord(s)){if(mode==="local"||mode==="solo")pid=activeP(s).pid;else if(activeP(s).pid!==PID)return}
@@ -1228,12 +1384,20 @@ function useClue(){
 function next(){if(mode!=="guest"&&G&&["reveal","round"].includes(G.phase))advance()}
 let flashMsg="";
 function flash(m){flashMsg=m;render();setTimeout(()=>{if(flashMsg===m){flashMsg="";render()}},4000)}
+// Release transports on reload without discarding the saved room or answer.
+window.addEventListener("pagehide",e=>{if(!e.persisted)nroom?.leave()});
 function leave(){
+  if(changing)return;
+  if(isOnline()&&night&&!night.ended)ls.set("resume",null);
+  ++joinGeneration;busy=false;showBoard=false;panel="";flashMsg="";
+  clearClocks();
+  if(nroom){const r=nroom;nroom=null;
+    if(night?.ended&&mode==="host")setTimeout(()=>r.leave(),1500);
+    else r.leave().catch(()=>{});
+  }
+  mode="home";G=null;HS=null;night=null;code="";joinErr="";draft.name=profile?.name||"";
   if(updWaiting&&!(+sessionStorage.getItem("td.upd")>Date.now()-60000)){sessionStorage.setItem("td.upd",Date.now());location.reload();return}
-  showBoard=false;
-  clearTimeout(timer);clearTimeout(timeoutT);
-  if(nroom){nroom.leave().catch(()=>{});nroom=null}
-  mode="home";G=null;HS=null;code="";myAns=null;qKey="";joinErr="";render();
+  render();
 }
 
 // ---- rendering ----
@@ -1241,22 +1405,27 @@ function leave(){
 // Score updates, locks and lobby presence changes stay on the same screen.
 const displayPhase=s=>held(s)&&!(isWord(s)&&s.part===1)?"spin":s.phase;
 function screenKey(){
+  if(panel)return panel;
   if(showBoard)return "board";
   if(mode==="home")return "home"; // The three tabs share a single scroll position.
   const s=V();
-  return s?[mode,s.gid,s.n,displayPhase(s),s.part,s.set?.game].join(":"):mode+":"+draft.game;
+  return s?[mode,s.gid,s.n,displayPhase(s),s.part,s.set?.game,s.hub,s.players.some(p=>p.pid===PID)].join(":"):mode+":"+draft.game;
 }
 let last="",lastScreen="";
 function render(){
   if(mode!=="guest"&&G)onStateQuiet();
-  pill.textContent=mode==="guest"&&hostLostAt?"Reconnecting…":isOnline()?`Game ${code}`:mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
+  pill.textContent=mode==="guest"&&hostLostAt?"Reconnecting…":isOnline()?(V()?.phase==="lobby"?"":`Room ${code}`):mode==="local"?"One screen":mode==="solo"?"Solo":roomState==="ok"?"Online ready":roomState==="none"?"Offline":"Connecting…";
   if(isWord(V())&&V().phase!=="lobby"&&!isOnline()&&(mode==="local"||mode==="solo"))pill.textContent="Wordplay";
-  if(V()&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
+  if(participating(V())&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
   if(packDialog.open)syncPackAction();
   const screen=screenKey(),changed=screen!==lastScreen;
   if(changed&&drag)clearDrag();
   lastScreen=screen;
   const html=view();
+  document.getElementById("manageRoom").hidden=!isOnline()||!night||night.ended||changing||!!night.offer;
+  if(mode==="guest"&&HS?.phase==="question"&&qKey&&HS.players.some(p=>p.pid===PID)&&!night?.ended){
+    ls.set("inPlay",{key:qKey,pid:PID,at:Math.round(Date.now()-(now()-t0)),ans:myAns,rp:myRp,lk:isLink(HS)&&LK.k===qKey?LK:null});
+  }
   giveButton.hidden=!lcanGive(V());
   if(confirmGive&&(giveButton.hidden||changed))armGive(false);
   if(html!==last){
@@ -1270,7 +1439,7 @@ function render(){
     // WebKit can clamp the scroll position while replacing the previous content.
     if(!changed&&previousY>0){
       // A shorter help section must still allow the current scroll offset.
-      if(screen==="home")app.querySelector(".picker").style.minHeight=`calc(var(--play-height) + ${previousY}px)`;
+      if(screen==="home"&&app.querySelector(".n-home"))app.querySelector(".n-home").style.minHeight=`calc(var(--play-height) + ${previousY}px)`;
       scrollTo(0,previousY);
     }
   }
@@ -1282,7 +1451,7 @@ function render(){
 }
 let quietBusy=false;
 function onStateQuiet(){ // host/local: start clocks without recursion
-  if(quietBusy)return;quietBusy=true;
+  if(quietBusy||night?.ended)return;quietBusy=true;
   const s=G;
   if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;myRp=[];if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
@@ -1340,7 +1509,7 @@ function packSample(){
   const row=bank[Math.floor(sampleIndex/ids.length)%bank.length];
   return `<small>Sample · ${esc(CATS[cat].name)}</small><p>${esc(row[0])}</p>`;
 }
-const hostWaiting=()=>mode==="host"&&G?.phase==="lobby"&&G.players.length<2;
+const hostWaiting=()=>mode==="host"&&G?.phase==="lobby"&&ready().length<2;
 function syncPackAction(){
   const button=packDialog.querySelector(".pack-buttons .btn");
   button.textContent=hostWaiting()?"Save & wait":"Start game";
@@ -1422,17 +1591,17 @@ packDialog.addEventListener("click",e=>{
 // Both the setup footer and the dialog use the same validation and start path.
 function startFromSetup(){
   if(mode==="solo-setup"){
-    mode="solo";newGame([{pid:PID,name:clean(draft.name)||"You"}]);
+    mode="solo";newGame([N.seat([],PID,profile.name,profile.tone)]);
   }else if(mode==="local-setup"){
-    const n1=clean(draft.name)||"Player 1",n2=clean(draft.name2)||"Player 2";
+    const n1=profile.name,n2=partner()?.name||clean(draft.name2)||"Player 2";
     if(n1.toLowerCase()===n2.toLowerCase()){
       flash("Give the two players different names.");
       document.getElementById("n2").focus();
       return;
     }
-    mode="local";newGame([{pid:"p1",name:n1},{pid:"p2",name:n2}]);
-  }else if(mode==="host"&&G?.phase==="lobby"&&G.players.length>=2){
-    newGame(G.players);
+    mode="local";const one=N.seat([],"p1",n1,profile.tone);newGame([one,N.seat([one],"p2",n2,partner()?.tone)]);
+  }else if(mode==="host"&&G?.phase==="lobby"&&!G.hub&&ready().length>=2){
+    newGame(ready());
   }
 }
 const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${esc(CATS[c].name)}</span>`;
@@ -1454,17 +1623,27 @@ function coinCount(s,p){
 }
 function bars(players,key){
   const max=Math.max(1,...players.map(key));
-  return `<div class="board">${[...players].sort((a,b)=>key(b)-key(a)).map((p,i)=>`<div class="bar" style="--player:${thcol({players},p)}"><span>${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}</span><span class="tr"><i class="${i?"b":""}" style="width:${key(p)/max*100}%"></i></span><span>${key(p).toLocaleString()}</span></div>`).join("")}</div>`;
+  return `<div class="board">${[...players].sort((a,b)=>key(b)-key(a)).map((p,i)=>`<div class="bar" style="--player:${thcol({players},p)}">${playerTag(p)}<span class="tr"><i class="${i?"b":""}" style="width:${key(p)/max*100}%"></i></span><span>${key(p).toLocaleString()}</span></div>`).join("")}</div>`;
 }
 function view(){
+  const s=V();
+  if(changing||mode==="host"&&night?.offer)return message("Passing the host role…","Keep this screen open while everyone reconnects.");
+  if(night?.ended)return scores(true);
+  if(panel)return sheet(panel);
   if(showBoard)return board();
   if(mode==="home")return home();
-  if(mode==="local-setup")return localSetup();
   if(mode==="solo-setup")return soloSetup();
-  const s=V();
-  if(mode==="guest"&&!s)return `<div class="portal connection"><div class="buzzer"></div><h2>Joining game ${esc(code)}…</h2><p class="muted">Looking for the host.</p>${joinErr?`<p class="err">${esc(joinErr)}</p>`:""}<button class="btn2" data-a="leave">Back</button></div>`;
-  if(mode==="guest"&&hostLostAt&&Date.now()-hostLostAt>60000)return `<div class="portal connection"><div class="buzzer"></div><h2>The host left</h2><p class="muted">Waiting for them to come back to game ${esc(code)}. If they reopened the page, they'll need to host a new game.</p><button class="btn2" data-a="leave">Back to start</button></div>`;
-  if(mode==="guest"&&!s.players.some(p=>p.pid===PID)&&s.phase!=="lobby")return `<div class="portal connection"><div class="buzzer"></div><h2>That game already started</h2><p class="muted">Ask the host to finish or start a new game, then join again.</p><button class="btn2" data-a="leave">Back</button></div>`;
+  if(mode==="local-setup")return localSetup();
+  if(mode==="guest"){
+    if(joinErr||!s)return message(joinErr||`Joining ${esc(code)}…`,"Looking for the host.",true);
+    if(hostLostAt)return message("Reconnecting…","Waiting for the host to return to room "+esc(code)+".",true);
+    if(!s.players.some(p=>p.pid===PID)){
+      const full=s.phase==="lobby"&&s.players.length>=6;
+      return message(full?"Room full":s.phase==="lobby"?"Joining…":"Match in progress",
+        full?"All six seats are taken. Stay here to join when a seat opens.":"You’ll join automatically in the hub when a seat opens.",true);
+    }
+  }
+  if(s.phase==="lobby"&&s.hub)return hub();
   const V2=isLink(s)?{lobby,spin:lspin,question:lquestion,reveal:lreveal,round,over}:isColor(s)?{lobby,spin:cspin,question:cquestion,reveal:creveal,round,over}:isWord(s)?{lobby,spin:wspin,question:wquestion,reveal:wreveal,round,over}:{lobby,spin,question,reveal,round,over};
   const phase=displayPhase(s),html=V2[phase](s);
   if(!isWord(s)||phase==="lobby")return html;
@@ -1472,41 +1651,104 @@ function view(){
   const summary=phase==="round"||phase==="over";
   return `<div class="wordplay ${theme}${summary?" wsummary":""}">${summary?wordArt:""}${html}</div>`;
 }
+const btn=(action,label,style="btn2",attrs="")=>`<button type="button" class="${style}" data-a="${action}" ${attrs}>${label}</button>`;
+const errorLine=()=>flashMsg?`<p role="status" class="n-error">${esc(flashMsg)}</p>`:"";
+const badge=(p,size=22)=>`<span class="badge" aria-hidden="true" style="--tone:${N.palette[p.tone]||N.palette[0]};--diam:${size}px">${esc(p.mark||Array.from(p.name)[0]?.toUpperCase())}</span>`;
+const shortName=p=>p.name.length<=9?p.name:p.name.slice(0,7)+"…";
+function playerTag(p,full=false,label=""){
+  const mine=isOnline()&&p.pid===PID;
+  return `<span class="idtag" title="${esc(p.name)}">${badge(p,full?30:22)}<span class="idtext">${esc(label||(full?p.name:mine?"You":shortName(p)))}</span>${full&&mine?"<small> (you)</small>":""}</span>`;
+}
+const nightBox=(html,extra="")=>`<section class="portal night ${extra}">${html}</section>`;
+const trophy=()=>linkIcon("M6 3h12v6a6 6 0 1 1-12 0ZM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5M12 15v5m-4 1h8");
+function message(title,body,back=false){
+  return nightBox(`<div class="buzzer"></div><h2>${title}</h2><p>${body}</p>${back?btn("leave","Leave room"):""}`);
+}
 function home(){
-  const on=roomState==="ok",w=draft.game==="word",cl=draft.game==="color",lk=draft.game==="link";
-  const mb=(g,t,d)=>`<button data-a="game" data-g="${g}" aria-pressed="${draft.game===g}"><b>${t}</b><span>${d}</span></button>`;
-  const modes=`<div class="modes" role="group" aria-label="Game mode">${mb("trivia","Trivia","Compete: who knows more?")}${mb("word","Wordplay","Co-op: words and where they come from")}${mb("color","Color Scramble","Race: tap your pattern first")}${mb("link","Link Four","Race: find the four hidden groups")}</div>`;
-  const skin=w?"word-preview "+upcomingWordTheme:cl?"rune-preview":lk?"link-preview":"";
-  const art=cl?cstrip([4,9,14,3,10],2,true):"";
-  // Keep the tallest introduction in the layout, including when text wraps.
-  const intro=(mode,title,copy)=>`<div${mode===draft.game?"":' aria-hidden="true"'}><h2>${title}</h2><p>${copy}</p></div>`;
-  return `<section class="portal picker ${skin}">
-<div class="mode-art${w||cl||lk?"":" buzzer"}">${art}</div>
-${modes}
-<div class="mode-intro">
-  ${intro("trivia",`${CATS.length} categories. One clock.`,"Everyone gets the same question. Faster correct answers score more. In multiplayer, each round win earns a coin. The player with the most coins wins. Points break ties.")}
-  ${intro("word","Two turns. One word.","Pick the definition, then drag each meaning to its root. Swap roles each word or play solo. Faster answers earn more points for your team.")}
-  ${intro("color","Five runes. One race.","Tap the five glowing runes in order. Match both the symbol and the color. Each wrong tap costs four seconds. Finish faster to score more.")}
-  ${intro("link","16 words. Four links.","Four hidden groups of four words. Find them in any order by tapping four that belong together. The first player to find all four groups wins the board.")}
-</div>
-<div><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" autocomplete="nickname"></div>
-${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
-<button class="btn" data-a="host" ${on?"":"disabled"}>Host game <span aria-hidden="true">＋</span></button>
-<div class="enter"><input id="cd" data-f="code" maxlength="4" aria-label="Game code" placeholder="4-letter game code" value="${esc(draft.code)}" autocomplete="off">
-<button class="btn2" data-a="join" ${on?"":"disabled"}>Join <span aria-hidden="true">→</span></button></div>
-${on?"":`<p class="foot">${roomState==="none"?"Online play couldn't load. Check your connection and reload. One-screen play still works.":"Connecting to online play…"}</p>`}
-<div class="ways"><button class="btn2" data-a="solo-setup">Play solo</button><button class="btn2" data-a="local-setup" ${lk?"disabled":""}>One screen</button></div>
-<button class="rank-link" data-a="board">${svg(18)} Leaderboard <span aria-hidden="true">›</span></button>
-<p class="rank-copy">${esc(lbSummary())}</p>
-${w?`<h3>How clues work</h3><p>A clue shows the word in a sentence or removes two wrong meanings from the tray. It halves the points available for that turn.</p>`
-  :cl?`<h3>How the board works</h3><p>A correct tap fills your tray. A wrong tap breaks the stone. New stones fall into the gaps. Online players share a board, so a rival can take the rune you need.</p>
-<p>One-screen play uses two boards side by side and works best on a tablet or laptop.</p>`
-  :lk?`<h3>How a board works</h3><p>Every word belongs to one group, and nobody tells you what links them. Here are four finished groups:</p>
-<div class="lboard">${[["Norse gods","Thor","Loki","Odin","Freya"],["Planets","Venus","Saturn","Earth","Neptune"],["Metals","Iron","Tin","Lead","Mercury"],["Chocolate bars","Twix","Snickers","Milky Way","Mars"]].map((g,i)=>`<div class="lband g${i}"><b>${linkFile}${g[0]}</b><span>${g.slice(1).join(" · ")}</span></div>`).join("")}</div>
-<p>Watch for traps. Mars and Mercury are planets too, but the chocolate bars and metals need them. Only one arrangement uses all 16 words.</p>
-<p>A wrong guess makes you wait ${LLOCK/1000} seconds. You see how many groups the other player has found, never which ones. Each player needs their own phone.</p>`
-  :`<h3>Explore categories</h3><p>The wheel picks a category before each question. Choose all ${CATS.length}, a pack or your own mix in setup. After each reveal, see everyone’s picks and a fun fact.</p>
-${wheel(-1,true)}`}</section>`;
+  const resume=resumeInfo(),disabled=roomState!=="ok"?"disabled":"";
+  if(busy)return message("Connecting…","Opening the game room.",true);
+  return nightBox(`<div class="buzzer"></div><h2>Game night</h2>
+    ${profile?`<button class="identity" data-a="profiles">${badge(profile,46)}<span><small>Playing as</small>${esc(profile.name)}</span><b>Switch</b></button>`:
+    `<div><label for="nm">Your name</label><input id="nm" data-f="name" maxlength="16" value="${esc(draft.name)}" autocomplete="nickname" placeholder="Enter a name"></div>`}
+    ${errorLine()}${resume?btn("resume","Resume room "+esc(resume.code),"btn",disabled):""}
+    ${btn("host","Host a room ＋",resume?"btn2":"btn",disabled)}
+    <div class="divider">OR</div>
+    <div class="n-join"><input id="cd" aria-label="Room code" data-f="code" maxlength="4" placeholder="Room code" value="${esc(draft.code)}" autocapitalize="characters" autocomplete="off">${btn("join","Join →","btn2",disabled)}</div>
+    ${disabled?'<small>Online play needs a connection. Solo and one screen are available.</small>':""}
+    <div class="n-pair">${btn("solo-setup","Play solo")}${btn("local-setup","One screen")}</div>
+    ${btn("board",trophy()+" My record <b>›</b>","n-foot")}`,"n-home");
+}
+function gamesGrid(active,shared=false){
+  const art=cstrip([4,9,14],0,true);
+  return `<div class="n-grid">${Object.entries(N.modes).map(([key,[title,desc]])=>{
+    const unavailable=shared&&key==="link";
+    return btn("pick",`<div class="n-art">${key==="color"?art:""}</div><strong>${title}</strong><small>${unavailable?"Separate phones":desc}</small>`,
+      "n-tile n-"+key,`data-game="${key}" ${!active||unavailable?"disabled":""}`);
+  }).join("")}</div>`;
+}
+const roomHost=s=>s.players.find(p=>p.pid===night?.host)||s.players[0];
+const roster=s=>`<div class="n-people ${s.players.length>4?"many":""}">${s.players.map(p=>`<div>${badge(p,42)}<strong title="${esc(p.name)}">${esc(p.name)}</strong><small>${[p.pid===night.host?"Host":"",p.pid===PID?"You":""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>`;
+function leadText(){
+  const t=N.standings(night.history,V().players);
+  if(!t[0]?.wins)return night.history.length?"See games played":"No matches yet";
+  const leaders=t.filter(p=>p.wins===t[0].wins);
+  return leaders.length===1?`${esc(t[0].name)} leads with ${t[0].wins} win${t[0].wins===1?"":"s"}`:leaders.length===2?`${esc(leaders[0].name)} and ${esc(leaders[1].name)} are tied`:`${leaders.length} players tied for the lead`;
+}
+const tonight=()=>btn("tonight",trophy()+`<span>Tonight<small>${leadText()}</small></span><b>›</b>`,"n-foot");
+function hub(){
+  const s=V(),host=mode==="host";
+  return nightBox(`<button class="n-code" data-a="invite"><small>ROOM</small><strong>${esc(code)}</strong><b>Invite ↗</b></button>
+    ${roster(s)}${errorLine()}
+    <h2>${host?"Choose a game":esc(roomHost(s).name)+" is choosing…"}</h2>
+    ${gamesGrid(host)}${tonight()}`,"n-hub");
+}
+function sheet(key){
+  let html="";
+  if(key==="profiles"){
+    html=`<h2>Who’s playing?</h2>${profiles.map(p=>btn("profile",badge(p,36)+esc(p.name)+(p===profile?" ✓":""),"identity",`data-id="${esc(p.id)}"`)).join("")}
+      <label for="newName">New player on this device</label><input id="newName" maxlength="16" placeholder="Player name">
+      ${btn("new-profile","Add player","btn")}<small>Profiles and records stay on this browser.</small>`;
+  }else if(key==="solo"||key==="local"){
+    html=`<h2>${key==="solo"?"Play solo":"One screen"}</h2>${gamesGrid(true,key==="local")}`;
+  }else if(key==="tonight")return scores(false);
+  else if(key==="options"){
+    const host=mode==="host",s=V();
+    html=`<h2>Room ${esc(code)}</h2>${s.players.map(p=>`<div class="n-line">${playerTag(p,true)}${p.pid===night.host?"<b>Host</b>":""}</div>`).join("")}${btn("invite","Invite players")}
+      ${host?`${s.phase==="lobby"&&s.players.length>1?btn("hosts","Pass hosting"):""}
+      ${!["lobby","over"].includes(s.phase)?btn("confirm-stop","Stop match and return to hub"):""}
+      ${btn("confirm-end","End game night")}`:btn("leave","Leave room")}
+      ${host&&s.phase!=="lobby"?"<small>You can pass hosting in the hub.</small>":""}`;
+  }else if(key==="hosts"){
+    html="<h2>Choose the next host</h2>"+G.players.filter(p=>p.pid!==PID).map(p=>btn("pass",playerTag(p,true),"identity",`data-id="${esc(p.pid)}"`)).join("");
+  }else if(key==="confirm-stop"){
+    html=`<h2>Stop this match?</h2><p>Everyone will return to the hub. This match won’t count toward anyone’s record.</p>${btn("change","Stop match for everyone","btn")}`;
+  }else if(key==="confirm-end"){
+    html=`<h2>End game night?</h2><p>Everyone will see tonight’s results. An unfinished match won’t count.</p>${btn("end","End for everyone","btn")}`;
+  }
+  return nightBox(html+errorLine()+btn("dismiss","Back"));
+}
+function scores(final){
+  const history=night.history,t=N.standings(history,V().players);
+  return nightBox(`<h2>${final?"Game night complete":"Tonight"}</h2>
+    <h3>${leadText()}</h3>${t.map(p=>`<div class="n-line">${playerTag(p,true)}<b>${p.wins} win${p.wins===1?"":"s"}</b></div>`).join("")}
+    <h3>Games played</h3>${history.slice().reverse().map(g=>`<div class="n-line">${esc(N.modes[g.game]?.[0])}
+    <strong>${g.ranked?esc(g.players.find(p=>p.pid===g.winner)?.name||"Tie"):g.game==="word"?"Team · "+g.teamPct+"%":"Unranked"}</strong></div>`).join("")}
+    ${final?btn("leave","Back home","btn"):btn("dismiss","Back")}`);
+}
+function board(){
+  const log=profile?ls.get("results."+profile.id,[]):[],ranked=log.filter(g=>g.ranked),wins=ranked.filter(g=>g.result==="Win").length;
+  const coop=log.filter(g=>g.game==="word"&&!g.solo);
+  return nightBox(`<h2>My record</h2>${profile?`<div class="identity">${badge(profile,48)}${esc(profile.name)}</div>`:""}
+    <div class="n-totals"><div>${wins}<small>Wins</small></div><div>${ranked.length}<small>Matches</small></div><div>${ranked.length?Math.round(100*wins/ranked.length)+"%":"—"}<small>Win rate</small></div></div>
+    ${["trivia","link"].map(k=>{
+      const games=ranked.filter(g=>g.game===k);
+      return `<div class="n-line">${N.modes[k][0]}<b>${games.filter(g=>g.result==="Win").length} of ${games.length} won</b></div>`;
+    }).join("")}
+    <div class="n-line">Wordplay <b>${coop.length?"Best team · "+Math.max(...coop.map(g=>g.teamPct))+"%":"No team games"}</b></div>
+    <h3>Recent games</h3>
+    ${log.slice(0,12).map(g=>`<div class="n-line"><span>${esc(N.modes[g.game]?.[0])}<small>${esc(g.solo?"Solo":g.names.join(", "))}</small></span><b>${g.result||(!g.solo&&g.game==="word"?"Team · "+g.teamPct+"%":g.score.toLocaleString()+" pts")}</b></div>`).join("")||"Play a match to get started."}
+    <small>Saved on this browser. Only competitive matches count toward wins.</small>
+    ${btn("board-back","Back")}`);
 }
 const linkCover='<div class="lhero"><h2>Link Four</h2></div>';
 function linkSettings(){
@@ -1525,7 +1767,7 @@ function settings(){
   if(draft.game==="link")return linkSettings();
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
   const w=draft.game==="word",cl=draft.game==="color";
-  return `<div class="row"><div><label for="game">Game</label><select id="game" data-f="game"><option value="trivia" ${w||cl?"":"selected"}>Trivia</option><option value="word" ${w?"selected":""}>Wordplay</option><option value="color" ${cl?"selected":""}>Color Scramble</option>${mode==="local-setup"?"":`<option value="link">Link Four</option>`}</select></div></div>
+  return `
 <div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
 }
 function wordTheme(set){
@@ -1539,14 +1781,22 @@ function wordExample(set,solo){
     <p>${solo?"Pick the definition. Drag the meanings to their roots and lock them in together.":"One player picks the definition. The next matches all the roots on one board."}</p>
   </section>`;
 }
+const partner=()=>profiles.find(p=>p.id===draft.partner&&p.id!==profile.id);
+function partnerField(label){
+  const others=profiles.filter(p=>p.id!==profile.id);
+  return `<div><label for="${others.length?"partner":"n2"}">${label}</label>
+    ${others.length?`<select id="partner" data-f="partner" aria-label="Player 2 profile">
+      <option value="">Guest</option>${others.map(p=>`<option value="${esc(p.id)}" ${partner()===p?"selected":""}>${esc(p.name)}</option>`).join("")}</select>`:""}
+    ${partner()?"":`<input id="n2" data-f="name2" maxlength="16" aria-label="Guest name" placeholder="Guest name" value="${esc(draft.name2)}" autocomplete="off">`}</div>`;
+}
 function wordSetup(solo){
   const set=setNow();
-  const name=(id,field,label,hint)=>`<div><label for="${id}">${label}</label><input id="${id}" data-f="${field}" maxlength="16" placeholder="${hint}" value="${esc(draft[field])}" autocomplete="off"></div>`;
+  const name=(id,field,label,hint)=>`<div><label for="${id}">${label}</label><input id="${id}" data-f="${field}" maxlength="16" placeholder="${hint}" value="${esc(draft[field])}" ${field==="name"?"readonly":""} autocomplete="off"></div>`;
   return `<section class="wordplay wsetup wconfig ${wordTheme(set)}">
     ${wordArt}
     <h2>${solo?"Solo game":"One screen"}</h2>
     <div class="wnames">${name("n1","name",solo?"Your name":"Player 1","Brent")}
-      ${solo?"":name("n2","name2","Player 2","Keira")}</div>
+      ${solo?"":partnerField("Player 2")}</div>
     ${settings()}
     ${wordExample(set,solo)}
     ${flashMsg?`<p class="err" role="alert">${esc(flashMsg)}</p>`:""}
@@ -1562,53 +1812,40 @@ function soloSetup(){
     <div class="row dock"><button class="btn2" data-a="leave">Back</button>
       <button class="btn" data-a="solo-start">Start solo game</button></div></section>`;
   return `<div class="card setup solo"><h2>Solo game</h2>
-<div class="solo-name"><label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
+<div class="solo-name"><label for="n1">Your name</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" readonly></div>
 ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
 }
-const bestKey=s=>"best."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":isLink(s)?".link"+(llevel(s)>1?llevel(s):""):"");
+const bestKey=s=>"best."+profile?.id+"."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":isLink(s)?".link"+(llevel(s)>1?llevel(s):""):"");
 function localSetup(){
   if(draft.game==="word")return wordSetup(false);
   return `<div class="card setup"><h2>One-screen game</h2>
-<div class="row"><div><label for="n1">Player 1 (keys 1–4)</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}"></div>
-<div><label for="n2">Player 2 (keys 7–0)</label><input id="n2" data-f="name2" maxlength="16" placeholder="Kira" value="${esc(draft.name2)}"></div></div>
+<div class="row"><div><label for="n1">Player 1 (keys 1–4)</label><input id="n1" data-f="name" maxlength="16" placeholder="Brent" value="${esc(draft.name)}" readonly></div>
+${partnerField("Player 2 (keys 7–0)")}</div>
 ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="local-start">Start game</button></div></div>`;
 }
 function lobby(s){
-  const host=mode==="host";
-  if(!isColor(s)){
-    const word=isWord(s),link=isLink(s);
-    const people=s.players.map((p,i)=>`<div class="person" style="--pc:${thcol(s,p)}">
-      <b aria-hidden="true">${esc(Array.from(p.name)[0]||"?")}</b>
-      <div>${esc(p.name)}<small>${i?"Joined":"Host"}${p.pid===PID?" · You":""}</small></div></div>`).join("");
-    const cats=word||link?[]:catsOf(s), pack=word||link?null:packOf(cats);
-    const summary=cats.length===CATS.length?"All "+CATS.length:pack?pack.name+" pack":cats.map(i=>CATS[i].name).join(", ");
-    return `<div class="room ${host?"":"guest"}${word?" wordplay wsetup wconfig "+wordTheme(s.set):link?" link-setup":""}">
-      ${word?wordArt:link?linkCover:""}
-      ${host||word||link?"":"<h2>You’re in!</h2>"}
-      <div class="ticket"><span>${link&&host?"Share this code":"Game code"}</span><div class="code">${Array.from(code,c=>`<span>${esc(c)}</span>`).join("")}</div>
-        <small>${host?(link?"Keep this page open.":"Share the code and keep this page open."):word?"You’re in! Keep this open.":"Keep this screen open."}</small></div>
-      <div class="roster">${people}${s.players.length<2?'<div class="person">Waiting for a player…</div>':""}</div>
-      ${host?settings():word?`<div class="summary"><h3>Wordplay</h3>
-        <p>${+s.set.rounds} round${+s.set.rounds===1?"":"s"} × ${+s.set.per} words · ${+s.set.t}s per turn</p></div>`:link?`<div class="summary"><h3>Link Four · ${lname(s)}</h3>
-        <p>${+s.set.rounds} board${+s.set.rounds===1?"":"s"} · ${s.set.t/60} minutes each</p></div>`:`<div class="summary"><h3>Game settings</h3>
-        <dl><dt>Game</dt><dd>Trivia</dd><dt>Rounds</dt><dd>${s.set.rounds}</dd>
-        <dt>Questions per round</dt><dd>${s.set.per}</dd><dt>Seconds per question</dt><dd>${s.set.t}</dd>
-        <dt>Categories</dt><dd>${esc(summary)}</dd></dl></div>`}
-      ${word&&s.set.drag?wordExample(s.set,false):""}
-      ${!host?`<p class="wait">${hostLostAt?"Reconnecting…":"Waiting for "+esc(s.players[0].name)+(link?" to start":" to start the game")}</p>`:""}
-      <div class="row dock"><button class="btn2" data-a="leave">Leave</button>
-      ${host?`<button class="btn" data-a="start" ${s.players.length<2?"disabled":""}>Start game</button>`:""}</div></div>`;
-  }
-  return `<div class="grid"><div class="card"><h2>${host?"Your game is open":"You're in"}</h2>
-<p class="muted">${host?"Send this code to the other player. They open this same page and choose Join. Keep this page open: your browser runs the game.":"Waiting for the host to start the game."}</p>
-<div class="code">${esc(code)}</div>
-<h3 style="margin-top:16px">Players</h3><div class="status">${s.players.map(p=>`<span class="st done">${esc(p.name)}${p.pid===PID?" (you)":""}</span>`).join("")}${s.players.length<2?`<span class="st">Waiting for a player…</span>`:""}</div></div>
-<div class="card"><h3>Game settings</h3>${host?settings():`<p>Color Scramble: ${s.set.rounds} rounds × ${s.set.per} patterns, ${s.set.t} seconds each.</p>`}
-<div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Leave</button>${host?`<button class="btn" data-a="start" ${s.players.length<2?"disabled":""}>Start game</button>`:""}</div></div></div>`;
+  const host=mode==="host",word=isWord(s),link=isLink(s),color=isColor(s),opt=s.set;
+  const cats=catsOf(s),pack=packOf(cats);
+  const title=N.modes[opt.game][0];
+  const summary=link?`${lname(s)} · ${opt.rounds} board${opt.rounds===1?"":"s"} · ${opt.t/60} min each`:
+    `${opt.rounds} × ${opt.per} ${word?"words":color?"patterns":"questions"} · ${opt.t}s`;
+  const detail=link?"Tap four related words. Find all four groups before anyone else.":
+    color?"Tap the five runes in order. Match both the symbol and the color.":
+    word?"Take turns finding the meaning and matching the roots.":
+    `${esc(pack?.name|| (cats.length===24?"All categories":cats.length+" categories"))} · Faster correct answers earn more points.`;
+  return `<div class="room ${host?"":"guest"}${word?" wordplay wsetup wconfig "+wordTheme(opt):link?" link-setup":""}">
+    ${word?wordArt:link?linkCover:""}
+    ${link?"":`<h2>${title}</h2>`}
+    <button data-a="invite" class="n-code"><small>ROOM</small><strong>${esc(code)}</strong><b>Invite ↗</b></button>
+    ${roster(s)}${errorLine()}
+    ${host?settings():`<div class="summary"><h3>${summary}</h3><p>${detail}</p></div>`}
+    ${word?wordExample(opt,false):""}
+    ${!host?`<p class="wait">Waiting for ${esc(roomHost(s).name)} to start…</p>`:""}
+    <div class="row dock">${host?btn("change","Back to hub")+btn("start",s.players.length<2?"Waiting for players":"Start game","btn",s.players.length<2?"disabled":""):btn("options","Room options")}</div></div>`;
 }
 const team=s=>s.players.reduce((a,p)=>a+p.score,0);
 // co-op scoring: a word is worth at most 2,000 (both halves right, instantly, no clue)
@@ -1617,13 +1854,13 @@ const wordsDone=s=>(s.round-1)*s.set.per+s.qi-(["reveal","round","over"].include
 const teamRound=(s,i)=>s.players.reduce((a,p)=>a+(p.rs[i]||0),0);
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"";
 // one team bar: a block per player (their share, no numbers) and a striped gap for what was still possible
-const PCOL=["#ff5a5f","#2340d6","#16a34a","#a16207"];
+
 function teamBar(s,val,max,big){ // val(p) = a player's points for this bar
-  const segs=s.players.map((p,i)=>{const v=val(p),w=max?v/max*100:0;return w>0?`<i style="width:${w}%;background:${PCOL[i%4]}">${big&&w>9?esc(p.name):""}</i>`:""}).join("");
+  const segs=s.players.map((p,i)=>{const v=val(p),w=max?v/max*100:0;return w>0?`<i style="width:${w}%;background:${thcol(s,p)}">${big&&w>9?esc(p.name):""}</i>`:""}).join("");
   const t=s.players.reduce((a,p)=>a+val(p),0);
   return `<div class="tbar${big?" big":""}" role="img" aria-label="Team ${t.toLocaleString()} of ${max.toLocaleString()}">${segs}</div>`;
 }
-const legend=s=>`<div class="leg">${s.players.length>1?s.players.map((p,i)=>`<span><b style="background:${PCOL[i%4]}"></b>${esc(p.name)}</span>`).join(""):""}<span><b class="gap"></b>Still possible</span></div>`;
+const legend=s=>`<div class="leg">${s.players.length>1?s.players.map((p,i)=>`<span><b style="background:${thcol(s,p)}"></b>${esc(p.name)}</span>`).join(""):""}<span><b class="gap"></b>Still possible</span></div>`;
 function roundRows(s,upto,total){ // a row per round (future rounds empty), then optionally a total row
   const m=s.set.per*WMAX,rows=[];
   for(let i=0;i<s.set.rounds;i++){const done=i<upto,v=done?teamRound(s,i):0;
@@ -1661,8 +1898,8 @@ function wordTurns(s){
   const solo=s.players.length===1;
   const step=(i,label)=>{
     const p=s.players[(s.n-1+i)%s.players.length],on=i===s.part;
-    const name=solo?`Part ${i+1}`:on?(isOnline()&&p.pid===PID?"Your turn":nm(p)+"’s turn"):nm(p);
-    return `<div${on?' aria-current="step"':""}><span aria-hidden="true">${!on&&i===0?"✓":""}</span><div>${name}<small>${label}</small></div></div>`;
+    const name=solo?`Part ${i+1}`:playerTag(p,false,on&&isOnline()&&p.pid===PID?"Your turn":"");
+    return `<div${on?' aria-current="step"':""}><div>${name}<small>${!on&&i===0?"✓ ":""}${label}</small></div></div>`;
   };
   return `<div class="wturns" aria-live="polite">${step(0,"Meaning")}<b aria-hidden="true">→</b>${step(1,s.cur.ro?.length?"Roots":"Origin")}</div>`;
 }
@@ -1681,8 +1918,11 @@ function wquestion(s){
   const gone=ci=>part===1&&clue&&(roots?s.cur.rx[ri]:s.cur.x).includes(ci);
   const qk="q:"+s.gid+":"+s.n+":"+part+":"+ri,anim=fresh(qk,1600),cardEl=` data-ak="${qk}"`;
   const emos=curEmos(s);
-  const chipFor=(ci,short)=>{const on=emos.filter(e=>e.c===ci);if(!on.length)return "";
-    return `<span class="emos">${on.map(e=>{const ak="emo:"+e.k+":"+e.pid+":"+ci,n=nm(e.who);return `<span class="emo${fresh(ak,700)?" pop":""}" data-ak="${ak}">👍${n?" "+(short&&n!=="You"?esc(e.who.name.trim().charAt(0).toUpperCase()):n):""}</span>`}).join("")}</span>`};
+  const chipFor=ci=>{
+    const on=emos.filter(e=>e.c===ci);if(!on.length)return "";
+    const names=esc(on.map(e=>e.who.name).join(", "));
+    return `<span class="emos" role="img" aria-label="Suggested by ${names}" title="${names}">👍${on.slice(0,3).map(e=>badge(e.who,20)).join("")}${on.length>3?"+"+(on.length-3):""}</span>`;
+  };
   const opts=ord.map((ci,i)=>gone(ci)?"":`<button style="--i:${i}" class="opt${watch?" watch":""}${mode==="guest"&&myAns&&!roots&&myAns.c===ci?" mine":""}" data-a="${watch?"emo":"ans"}" data-p="${esc(a.pid)}" data-c="${ci}" ${(!mine&&!watch)||done?"disabled":""}><span class="k"><span>${L[i]}</span></span><span class="t">${esc(ch[ci])}</span>${chipFor(ci)}</button>`).join("");
   const myTurn=isOnline()&&a.pid===PID,tk="turn:"+s.gid+":"+s.n+":"+part,newTurn=fresh(tk,1600);
   if(myTurn&&newTurn&&!done&&!animAt["vib:"+tk]){animAt["vib:"+tk]=1;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
@@ -1723,12 +1963,12 @@ function wreveal(s){
   const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
   const row=(label,right,a,ch)=>{const p=s.players.find(x=>x.pid===a.pid),ok=a.c===0,sec=(a.ms/1000).toFixed(1);
     const what=a.c===-1?"Ran out of time":ok?`Right in ${sec}s`:`Picked “${esc(ch[a.c])}”`;
-    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${!solo&&p?nm(p)+" · ":""}${label}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
+    return `<div class="pr ${ok?"ok":"no"}"><div class="n">${!solo&&p?playerTag(p)+" · ":""}${label}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
   const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
   const rootsRow=a=>{const p=s.players.find(x=>x.pid===a.pid),cs=a.cs||[];
     const wrongTxt=(j,c)=>{if(a.pl){const pi=a.pl[j],f=pi!=null&&s.cur.dp[pi];return f?q.rts[f[0]].ch[f[1]]:null}return c>0?q.rts[j].ch[c]:null};
     const parts=q.rts.map((rt,j)=>{const c=cs[j]??-1,wt=c===0?null:wrongTxt(j,c);return `<span class="${c===0?"rok":"rbad"}">${c===0?"✓":"✗"} <b>${esc(rt.t)}</b> = ${esc(rt.ch[0])}${wt?`<span class="muted">, not ${esc(wt)}</span>`:c!==0?`<span class="muted"> (no pick)</span>`:""}</span>`}).join("");
-    return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">${!solo&&p?nm(p)+" · ":""}Roots${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
+    return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">${!solo&&p?playerTag(p)+" · ":""}Roots${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
   const n=w.filter(a=>a.c===0).length+(w[1].cs&&w[1].c===1?.5:0);
   const last=s.qi>=s.set.per,end=last&&s.round>=s.set.rounds;
   return `<div class="card wq wreveal">${head(s)}<div class="word">${wordType(s,q.w)}</div>
@@ -1769,12 +2009,12 @@ const THEMES=[
   return {bg,lift,img:{q:src+"question.webp",l:src+"locked.webp",r:src+"reveal.webp"}};
 });
 const THCOL=["#4cc9f0","#ffc93c","#ff8fab","#9ef01a","#c77dff","#ff9f1c"];
-const thcol=(s,p)=>THCOL[Math.max(0,s.players.indexOf(p))%THCOL.length];
+const thcol=(s,p)=>N.palette[p.tone]||THCOL[Math.max(0,s.players.indexOf(p))%THCOL.length];
 const thPre=new Set();
 function thPreload(c){const t=THEMES[c];if(!t||thPre.has(c))return;thPre.add(c);for(const u of Object.values(t.img)){const i=new Image();i.src=u}}
 function thCard(s,stage,inner){
   const t=THEMES[s.cur.cat],u=t.img[stage==="draw"?"q":stage];
-  const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp pl" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="nm">${esc(p.name)}</span>${coinCount(s,p)}<span class="sc">${liveScore(s,p)}</span></span>`).join("")}</div>`;
+  const pills=`<div class="thtop"><span class="thp cat" style="background:${CATS[s.cur.cat].col}">${svg(s.cur.cat)}${esc(CATS[s.cur.cat].name)}</span><span class="thp">Round ${s.round}/${s.set.rounds} · Q ${s.qi}/${s.set.per}</span>${s.players.map(p=>`<span class="thp pl" style="--pc:${thcol(s,p)}">${playerTag(p)}${coinCount(s,p)}${s.phase==="question"&&s.players.length>1?`<span class="n-lock">${p.a||(p.pid===PID&&myAns)?'<svg role="img" aria-label="Locked in" width="13" height="14" viewBox="0 0 16 16"><path d="M4 7V5a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.5" y="6" width="13" height="9" rx="2" fill="currentColor"/></svg>':""}</span>`:""}<span class="sc">${liveScore(s,p)}</span></span>`).join("")}</div>`;
   return `<div class="card th stage-${stage}${s.players.length>2?" party":""}" style="--th-bg:${t.bg};--lift:${t.lift}cqw"><div class="thbg b" style="background-image:url('${u}')"></div><div class="thbg t" style="background-image:url('${u}')"></div><div class="thw">${pills}${inner}</div></div>`;
 }
 // coin-faces.webp uses six columns and four rows in CATS order.
@@ -1808,7 +2048,7 @@ function question(s){
   const mine=mode==="guest"?myAns:(me&&me.a?myAns:null);
   let body;
   if(mode==="local"){
-    const pad=(p,keys)=>`<div class="pad"><div class="h"><span>${esc(p.name)}</span><span>${p.a?"Locked in":"Keys "+keys.join(" ")}</span></div><div class="bs">${s.cur.o.map((ci,i)=>`<button data-a="ans" data-p="${esc(p.pid)}" data-c="${ci}" ${p.a?"disabled":""} aria-label="${esc(p.name)} answers ${L[i]}">${L[i]}</button>`).join("")}</div></div>`;
+    const pad=(p,keys)=>`<div class="pad"><div class="h">${playerTag(p)}<span class="keyhelp">${p.a?"Locked in":"Keys "+keys.join(" ")}</span></div><div class="bs">${s.cur.o.map((ci,i)=>`<button data-a="ans" data-p="${esc(p.pid)}" data-c="${ci}" ${p.a?"disabled":""} aria-label="${esc(p.name)} answers ${L[i]}">${L[i]}</button>`).join("")}</div></div>`;
     body=`<div class="opts">${s.cur.o.map((ci,i)=>`<div class="opt"><span class="k">${L[i]}</span><span class="t">${esc(q.ch[ci])}</span></div>`).join("")}</div>
 <div class="pads">${pad(s.players[0],[1,2,3,4])}${pad(s.players[1],[7,8,9,0])}</div>`;
   }else{
@@ -1817,7 +2057,7 @@ function question(s){
   if(THEMES[s.cur.cat]){
     const done=s.players.filter(p=>p.a||(p.pid===PID&&mine)),solo=s.players.length<2;
     const st=done.length===0?`<span class="thp idle">${solo?"Thinking…":s.players.length===2?"Both thinking…":"Everyone's thinking…"}</span>`:done.map(p=>`<span class="thp">✓ ${p.pid===PID&&isOnline()?"You":esc(p.name)}${done.length>1?'<span class="sr"> locked in</span>':" locked in"}</span>`).join("");
-    return thCard(s,done.length?"l":"q",`<div class="thtime"><div class="timer"><i id="tbar"></i></div><span id="tnum"></span></div><div class="qtext">${esc(q.q)}</div>${body}<div class="thst">${st}</div>`);
+    return thCard(s,done.length?"l":"q",`<div class="thtime"><div class="timer"><i id="tbar"></i></div><span id="tnum"></span></div><div class="qtext">${esc(q.q)}</div>${body}${solo?`<div class="thst">${st}</div>`:""}`);
   }
   const status=s.players.map(p=>{const done=p.a||(p.pid===PID&&mine);return `<span class="st${done?" done":""}">${esc(p.name)}${p.pid===PID&&isOnline()?" (you)":""}: ${done?"locked in":"thinking…"}</span>`}).join("");
   return `<div class="card">${head(s)}<div class="meta" style="margin-top:14px">${chip(s.cur.cat)}<span id="tnum" style="font:400 26px 'Lilita One',sans-serif"></span></div>
@@ -1868,11 +2108,11 @@ function thReveal(s,q,verdict,next){
   const rows=[...ps].sort((a,b)=>(b.a?b.a.p:0)-(a.a?a.a.p:0)).map(p=>{const a=p.a||{c:-1,ms:T*1000,p:0};
     const tm=a.c===-1?(a.off?"Dropped":"Time's up"):(a.ms/1000).toFixed(1)+"s";
     const pick=compact?`<span class="choice ${a.c===0?"hit":""}">${a.c<0?"—":`${L[s.cur.o.indexOf(a.c)]} · ${esc(q.ch[a.c])}`}</span>`:"";
-    return `<div class="r" style="--pc:${thcol(s,p)}"><i class="dot"></i><span class="n">${nm(p)}</span>${pick}<span class="tm">${tm}${p===fast?`<span class="fast">Fastest</span>`:""}</span><span class="pts${a.p?"":" z"}">+${a.p}</span></div>`}).join("");
+    return `<div class="r" style="--pc:${thcol(s,p)}">${playerTag(p)}${pick}<span class="tm">${tm}${p===fast?`<span class="fast">Fastest</span>`:""}</span><span class="pts${a.p?"":" z"}">+${a.p}</span></div>`}).join("");
   return thCard(s,"r",`<div class="thhead">${esc(headline)}</div><div class="qtext sm">${esc(q.q)}</div><div class="opts sm">${opts}</div><div class="thres">${rows}</div><div class="fact"><b>Fun fact</b>${esc(q.f)}</div>${next}`);
 }
 function nextBtn(s,label){
-  if(mode==="guest"){const h=s.players[0];return `<div class="nextbar"><p class="wait">${esc(h?h.name:"The host")} will continue in a moment…</p></div>`}
+  if(mode==="guest"){const h=roomHost(s);return `<div class="nextbar"><p class="wait">${esc(h?h.name:"The host")} will continue in a moment…</p></div>`}
   if(mode==="host"){
     const behind=s.players.filter(p=>p.pid!==PID&&online.has(p.pid)&&p.seen!==s.gid+":"+s.step);
     if(behind.length&&now()-phaseAt<READ_MAX)return `<div class="nextbar"><button class="btn" disabled>Waiting for ${esc(behind.map(p=>p.name).join(" & "))} to catch up…</button></div>`;
@@ -1894,45 +2134,16 @@ ${teamBar(s,p=>p.rs[r]||0,m,true)}${legend(s)}<h3 style="margin-top:16px">Game s
 <h3>${isWord(s)&&s.players.length>1?"Who scored what this round":"This round"}</h3>${bars(s.players,p=>p.rs[r])}<h3 style="margin-top:18px">Total</h3>${bars(s.players,p=>p.score)}
 ${nextBtn(s,"Start round "+(s.round+1))}</div>`;
 }
-let soloSaved="",soloPrev=null,recorded="",showBoard=false;
-// ---- leaderboard ----
-const nk=n=>clean(n).toLowerCase();
-function lbStats(){
-  const games=window.TDLB?TDLB.games():[];
-  const duels=games.filter(g=>g.players.length>=2);
-  const P=new Map();
-  const get=n=>{const k=nk(n);if(!P.has(k))P.set(k,{name:clean(n),played:0,wins:0,best:0});return P.get(k)};
-  for(const g of [...duels].reverse()){
-    const win=gameWinner(g.players);
-    for(const p of g.players){const r=get(p.name);r.name=clean(p.name);r.played++;if(win===p)r.wins++}
-  }
-  const table=[...P.values()].sort((a,b)=>b.wins-a.wins||b.played-a.played);
-  const best=games.flatMap(g=>g.players.map(p=>({...p,mode:g.mode,len:g.len,at:g.at}))).sort((a,b)=>b.score-a.score).slice(0,10);
-  return{games,duels,table,best};
+let soloSaved="",soloPrev=null,showBoard=false;
+function overButtons(){
+  if(!isOnline())return `<div class="row">${btn("again","Play again","btn")}${btn("board","My record")}${btn("leave","Back home")}</div>`;
+  const s=V(),asks=s.players.filter(p=>p.rematch&&!s.away?.includes(p.pid));
+  return `<div class="n-result">
+    ${mode==="host"?btn("change","Choose next game","btn")+(night.waiting?`<small>${night.waiting} waiting to join</small>`:ready().length>1?btn("again","Play again"):""):
+      `<p class="wait">Waiting for ${esc(roomHost(s).name)} to choose…</p>${btn("again",againFor===s.gid?"Rematch requested":"Request rematch","btn2",againFor===s.gid?"disabled":"")}`}
+    ${mode==="host"&&asks.length?`<small>Rematch requested by ${esc(asks.map(p=>p.name).join(", "))}</small>`:""}
+    ${tonight()}${btn("options","Room options","n-plain")}</div>`;
 }
-function lbSummary(){
-  const{games,table}=lbStats();
-  if(!games.length)return "No games yet. Finished games show up here for both of you.";
-  if(table.length>=2){const[a,b]=table;return a.wins===b.wins?`${a.name} and ${b.name} are tied at ${a.wins} win${a.wins===1?"":"s"} each.`:`${a.name} leads with ${a.wins} win${a.wins===1?"":"s"} to ${b.name}'s ${b.wins}.`}
-  return `${games.length} game${games.length>1?"s":""} played so far.`;
-}
-const lenLabel=(l,m)=>{const[r,q,t,d]=String(l||"").split("x");if(m==="link"||m==="lsolo")return `${LLEVELS[d-1]?LLEVELS[d-1][0]+", ":""}${r} board${r==="1"?"":"s"}`;return r&&q?`${r}×${q}${t?`, ${t}s`:""}`:""};
-const modeLabel={solo:"Solo",duel:"Online",local:"One screen",word:"Wordplay",color:"Color Scramble",csolo:"Color Scramble solo",link:"Link Four",lsolo:"Link Four solo"};
-const day=t=>new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"});
-function board(){
-  const{games,table,best}=lbStats();
-  const max=Math.max(1,...table.map(r=>r.wins));
-  return `<div class="card scoreboard"><h2>Leaderboard</h2><p class="muted">${esc(lbSummary())}</p>
-<h3 style="margin-top:14px">Wins against each other</h3>
-${table.length?`<div class="board">${table.map((r,i)=>`<div class="bar"><span>${esc(r.name)}</span><span class="tr"><i class="${i?"b":""}" style="width:${r.wins/max*100}%"></i></span><span>${r.wins} of ${r.played}</span></div>`).join("")}</div>`:`<p class="muted">Play an online or one-screen game to start the rivalry.</p>`}
-<h3 style="margin-top:18px">Best scores</h3>
-${best.length?`<div class="board">${best.map((b,i)=>`<div class="lbrow"><b>${i+1}</b><span>${esc(b.name)} <span class="muted">· ${esc(modeLabel[b.mode]||"")} ${esc(lenLabel(b.len,b.mode))}</span></span><span>${b.score.toLocaleString()}</span></div>`).join("")}</div>`:`<p class="muted">No scores yet.</p>`}
-<h3 style="margin-top:18px">Recent games</h3>
-${games.length?`<div class="board">${games.slice(0,10).map(g=>{const win=g.players.length>1?gameWinner(g.players):null;return `<div class="lbrow"><span class="muted">${esc(day(g.at))}</span><span>${g.players.map(p=>`${p===win?"<b>":""}${esc(p.name)} ${p.won==null?p.score.toLocaleString():`${p.won} <span class="muted">(${p.score.toLocaleString()})</span>`}${p===win?"</b>":""}`).join(" · ")}</span><span class="muted">${esc(modeLabel[g.mode]||"")}</span></div>`}).join("")}</div>`:`<p class="muted">Nothing yet.</p>`}
-<p class="note">Saved on this device and shared through a public relay, so it shows up on both of your phones. Updates can take a few seconds.</p>
-<div class="row" style="margin-top:14px"><button class="btn2" data-a="board-back">Back</button></div></div>`;
-}
-const overButtons=()=>`<div class="row${mode==="host"?" host-over":""}" style="margin-top:18px"><button class="btn" data-a="again" ${mode==="guest"&&againFor===HS.gid?"disabled>Starting…":">Play again"}</button>${mode==="host"?`<button class="btn2" data-a="change">Change game</button>`:""}<button class="btn2" data-a="board">Leaderboard</button><button class="btn2" data-a="leave">Back to start</button></div>`;
 function roundAward(s,final){
   const st=standings(s),win=gameWinner(st),R=s.set.rounds;
   const cols=Array.from({length:roundsDone(s)},(_,i)=>i);
@@ -1949,7 +2160,7 @@ function roundAward(s,final){
     return `<span class="coin-slot${won&&i===s.round-1?" fresh":""}"><span class="sr">Round ${i+1}: ${label}. </span>${won?coinIcon:""}</span>`;
   }).join("");
   const rows=st.map(({p,score})=>`<div class="award-row${p===highlight?" winner":""}">
-    <div class="award-name"><i style="--pc:${thcol(s,p)}"></i><strong>${esc(p.name)}${p.pid===PID?" (you)":""}</strong></div>
+    <div class="award-name">${playerTag(p,true)}</div>
     <span class="award-points">${(final?score:p.rs[s.round-1]||0).toLocaleString()}</span>
     <span class="award-slots">${slots(p)}</span>
   </div>`).join("");
@@ -1972,9 +2183,7 @@ function roundAward(s,final){
   </section>`;
 }
 function over(s){
-  if(recorded!==s.gid&&window.TDLB){recorded=s.gid;
-    TDLB.add({id:s.gid,at:Date.now(),mode:isWord(s)?"word":isColor(s)?(mode==="solo"?"csolo":"color"):isLink(s)?(mode==="solo"?"lsolo":"link"):mode==="solo"?"solo":mode==="local"?"local":"duel",len:s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isLink(s)?"x"+llevel(s):""),
-      players:isWord(s)?[{name:s.players.map(p=>clean(p.name)).join(" & "),score:team(s)}]:s.players.map(p=>({name:p.name,score:p.score,...(byRounds(s)?{won:roundsWon(s,p)}:{})}))})}
+
   if(byRounds(s))return roundAward(s,true);
   const lead=[...s.players].sort((a,b)=>b.score-a.score);
   const tie=lead.length>1&&lead[0].score===lead[1].score;
@@ -1990,7 +2199,7 @@ function over(s){
 <div class="big">${title}</div>${sub}
 ${isWord(s)?`${teamBar(s,p=>p.score,s.set.rounds*s.set.per*WMAX,true)}${legend(s)}<h3 style="margin-top:16px">Round by round</h3>${roundRows(s,s.set.rounds,true)}`:`${bars(s.players,p=>p.score)}
 <h3 style="margin-top:18px">Round by round</h3>
-<div class="board breakdown">${s.players.map(p=>`<div class="bar"><span>${esc(p.name)}</span><span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1&&!isWord(s)?wins(p)+" won":""}</span></div>`).join("")}</div>`}
+<div class="board breakdown">${s.players.map(p=>`<div class="bar">${playerTag(p)}<span class="muted">${p.rs.map((v,i)=>"R"+(i+1)+": "+v.toLocaleString()).join(" · ")}</span><span>${s.players.length>1&&!isWord(s)?wins(p)+" won":""}</span></div>`).join("")}</div>`}
 ${overButtons()}</div>`;
 }
 
@@ -2000,8 +2209,64 @@ app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
   if(f==="ld")app.querySelector(".llabel small").textContent=LLEVELS[draft.ld-1][1];
   if(["name","name2","game","wt","lt","ld"].includes(f))ls.set(f,draft[f]);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
   if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","lr","ld","per","t","wt","ct","lt","game"].includes(f)){G.set=setNow();publish()}
-  if(f==="game")render();
+  if(f==="game"||f==="partner")render();
 });
+function nightAction(a,b){
+  switch(a){
+    case "resume":{
+      const r=resumeInfo();if(r)connectRoom(r.host,r.code,r);return true;
+    }
+    case "host":hostGame();return true;
+    case "join":joinGame();return true;
+    case "solo-setup":case "local-setup":
+      if(!ensureProfile())return true;
+      draft.partner="";panel=a.split("-")[0];break;
+    case "pick":
+      if(!Object.hasOwn(N.modes,b.dataset.game))return true;
+      if(mode==="host"&&G?.hub){toLobby(b.dataset.game);return true}
+      if(panel==="solo"||panel==="local"){
+        mode=panel+"-setup";draft.game=b.dataset.game;draft.name=profile.name;panel="";
+      }
+      break;
+    case "profiles":case "options":case "hosts":case "tonight":case "confirm-stop":case "confirm-end":panel=a;break;
+    case "dismiss":panel="";break;
+    case "profile":{
+      const p=profiles.find(p=>p.id===b.dataset.id);if(p){chooseProfile(p);draft.name=p.name}panel="";break;
+    }
+    case "new-profile":{
+      const name=clean(document.getElementById("newName").value);
+      if(!name||profiles.some(p=>p.name.toLowerCase()===name.toLowerCase())){
+        flash("Choose a new, distinct name.");return true;
+      }
+      chooseProfile({id:rid()+rid(),name,tone:profiles.length%6});draft.name=name;panel="";break;
+    }
+    case "invite":{
+      const url=new URL(location.href);url.hash="join="+code;
+      const text="Join my Trivia Duel room "+code;
+      if(navigator.share)navigator.share({title:"Trivia Duel",text,url:url.href}).catch(()=>{});
+      else if(navigator.clipboard)navigator.clipboard.writeText(url.href).then(()=>flash("Invite link copied."),()=>flash("Share room code "+code));
+      else flash("Share room code "+code);
+      return true;
+    }
+    case "pass":
+      if(mode!=="host"||G.phase!=="lobby"||!online.has(b.dataset.id))return true;
+      night.token=rid();night.offer=b.dataset.id;panel="";publish();
+      {const token=night.token;setTimeout(()=>{
+        if(!changing&&night?.offer&&night.token===token&&mode==="host"){
+          delete night.offer;publish();flash("No reply. You’re still hosting.");
+        }
+      },8000)}
+      break;
+    case "end":endNight();return true;
+    case "leave":
+      if(mode.endsWith("-setup")){panel=mode.split("-")[0];mode="home";break}
+      leave();return true;
+    default:return false;
+  }
+  flashMsg="";render();return true;
+}
+const inviteCode=location.hash.match(/^#join=([A-Z]{4})$/i);
+if(inviteCode)draft.code=inviteCode[1].toUpperCase();
 let lpress=-1e9; // Link Four acts on the press; the click that follows must not reach whatever has replaced the button
 app.addEventListener("pointerdown",e=>{
   const t=e.target.closest('[data-a="ct"]');if(t&&!t.disabled&&!e.button){e.preventDefault();return ctap(t.dataset.p,+t.dataset.k)}
@@ -2017,11 +2282,8 @@ app.addEventListener("click",e=>{
   const a=b.dataset.a;
   if(a==="lclue")return lclue();
   if(isLink(V())&&e.detail&&now()-lpress<500)return;
-  if(a==="host")hostGame();
-  else if(a==="join")joinGame();
-  else if(a==="local-setup"){mode="local-setup";render()}
-  else if(a==="solo-setup"){mode="solo-setup";render()}
-  else if(a==="board"){showBoard=true;window.TDLB&&TDLB.sync();render()}
+  if(nightAction(a,b))return;
+  if(a==="board") {showBoard=true;render()}
   else if(a==="board-back"){showBoard=false;render()}
   else if(a==="solo-start"||a==="local-start"||a==="start")startFromSetup();
   else if(a==="leave")leave();
@@ -2033,7 +2295,7 @@ app.addEventListener("click",e=>{
   else if(a==="clue")useClue();
   else if(a==="commit")dragCommit(false);
   else if(a==="emo"){if(!e.detail)sendEmo(+b.dataset.c)} // taps are handled on pointerdown; this is keyboard
-  else if(a==="game"){draft.game=b.dataset.g;ls.set("game",draft.game);render()}
+  else if(a==="pick")return;
   else if(a==="preview-pack")previewPack(+b.dataset.k);
   else if(a==="build-pack")editPack([]);
   else if(a==="edit-mix")editPack(draft.cats);
@@ -2044,7 +2306,10 @@ app.addEventListener("click",e=>{
   else if(a==="change")toLobby();
 });
 document.addEventListener("keydown",e=>{
-  if(e.target.matches&&e.target.matches("input,select,textarea"))return;
+  if(e.target.matches&&e.target.matches("input,select,textarea")){
+    if(e.target.id==="cd"&&e.key==="Enter")joinGame();return;
+  }
+  if(panel||showBoard||night?.ended||hostLostAt||mode==="guest"&&!HS?.players.some(p=>p.pid===PID))return;
   const s=V();if(!s)return;
   if(s.phase==="question"){
     if(isColor(s)||isLink(s))return;
@@ -2072,7 +2337,7 @@ document.addEventListener("keydown",e=>{
 });
 app.addEventListener("submit",e=>e.preventDefault());
 
-if(window.TDLB){TDLB.onChange(()=>render());TDLB.sync()}
+
 render();
 initRoom();
 // GitHub Pages lets a phone keep its copy of this page for up to 10 minutes, so an update can look missing.
@@ -2086,7 +2351,7 @@ async function freshCheck(){
     if(Date.now()-last<60000)return; // at most one reload a minute, whatever happens
     const a=await(await fetch(u,{cache:"force-cache"})).text(),b=await(await fetch(u,{cache:"reload"})).text();
     if(a===b||!b.includes("Trivia Duel"))return;
-    if(mode==="home"&&!showBoard){sessionStorage.setItem("td.upd",Date.now());location.reload()}else updWaiting=true;
+    if(mode==="home"&&!showBoard&&!busy&&!panel){sessionStorage.setItem("td.upd",Date.now());location.reload()}else updWaiting=true;
   }catch(e){}
 }
 setTimeout(freshCheck,1500);
