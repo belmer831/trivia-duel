@@ -279,7 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=history3">
+<link rel="stylesheet" href="link.css?v=rate1">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
@@ -292,6 +292,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
 <script src="night.js?v=1"></script>
+<script src="ratings.js?v=1"></script>
 <script src="net.js?v=night1"></script>
 <script>
 {
@@ -829,7 +830,10 @@ const linkFile=linkIcon("M3 19V5h7l2 3h9v12H3z M8 14l3 3 5-5");
 const linkClear=linkIcon("M4 13 13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H8l-5-5a2 2 0 0 1 1-3ZM8 9l8 8M9 21h12");
 const linkShuffle=linkIcon("M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3");
 const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i<n?' class="on"':""}></i>`).join("")}</span>`;
-const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${right}</div>`;
+// The local key survives guest reconnection and the transition to the answer screen.
+const ratingKey=s=>[s.gid,s.n,s.cur.b,PID].join(".");
+const canRate=s=>participating(s)&&isLink(s)&&["question","reveal"].includes(s.phase)&&!held(s);
+const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${canRate(s)&&window.LinkRatings?LinkRatings.button(ratingKey(s)):""}${right}</div>`;
 const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
   return `<div class="lplayer" style="--pc:${thcol(s,p)}">${playerTag(p)}${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
@@ -1478,6 +1482,7 @@ function render(){
   if(participating(V())&&!mode.endsWith("setup")&&mode!=="home")cues(V());else setMusicMode("chill");
   if(packDialog.open)syncPackAction();
   const screen=screenKey(),changed=screen!==lastScreen;
+  if(changed||hostLostAt||night?.ended)window.LinkRatings?.close();
   if(changed&&drag)clearDrag();
   lastScreen=screen;
   const html=view();
@@ -2341,6 +2346,13 @@ app.addEventListener("click",e=>{
   const a=b.dataset.a;
   if(a==="lclue")return lclue();
   if(a==="lhistory")return showAttempts();
+  if(a==="lrate"){
+    const s=V();if(!canRate(s))return;
+    const key=ratingKey(s);
+    return LinkRatings.open(key,s.cur.b,()=>{
+      if(canRate(V())&&ratingKey(V())===key)render();
+    });
+  }
   if(isLink(V())&&e.detail&&now()-lpress<500)return;
   if(nightAction(a,b))return;
   if(a==="board") {showBoard=true;render()}
