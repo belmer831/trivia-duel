@@ -9,7 +9,7 @@
 // path, or a relay outage, costs at most one heartbeat instead of losing data.
 // Exposes window.TDNet.join(code, asHost) -> room {presence, onPeers, peers, connected, leave}.
 (() => {
-  const PREFIX = "trivia-duel-v1-";
+  const PREFIX = "trivia-duel-night2-";
   const BROKERS = (window.TD_BROKERS || [
     "wss://mqtt.eclipseprojects.io:443/mqtt",
     "wss://broker.emqx.io:8084/mqtt",
@@ -19,7 +19,7 @@
   const peerOpts = () => Object.assign({ debug: 0 }, window.TD_PEER_OPTS || {});
   const hasPeer = () => typeof Peer === "function";
   const hasMqtt = () => typeof mqtt === "object" && typeof mqtt.connect === "function";
-  const topic = (code, dir) => `trivia-duel-v1/${code}/${dir}`;
+  const topic = (code, dir) => `trivia-duel-night2/${code}/${dir}`;
   const rid = () => Math.random().toString(36).slice(2, 12);
   const merge = (mine, p) => { const m = { ...mine, ...p }; for (const k in p) if (p[k] === null) delete m[k]; return m; };
   const mq = (url) => mqtt.connect(url, { clientId: "td-" + rid(), clean: true, connectTimeout: 8000, reconnectPeriod: 2000, keepalive: 20 });
@@ -53,10 +53,10 @@
       if (!total) return reject(new Error("no transport"));
       const list = () => [{ peer: me, presence: mine }, ...[...guests].map(([id, g]) => ({ peer: id, presence: g.presence }))];
       const room = makeRoom({
-        presence(p) { mine = merge(mine, p); changed(); return Promise.resolve(); },
+        presence(p) { mine = merge(mine, p); sendSoon(); return Promise.resolve(); },
         connected: () => clients.some((c) => c.connected) || conns.size > 0,
         leave() {
-          closed = true; clearInterval(beat);
+          closed = true; clearInterval(beat); clearTimeout(sendT);
           try { peer && peer.destroy(); } catch (e) {}
           for (const c of clients) try { c.end(true); } catch (e) {}
           return Promise.resolve();
@@ -64,12 +64,12 @@
       });
       const send = () => {
         lastSend = Date.now(); seq++;
-        const msg = { t: "peers", host: me, seq, list: list() }, s = JSON.stringify(msg);
+        const msg = { t: "peers", host: me, seq, list: [{peer:me,presence:mine}] }, s = JSON.stringify(msg);
         for (const c of conns) if (c.open) try { c.send(msg); } catch (e) {}
         for (const c of clients) if (c.connected) c.publish(topic(code, "down"), s);
       };
       const sendSoon = () => { // at most ~8 sends a second
-        if (sendT) return;
+        if (closed || sendT) return;
         sendT = setTimeout(() => { sendT = null; send(); }, Math.max(0, 120 - (Date.now() - lastSend)));
       };
       const changed = () => {
@@ -77,7 +77,7 @@
         sendSoon();
       };
       const fromGuest = (d) => {
-        if (!d || typeof d.from !== "string" || d.from.length > 40) return;
+        if (closed || !d || typeof d.from !== "string" || d.from.length > 40) return;
         if (d.t === "bye") { if (guests.delete(d.from)) changed(); return; }
         if (d.t !== "p" || !d.p || typeof d.p !== "object") return;
         const v = +d.v || 0, g = guests.get(d.from);
@@ -86,7 +86,7 @@
         if (v > g.v) { g.v = v; g.presence = d.p; changed(); }
       };
       const up = () => { if (!done) { done = true; resolve(room.api); } };
-      const down = (e) => { failed++; if (!done && failed >= total) { done = true; reject(e || new Error("offline")); } };
+      const down = (e) => { failed++; if (!done && failed >= total) { done = true; room.api.leave(); reject(e || new Error("offline")); } };
 
       const beat = setInterval(() => {
         let gone = false;
@@ -137,7 +137,7 @@
           return Promise.resolve();
         },
       });
-      const sendAll = () => { const m = { t: "p", from: me, v, p: mine }; for (const r of routes) r.send(m); };
+      const sendAll = () => { if(closed)return; const m = { t: "p", from: me, v, p: mine }; for (const r of routes) r.send(m); };
       const fail = (e) => { if (!done) { done = true; closed = true; clearInterval(beat); for (const r of routes) r.close(); reject(e); } };
       const timer = setTimeout(() => fail(new Error("timeout")), 45000);
       const got = (d) => {
@@ -164,7 +164,8 @@
       }
       if (hasPeer()) {
         const peer = new Peer(peerOpts());
-        let conn = null;
+        let conn = null,retry;
+        const reconnect=()=>{clearTimeout(retry);if(!closed)retry=setTimeout(connect,2500)};
         routes.push({
           send: (m) => { if (conn && conn.open) try { conn.send(m); } catch (e) {} },
           close: () => { try { peer.destroy(); } catch (e) {} },
@@ -174,12 +175,12 @@
           conn = peer.connect(PREFIX + code, { reliable: true });
           conn.on("open", () => conn.send({ t: "p", from: me, v, p: mine }));
           conn.on("data", got);
-          conn.on("close", () => { if (!closed) setTimeout(connect, 3000); });
+          conn.on("close", () => { reconnect(); });
           conn.on("error", () => {});
         };
         peer.on("open", connect);
         peer.on("disconnected", () => { if (!closed && !peer.destroyed) try { peer.reconnect(); } catch (e) {} });
-        peer.on("error", () => {});
+        peer.on("error", () => {if(!conn?.open)reconnect()});
       }
       if (!routes.length) fail(new Error("no transport"));
     });
