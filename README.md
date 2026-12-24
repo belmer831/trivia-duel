@@ -50,13 +50,15 @@ The host's page owns the board; a guest's taps show right away and the host sett
 
 A match is 5 boards unless you change it. Works online and solo. Each player needs their own screen. The host (or solo player) picks a difficulty: Easy (everyday groups), Medium (more traps), Hard (real knowledge) or Genius (the link is in the words themselves). Boards live in `links.js`, each with a level `d` from 1 to 4; run `node tools/check-links.js` after adding one to check it has exactly one solution.
 
+All active boards, including the knowledge puzzles and the original five trial themes, share the same rotation. Each deal picks an unseen board from the selected difficulty until that pool is exhausted. For multiplayer the host limits the pool to boards everyone has loaded. Refresh older tabs before joining to get the full set. Replaced versions stay out of play.
+
 ### Optional puzzle ratings
 
 Tap **Rate** on the board or answer screen, then pick Bad (1), Okay (2), Good (3) or Excellent (4). The clock keeps running. Reopen to change a vote. Queued means the phone is waiting for confirmation. The game retries after reconnecting or reopening if browser storage is available. Run `node tools/test-ratings.cjs` to test this locally.
 
 Each play gets a random vote ID per player. Only the vote ID, zero-based board ID, rating and edit number leave the phone for this feature. The service adds the UTC day of first receipt. The game never broadcasts votes to the room. Anyone can submit, so treat ratings as feedback and check for outliers.
 
-For a private audit, use the owner's Sites database connection for **Link Four Ratings**, binding `DB`, table `puzzle_ratings`. Read all pages, skip the all-zero test vote ID and group by `board_id` to look up `LINKS[board_id]`. Count each row once. Review the distribution and sample size alongside each board. The public endpoint only accepts writes. When expanding the bank beyond ID 178, also raise the board limit in the ratings worker.
+For a private audit, use the owner's Sites database connection for **Link Four Ratings**, binding `DB`, table `puzzle_ratings`. Read all pages, skip the all-zero test vote ID and group by `board_id` to look up `LINKS[board_id]`. Count each row once. Review the distribution and sample size alongside each board. The public endpoint only accepts writes. When expanding the bank beyond ID 183, also raise the board limit in the ratings worker.
 
 ## Connections and shared devices
 
