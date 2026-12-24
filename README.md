@@ -44,6 +44,10 @@ The host's page owns the board; a guest's taps show right away and the host sett
 3. You see how many groups the other players have found, never which ones. Once three groups are found, the last one fills itself in.
 4. The first to find all four wins the board (a round coin), and the most boards wins the match. Solving scores 1,000 plus up to 1,000 for speed; an unsolved board scores 200 per group found. Points break ties.
 
+**History** keeps missed sets on your own device for the current board. Select one or two words to underline other words you tried with that exact selection. Each matching attempt stays together beneath the grid. Select three words and a dimmed tile with a red × would repeat a miss. Tapping it keeps your three choices. Shuffle and Clear preserve history. Solving a group removes obsolete suggestions from the grid, while History retains the complete attempts.
+
+**Clue** reveals the category of one selected word. It costs 15, 20, 30, 40 or 60 seconds on a 2, 3, 4, 5 or 8 minute board. Each new category is charged once. Select a bookmarked word again or open History to reread a clue. The clock continues while viewing History. Clues and guesses stay private, and only your own clock and finish time include the cost.
+
 A match is 5 boards unless you change it. Works online and solo. Each player needs their own screen. The host (or solo player) picks a difficulty: Easy (everyday groups), Medium (more traps), Hard (real knowledge) or Genius (the link is in the words themselves). Boards live in `links.js`, each with a level `d` from 1 to 4; run `node tools/check-links.js` after adding one to check it has exactly one solution.
 
 ## Connections and shared devices
@@ -58,6 +62,7 @@ With Node, Playwright and Chromium installed, run these from the repository root
 ```sh
 node tools/test-night.cjs
 node tools/test-night.cjs --capacity
+node tools/test-night.cjs --history
 ```
 
 The tests use isolated browser contexts, a local MQTT simulation and accelerated game steps. They exercise room transitions and scoring without contacting live players. Before releasing, also check real phones on separate networks, including locking and reopening a guest phone and transferring hosting.

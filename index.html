@@ -279,7 +279,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=trace1">
+<link rel="stylesheet" href="link.css?v=history3">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
@@ -719,7 +719,7 @@ const ltime=ms=>ms<60000?(ms/1000).toFixed(1)+"s":Math.floor(ms/60000)+":"+((ms%
 let LK={k:""};
 function lmine(s){
   if(LK.k!==qKey){const pr=s.cur.pr[PID]||{f:[],x:0},f=[...pr.f];
-    LK={k:qKey,f,x:pr.x,o:s.cur.o.filter(k=>!f.includes(k>>2)),sel:[],until:0,tried:[],wrong:[],msg:"",clue:null}}
+    LK={k:qKey,f,x:pr.x,o:s.cur.o.filter(k=>!f.includes(k>>2)),sel:[],until:0,tried:[],wrong:[],msg:"",hints:[],spent:0}}
   return LK;
 }
 const llocked=()=>now()<LK.until;
@@ -729,31 +729,56 @@ const lcanGive=s=>lopen(s)&&(s.players.length===1||s.players.some(p=>p.pid!==PID
 const LCOST={120:15,180:20,240:30,300:40,480:60};
 const lcost=s=>LCOST[s.set.t]??Math.round(s.set.t/8);
 // Only this player's elapsed time changes. The host still waits for everyone else's full clock.
-const lelapsed=()=>now()-t0+(LK.k===qKey&&LK.clue?LK.clue.cost*1000:0);
+const lelapsed=()=>now()-t0+(LK.k===qKey?LK.spent||0:0)*1000;
+const lhint=(m,k)=>m.hints.find(h=>h.k===k);
+function lcanClue(s,m,left){
+  return m.sel.length===1&&!lhint(m,m.sel[0])&&left>lcost(s)*1000&&!llocked();
+}
+// Multi-select taps give guidance without buying a clue or changing the board.
+let ltip=null;
 function lclue(){
   const s=V();if(!lopen(s))return;
-  const m=lmine(s),cost=lcost(s),left=(s.set.t-cost)*1000-lelapsed();
-  if(m.clue||left<=0||llocked())return;
-  // The final group is automatic, so even with three picks there is a fresh pair.
-  const groups=[0,1,2,3].map(g=>m.o.filter(k=>(k>>2)===g&&!m.sel.includes(k))).filter(a=>a.length>=2);
-  if(!groups.length)return;
-  // Keep the pair local. Only the adjusted finish time goes into the normal answer.
-  m.clue={pair:cmix(groups[crnd(groups.length)]).slice(0,2),cost,at:now()};
+  const m=lmine(s),left=s.set.t*1000-lelapsed();
+  if(m.sel.length>1){
+    const notice=ltip={board:m};
+    render();
+    setTimeout(()=>{
+      if(ltip!==notice)return;
+      ltip=null;
+      if(m===LK&&lopen(V()))render();
+    },2200);
+    return;
+  }
+  if(!lcanClue(s,m,left))return;
+  // Do not expose the other members by enabling or disabling the button on unmarked words.
+  const k=m.sel[0],g=k>>2,cost=m.hints.some(h=>h.g===g)?0:lcost(s);
+  m.hints.push({k,g,cost});
+  m.spent+=cost;
   m.msg="";m.wrong=[];
   clearTimeout(timeoutT);
-  timeoutT=setTimeout(()=>{if(LK===m&&m.k===qKey&&lopen(V()))pickAnswer(PID,-1)},Math.ceil(left));
+  timeoutT=setTimeout(()=>{if(LK===m&&m.k===qKey&&lopen(V()))pickAnswer(PID,-1)},Math.ceil(left-cost*1000));
   sfx("collect");render();
 }
+// Stable tile IDs, never grid coordinates. Each row remains one real failed set.
+function lmatches(m){
+  if(!m.sel.length)return [];
+  return m.tried.map(key=>key.split(",").map(Number))
+    .filter(a=>m.sel.every(k=>a.includes(k))&&a.every(k=>m.o.includes(k)))
+    .map(a=>a.filter(k=>!m.sel.includes(k))).reverse();
+}
+const lnear=a=>a.some(k=>a.filter(x=>(x>>2)===(k>>2)).length===3);
 function ltap(k){
   const s=V();if(!lopen(s))return;const m=lmine(s);if(!m.o.includes(k))return;
   const ms=lelapsed();if(ms>=s.set.t*1000)return pickAnswer(PID,-1);
-  m.wrong=[];
+  ltip=null;m.wrong=[];
   if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return render()}
   if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
+  if(m.sel.length===3&&m.tried.includes([...m.sel,k].sort((a,b)=>a-b).join())){
+    sfx("half");return; // Exact repeats keep the three selections, clock and miss count intact.
+  }
   m.sel.push(k);if(!llocked())m.msg="";
   if(m.sel.length<4){sfx("lock");return render()}
   const four=[...m.sel].sort((a,b)=>a-b),key=four.join();m.sel=[];
-  if(m.tried.includes(key)){m.msg="You already tried those four";sfx("half");return render()}
   const n=[0,1,2,3].map(g=>four.filter(x=>x>>2===g).length),g=n.indexOf(4);
   if(g<0){
     m.tried.push(key);m.x++;m.until=now()+LLOCK;m.wrong=four;m.wak="lw:"+qKey+":"+m.x;fresh(m.wak,0);
@@ -779,7 +804,8 @@ function lsync(ms){ // report progress, and the finish time once all four are fo
 }
 function lact(a){
   const s=V();if(!lopen(s))return;const m=lmine(s);
-  if(a==="lclear")m.sel=[];
+  ltip=null;
+  if(a==="lclear"){m.sel=[];if(!llocked())m.msg=""}
   else if(a==="lshuffle")cmix(m.o);
   sfx("tick");
   render();
@@ -814,50 +840,75 @@ function lspin(s){
   const goal=s.players.length>1?"First to find all four groups wins.":"Find all four groups before time runs out.";
   return `<section class="lk lintro">${lboardTop(s)}
 <div class="lready"><h2>Get ready…</h2>
-<p>Tap four related words at a time.</p>
+<p>Tap four related words. Select just one for a category clue.</p>
 <p>${goal}</p></div></section>`;
 }
-// Resume the short reveal after a multiplayer repaint without replaying it.
-function drawThread(){
-  const age=now()-LK.clue.at;
-  if(age>=1600||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const grid=app.querySelector(".lgrid"),pins=grid?.querySelectorAll(".lpin");
-  if(pins?.length!==2)return;
-  const [a,b]=Array.from(pins,p=>p.getBoundingClientRect()),r=grid.getBoundingClientRect();
-  const dx=b.left-a.left,dy=b.top-a.top;
-  const thread=document.createElement("i");
-  thread.className="lthread";
-  thread.style.cssText=`left:${a.left+a.width/2-r.left}px;top:${a.top+a.height/2-r.top}px;width:${Math.hypot(dx,dy)}px;transform:rotate(${Math.atan2(dy,dx)}rad)`;
-  grid.style.setProperty("--trace-delay",-age+"ms");
-  grid.append(thread);
+const lhistory=document.createElement("dialog");
+lhistory.id="lhistory";
+lhistory.setAttribute("aria-labelledby","lhtitle");
+document.body.append(lhistory);
+const lnames=(s,ids)=>ids.map(k=>esc(lword(s,k))).join(" + ");
+function showAttempts(){
+  const s=V();if(!lopen(s)||lhistory.open)return;
+  const m=lmine(s);
+  const hints=m.hints.map(h=>`<li>${esc(lword(s,h.k))} · <b>${esc(lgroup(s,h.g)[0])}</b></li>`);
+  const rows=m.tried.slice().reverse().map(key=>{
+    const ids=key.split(",").map(Number);
+    return `<li>${lnames(s,ids)}<small>${lnear(ids)?"Three fit":"Not a group"}</small></li>`;
+  });
+  lhistory.innerHTML=`<div class="lhhead"><h2 id="lhtitle">History</h2><span id="lhclock">${lclock(Math.max(0,s.set.t*1000-lelapsed()))}</span>
+    <form method="dialog"><button autofocus>Close</button></form></div>
+    <div class="lhbody">${hints.length?`<h3>Category clues</h3><ul>${hints.join("")}</ul>`:""}
+    <h3>Missed sets · ${rows.length}</h3>
+    <p>${rows.length?"A red underline marks words tried together. A red × marks a fourth word that would repeat a miss.":"Your missed sets will appear here. Select one word to reveal its category with Clue."}</p>
+    <ul>${rows.join("")}</ul></div>`;
+  lhistory.showModal();
 }
 function lquestion(s){
   const m=lmine(s),lock=llocked(),done=!!myAns;
   const rival=s.players.find(p=>p.pid!==PID&&lcount(s,p)===4);
   const shake=m.wrong.length&&fresh(m.wak,LWRONG),cost=lcost(s);
-  const pair=m.clue?.pair||[];
-  const tiles=done?"":m.o.map(k=>{const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k),pin=pair.includes(k);
-    return `<button class="lt${lsize(w)}${pin?" pinned":""}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}"><span class="lword">${esc(w)}</span>${pin?'<i class="lpin" aria-hidden="true"></i><span class="lreader"> · Clue pair</span>':""}</button>`}).join("");
-  let msg="Tap four words that belong together";
+  const matches=lmatches(m),marked=new Set(matches.flat()),count=m.sel.length;
+  const focus=count===1&&lhint(m,m.sel[0]);
+  const tiles=done?"":m.o.map(k=>{
+    const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k);
+    const repeat=marked.has(k)&&count===3,prior=marked.has(k)&&!repeat,hint=lhint(m,k);
+    const note=repeat?"Would repeat a missed set":prior?"Previously tried with this selection":"";
+    return `<button class="lt${lsize(w)}${prior?" prior":""}${repeat?" repeat":""}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}" ${repeat?'aria-disabled="true"':""}>
+      <span class="lword">${esc(w)}</span>${hint?'<i class="lhmark" aria-hidden="true"></i><span class="lreader"> · Category revealed</span>':""}${note?`<span class="lreader"> · ${note}</span>`:""}</button>`;
+  }).join("");
+  let msg="Tap four related words";
   if(done)msg=m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here";
-  else if(lock)msg=`<span>${esc(m.msg)} · <span id="lwait"></span></span><small>${m.sel.length===3?"Wait to pick the fourth word":"You can still pick three while you wait."}</small>`;
-  else if(m.sel.length)msg=`${lpips(m.sel.length)}Pick ${["","three","two","one"][m.sel.length]} more`;
+  else if(ltip?.board===m)msg='<strong class="lhlabel">Select only one word</strong>';
+  else if(lock)msg=`<span>${esc(m.msg)} · <span id="lwait"></span></span><small>${count===3?"Wait to pick the fourth word":"You can still pick three while you wait."}</small>`;
+  else if(focus)msg=`<strong class="lhlabel">${esc(lgroup(s,focus.g)[0])}</strong>`;
+  else if(count===3&&matches.length)msg="× would repeat a miss";
+  else if(count)msg=`${lpips(count)}Pick ${["","three","two","one"][count]} more`;
   else if(m.msg)msg=esc(m.msg);
   else if(rival)msg=`${esc(rival.name)} solved it! Keep going`;
-  else if(pair.length&&m.o.includes(pair[0]))msg="The pinned words go together";
+  const sets=!lock&&!done&&count<3&&matches.length?`<div class="lsets" tabindex="0" aria-label="Tried together">${matches.map(a=>`<span>${lnames(s,a)}</span>`).join("")}</div>`:"";
+  const tip=sets||(!count&&!lock&&!done?'<small>Select one word for a category clue</small>':"");
   return `<section class="lk lplay">${lboardTop(s)}
 <div class="lboard lgrid">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
-<p class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</p>
-${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns"><button class="btn2" data-a="lclear" ${m.sel.length?"":"disabled"}>${linkClear}Clear All</button><button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button><button type="button" class="btn2" id="lclue" data-a="lclue" ${m.clue?"disabled":`aria-label="Reveal two related words for ${cost} seconds, once per board"`}>${clueIcon}${m.clue?"Clue used":`Clue <small>−${cost}s</small>`}</button></div>`}</section>`;
+<div class="lfeedback">
+  <div class="lstatus"><div class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</div>${tip}</div>
+  ${done?"":`<button class="lhcount" data-a="lhistory" aria-label="History, ${m.tried.length} missed sets">History <b>${m.tried.length}</b></button>`}
+</div>
+${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
+  <button class="btn2" data-a="lclear" ${count?"":"disabled"}>${linkClear}Clear All</button>
+  <button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>
+  <button type="button" class="btn2${count>1?" guide":""}" id="lclue" data-a="lclue" disabled aria-label="${focus?"Category revealed":count===1?`Reveal the category of ${lnames(s,m.sel)} for ${cost} seconds`:"Clue · Select only one word"}">${clueIcon}${focus?"Revealed":`Clue <small>−${cost}s</small>`}</button>
+</div>`}</section>`;
 }
+
 function lreveal(s){
   const win=s.players.length>1?roundWinner(s,s.round-1):null,me=s.players.find(p=>p.pid===PID),end=s.round>=s.set.rounds;
   const solved=p=>p.a&&p.a.c===0;
   const title=s.players.length<2?(solved(me)?"Solved it!":me.a&&me.a.ms>=s.set.t*1000?"Time's up!":"Here's the answer")
     :!win?"Nobody takes this board":win.pid===PID?"You win this board!":esc(win.name)+" wins this board!";
   const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
-    const cost=p===me&&LK.k===qKey&&LK.clue?.cost;
-    return `<div class="lrow" style="--pc:${thcol(s,p)}">${playerTag(p)}<span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s clue included`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
+    const cost=p===me&&LK.k===qKey&&LK.spent;
+    return `<div class="lrow" style="--pc:${thcol(s,p)}">${playerTag(p)}<span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s spent on clues`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
   return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
 <div class="lnote"><b>${llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
@@ -1200,7 +1251,10 @@ function onState(){
       if(saved?.key===k&&saved.pid===PID){
         t0-=Math.max(0,Date.now()-saved.at);
         myAns=saved.ans;
-        if(saved.lk){LK=saved.lk;LK.until=0;if(LK.clue)LK.clue.at=-1e6}
+        if(saved.lk){
+          LK=saved.lk;LK.until=0;LK.wrong=[];LK.hints??=[];
+          LK.spent??=LK.clue?.cost||0; // A prior build may already have charged for its pair clue.
+        }
         if(isDrag(s))myRp=saved.rp||s.rp||[];
       }
       const me=s.players.find(p=>p.pid===PID);
@@ -1251,7 +1305,12 @@ function paintTimer(){
   const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(isLink(s)?lelapsed():now()-t0)));
   if(isLink(s)){
     const clue=document.getElementById("lclue");
-    if(clue)clue.disabled=!!LK.clue||left<=lcost(s)*1000||llocked();
+    if(clue){
+      clue.disabled=LK.sel.length<=1&&!lcanClue(s,LK,left);
+      const price=clue.querySelector("small");
+      if(price)price.textContent=left<=lcost(s)*1000?"Too late":`−${lcost(s)}s`;
+    }
+    const clock=document.getElementById("lhclock");if(clock)clock.textContent=lclock(left);
   }
   const bar=document.getElementById("tbar"),num=document.getElementById("tnum");
   if(bar)bar.style.width=(left/T*100)+"%";
@@ -1432,7 +1491,7 @@ function render(){
     const previousY=scrollY;
     const f=document.activeElement,fid=f&&f.id,sel=f&&f.selectionStart;
     app.innerHTML=html;last=html;document.body.classList.toggle("thm",!!app.querySelector(".card.th"));setEl(app);paintTimer();
-    if(isLink(V())&&LK.clue)drawThread();
+    if(lhistory.open&&(!lopen(V())||changed||hostLostAt))lhistory.close();
     const draw=app.querySelector(".coin-stage:not(.landed)");
     if(draw)runSpin(draw,V());
     if(fid&&!changed){const e=document.getElementById(fid);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(sel,sel)}catch(x){}}}
@@ -1833,7 +1892,7 @@ function lobby(s){
   const title=N.modes[opt.game][0];
   const summary=link?`${lname(s)} · ${opt.rounds} board${opt.rounds===1?"":"s"} · ${opt.t/60} min each`:
     `${opt.rounds} × ${opt.per} ${word?"words":color?"patterns":"questions"} · ${opt.t}s`;
-  const detail=link?"Tap four related words. Find all four groups before anyone else.":
+  const detail=link?"Find all four groups first. Select one word for a category clue.":
     color?"Tap the five runes in order. Match both the symbol and the color.":
     word?"Take turns finding the meaning and matching the roots.":
     `${esc(pack?.name|| (cats.length===24?"All categories":cats.length+" categories"))} · Faster correct answers earn more points.`;
@@ -2281,6 +2340,7 @@ app.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");if(!b||b.disabled)return;
   const a=b.dataset.a;
   if(a==="lclue")return lclue();
+  if(a==="lhistory")return showAttempts();
   if(isLink(V())&&e.detail&&now()-lpress<500)return;
   if(nightAction(a,b))return;
   if(a==="board") {showBoard=true;render()}

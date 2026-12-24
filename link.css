@@ -239,34 +239,56 @@ main:has(> .lk) {padding:0}
   .lt.on::after {bottom:7%}
 }
 
-/* Trace a link. Brass pins stay with the words when the board is shuffled. */
-.lgrid {position:relative}
+/* The thread remembers a combination. Only an exact repeat gets a cross. */
 .lreader {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.lt.pinned {outline:2px solid #ffbf39;outline-offset:-2px}
-.lt.pinned:not(.on):not(.bad) {background-color:#ffd27d;background-image:linear-gradient(#ffecaf,#ffcf70)}
-.lt.pinned.on::before {display:none}
-.lpin {
-  position:absolute;top:-3px;left:50%;transform:translateX(-50%);z-index:2;
-  width:15px;height:15px;border-radius:50%;border:1px solid #7e420e;pointer-events:none;
-  background:radial-gradient(circle at 32% 23%,#fffbe5 4%,#ffdc65 22%,#cc7822 57%,#82400d 75%,#ffd55d);
-  box-shadow:0 0 0 2px #a81e26,1px 3px 4px #51240788
+.lt.prior::after {
+  content:"";position:absolute;bottom:12%;left:22%;width:56%;height:3px;border-radius:4px;
+  background:repeating-linear-gradient(90deg,#bc2030 0 7px,transparent 7px 10px)
 }
-.lthread {
-  position:absolute;pointer-events:none;z-index:1;height:2.5px;margin-top:-1.25px;
-  transform-origin:0 50%;background:#ea192d;border-radius:2px;box-shadow:0 1px 2px #50061288;
-  animation:thread-draw 1.6s var(--trace-delay) both
+.lt.repeat {background:#c6ac8d;color:#5c4338;box-shadow:0 3px #75523d,inset 0 0 0 1px #e6c6a0;cursor:default}
+.lt.repeat::after {
+  content:"×";position:absolute;right:2px;top:-3px;width:18px;height:18px;border-radius:50%;
+  color:#bb1025;background:#fff4dc;font:900 19px/17px Nunito,sans-serif;box-shadow:0 1px 3px #53111855
 }
-.lgrid:has(.lthread) .lword {position:relative;z-index:2}
-.lgrid:has(.lthread) .lt.pinned:not(.bad) {animation:thread-pulse 1.6s var(--trace-delay) both}
-@keyframes thread-draw {
-  from {clip-path:inset(-3px 100% -3px -3px)}
-  28%,65% {clip-path:inset(-3px);opacity:1}
-  to {clip-path:inset(-3px);opacity:0}
+.lhmark {position:absolute;left:4px;top:0;width:10px;height:13px;background:#ed9c23;clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
+/* Reserve the same space for idle instructions, attempts, category and selection tips. */
+.lfeedback {box-sizing:border-box;flex:none;display:flex;align-items:center;gap:8px;height:79px;padding:8px 0 4px}
+.lstatus {flex:1;min-width:0;max-height:100%;overflow-y:auto;scrollbar-width:none;text-align:center;font:800 13px/1.2 Nunito,sans-serif;color:#f1d7bc}
+.lstatus>small {display:block;font-size:13px;margin-top:3px}
+.lk .lstatus .lmsg {min-height:0;padding:0;font-size:15px;color:#fff9ef;gap:6px}
+.lk .lstatus .lmsg.lock {color:#ffbbb2}
+.lhlabel {color:var(--sun);font-weight:900}
+.lsets {display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;margin-top:3px;scrollbar-width:none;overscroll-behavior-inline:contain}
+.lsets::-webkit-scrollbar,.lstatus::-webkit-scrollbar {display:none}
+.lsets span {flex:none;white-space:nowrap;padding:4px 8px;background:#170d1566;border-radius:6px;border-bottom:2px dashed #fe746a}
+.lsets span:only-child {margin:auto}
+.lhcount,#lhistory button {border:1px solid #f3bf894d;border-radius:12px;background:#31191bbb;color:#ffe8c5;min-height:44px;padding:0 10px;font:900 14px Nunito,sans-serif}
+.lhcount b {color:#ffce79;margin-left:3px}
+#lhistory {width:min(92vw,420px);max-height:78dvh;padding:0;border:1px solid #ba8056;border-radius:18px;background:#331e23;color:#fff4df;font:800 16px/1.35 Nunito,sans-serif;overflow:auto;margin:auto}
+#lhistory::backdrop {background:#11090ac9}
+.lhhead {position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:14px;background:#562e2b}
+#lhistory h2 {font:24px var(--display);margin:0 auto 0 0}
+#lhclock {color:#ffd079;font-variant-numeric:tabular-nums}
+.lhbody {padding:0 16px 12px}
+#lhistory h3 {margin:16px 0 4px;color:#ffc983;font-size:18px}
+#lhistory p {font-size:14px;color:#efd4c1;margin:0}
+#lhistory ul {list-style:none;padding:0;margin:8px 0}
+#lhistory li {border-top:1px dashed #c27864;padding:10px 0}
+#lhistory small {display:block;color:#ffb09f;margin-top:3px}
+@media(max-height:735px){
+  .lfeedback {height:67px;padding-block:5px}
+  .lstatus>small,.lsets,.lmsg small {font-size:12px}
+  .lhlabel {font-size:14px}
+  .lsets span {padding-block:2px}
+  .lt.prior::after {bottom:7%}
 }
-@keyframes thread-pulse {
-  18%,54% {box-shadow:0 0 0 3px #ffe58d,0 0 17px 6px #ffba32d6}
+@media(max-width:360px){
+  .lhcount {font-size:12px;padding-inline:6px}
+  .lk .lstatus .lmsg {font-size:14px}
+  .lmsg .lpips i {width:8px;height:8px}
 }
 .lbtns #lclue {flex:1.15;background:linear-gradient(#ffe099,#ffbe5f);color:#492513;box-shadow:0 4px #99551a}
+#lclue.guide {opacity:.78}
 #lclue small {font:900 13px Nunito,sans-serif}
 #lgive {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
 #lgive:active {background:#9c303c;color:white}
