@@ -276,6 +276,8 @@ background:var(--th-bg,#0f3d4b);color:#fff;min-height:min(calc(100svh - 84px),98
 body.thm header{background:#1c2766;color:#fff}body.thm #pill{display:none}body.thm main{padding:0}
 body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box-shadow:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.lk p.lprompt {margin:0 0 9px;color:#ffdfac;font:900 clamp(13px,3.9vw,16px)/1.24 Nunito,sans-serif;text-align:center;text-wrap:balance}
+.lk.lresult p.lprompt {margin:0}
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
@@ -288,7 +290,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
 <script src="words.js"></script>
-<script src="links.js?v=5"></script>
+<script src="links.js?v=6"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
 <script src="night.js?v=1"></script>
@@ -691,7 +693,7 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</d
 const isLink=s=>!!(s&&s.set&&s.set.game==="link");
 const LLOCK=2000,LSPIN=3500,LWRONG=900;
 // Difficulty order matches each board's d in links.js.
-const LLEVELS=[["Easy","Everyday topics"],["Medium","Overlapping groups"],
+const LLEVELS=[["Easy","Everyday topics"],["Medium","Traps & topics"],
   ["Hard","Specialized topics"],["Genius","Puns & hidden words"]];
 const llevel=s=>LLEVELS[(s&&s.set&&s.set.lv)-1]?s.set.lv:1,lname=s=>LLEVELS[llevel(s)-1][0];
 let lused=new Set(ls.get("lseen",[]));
@@ -839,7 +841,11 @@ const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplay
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
 const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
 // Keep the board header still while the instructions give way to the tiles.
-const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}`;
+const lprompt=s=>{
+  const question=LINKS[s.cur.b].prompt;
+  return question?`<p class="lprompt">${esc(question)}</p>`:"";
+};
+const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}${lprompt(s)}`;
 function lspin(s){
   const goal=s.players.length>1?"First to find all four groups wins.":"Find all four groups before time runs out.";
   return `<section class="lk lintro">${lboardTop(s)}
@@ -913,9 +919,9 @@ function lreveal(s){
   const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
     const cost=p===me&&LK.k===qKey&&LK.spent;
     return `<div class="lrow" style="--pc:${thcol(s,p)}">${playerTag(p)}<span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s spent on clues`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
-  return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}
+  return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}${lprompt(s)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
-<div class="lnote"><b>${llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
+<div class="lnote"><b>${LINKS[s.cur.b].prompt?"Did you know?":llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
 }
 
 // ---- engine (runs on host or local device) ----
