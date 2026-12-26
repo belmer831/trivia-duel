@@ -278,6 +278,32 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .lk p.lprompt {margin:0 0 9px;color:#ffdfac;font:900 clamp(13px,3.9vw,16px)/1.24 Nunito,sans-serif;text-align:center;text-wrap:balance}
 .lk.lresult p.lprompt {margin:0}
+/* Shared rune race: short claim badges, protected reforge, and rival trays. */
+.ccontrols{gap:6px;flex-wrap:nowrap}
+.cpanes.two .ccontrols{flex-wrap:wrap}
+.cpanes.two .cforge{order:3;flex-basis:100%}
+.cforge{font-size:13px;min-height:34px;padding:5px 10px;color:#ffe2a3;background:#382e24;border:1px solid #a6854c;border-radius:9px;white-space:nowrap}
+.cforge:disabled{opacity:.48}
+.rune-social .cboard{max-width:min(100%,clamp(184px,calc(100svh - 230px - var(--rival-h)),344px))}
+.ct.claiming{outline:2px solid #e6c17a;outline-offset:-2px}
+.ct.claiming:disabled{opacity:.65}
+.cclaimbadge{position:absolute;z-index:5;display:flex;align-items:center;gap:2px;pointer-events:none;padding:2px 4px;border:1px solid #f4d79866;border-radius:12px;background:#151b24ee;color:#fff6df;font:800 11px Nunito,sans-serif;white-space:nowrap;animation:cclaimfloat 1.05s var(--el,0s) both;transform:translateY(calc(-5px + var(--offset)*20px))}
+@keyframes cclaimfloat{0%{opacity:0;translate:0 4px}15%,78%{opacity:1;translate:0 -2px}100%{opacity:0;translate:0 -12px}}
+.crivals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
+.crival{min-width:0;min-height:50px;padding:4px 6px;background:#262d38;border:1px solid #414955;color:#eee7d7;border-radius:9px;text-align:left}
+.crival:disabled{opacity:1}
+.crival.stealable{border-color:#efbb63;background:#3e3025;box-shadow:inset 0 0 0 1px #efbb63}
+.crivalname{display:flex;gap:4px;align-items:center;font-size:11px;line-height:1;min-width:0}
+.crivalname>span:not(.badge){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.crivalname>b{font-size:10px;color:#e8c27a}
+.crivaltray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-top:3px}
+.crivaltray .ct{position:relative;min-width:0;padding:2px;border-radius:5px;box-shadow:none;aspect-ratio:1;max-height:25px;opacity:.45}
+.crivaltray .ct.got{opacity:1}
+.crivaltray .ct.cur{outline:1px solid #e8c27a;opacity:1}
+.crivaltray .ct.target{outline:2px solid #ffb64d;box-shadow:0 0 5px #ffb64d}
+.crivaltray .ct.warded:after{content:"🔒";position:absolute;font-size:10px;color:#ffe2a3;right:0;bottom:0}
+.cstealnotice{position:fixed;bottom:14px;left:50%;translate:-50% 0;z-index:8;max-width:90vw;display:flex;gap:5px;align-items:center;background:#3b2d20;color:#ffe8b3;border:1px solid #aa8045;border-radius:12px;padding:8px 12px;font:800 13px Nunito,sans-serif;pointer-events:none;animation:cstealnotice 1.6s var(--el,0s) both}
+@keyframes cstealnotice{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
@@ -541,7 +567,7 @@ const qOf=c=>{const r=QBANK[c.cat][c.id];return{q:r[0],ch:[r[1],r[2],r[3],r[4]],
 const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*10:0;
 
 // ---- Color Scramble: each player gets a 5-stone pattern (rune + colour, CLEN) to tap in order on a 4x4 board.
-// Every tile you tap is yours: it leaves the board and a new tile falls into its spot a moment later.
+// Online a stone remains claimable for a short grace period; the host settles all claims and falls.
 // Online, everyone shares one board and patterns overlap, so you can take a tile someone else needs.
 // A wrong tap costs 4 s (Brent: no strikes, the time penalty is enough). Scored on time, like trivia.
 const isColor=s=>!!(s&&s.set&&s.set.game==="color");
@@ -550,7 +576,7 @@ const isColor=s=>!!(s&&s.set&&s.set.game==="color");
 const CCOL=[["ember","#ff7a45"],["frost","#5cd0ff"],["moss","#7ee07e"],["violet","#c99bff"]];
 const CRUNE=[["Fehu","cattle, wealth","M9 3v18M9 9l7-5M9 14l7-5"],["Raidho","ride, journey","M8 3v18M8 3l7 4.5L8 12l8 9"],
   ["Gebo","gift","M6 3l12 18M18 3L6 21"],["Dagaz","day, dawn","M5 4v16L19 4v16z"]];
-const CN=CCOL.length*CRUNE.length,CLEN=5,CPEN=4000,CBIAS=.4,CW=4;
+const CN=CCOL.length*CRUNE.length,CLEN=5,CPEN=4000,CBIAS=.4,CW=4,CGRACE=350,CFORGE=3000;
 // a tapped tile leaves the board: the tiles above it in that column fall one row, and a new tile goes in at the top
 function cdrop(b,ci,nt){const c=ci%CW;for(let r=Math.floor(ci/CW);r>0;r--)b[r*CW+c]=b[(r-1)*CW+c];b[c]=nt}
 const crune=id=>CRUNE[Math.floor(id/CCOL.length)],ccol=id=>CCOL[id%CCOL.length];
@@ -560,7 +586,7 @@ const crnd=k=>Math.floor(Math.random()*k);
 const cmix=a=>{for(let i=a.length-1;i>0;i--){const j=crnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const bkey=pid=>mode==="local"?pid:"_"; // one shared board, except on one screen where each player has their own
 function cpick(players){
-  const pats=[],cur={pats,bd:{},pr:{},u:0};
+  const pats=[],cur={pats,bd:{},pr:{},u:0,ver:2,events:[]};
   players.forEach((_,p)=>{const a=[];
     if(p>0&&mode!=="local"){const prev=pats[crnd(p)];a.push(prev[crnd(CLEN)])} // share a tile with someone else's pattern
     while(a.length<CLEN){const t=crnd(CN);if(!a.includes(t))a.push(t)}
@@ -569,7 +595,7 @@ function cpick(players){
   const fill=need=>{const n=CW*CW,c=cmix([...new Set(need)]).slice(0,n),free=[...Array(CN).keys()].filter(t=>!need.includes(t));
     while(c.length<n)c.push(free.length?free[crnd(free.length)]:crnd(CN));return cmix(c).map(t=>({t,k:++cur.u}))};
   if(mode==="local")players.forEach((p,i)=>cur.bd[p.pid]=fill(pats[i]));else cur.bd["_"]=fill(pats.flat());
-  players.forEach(p=>cur.pr[p.pid]={i:0,pen:0,x:0,sq:0,st:0});
+  players.forEach(p=>cur.pr[p.pid]={i:0,pen:0,x:0,sq:0,st:0,take:[],forgeAt:-CFORGE});
   return cur;
 }
 const cpat=(s,pid)=>{const i=Math.max(0,s.players.findIndex(p=>p.pid===pid));return s.cur.pats[i%s.cur.pats.length]};
@@ -577,25 +603,119 @@ const cmine=s=>mode==="local"?s.players.map(p=>p.pid):[PID]; // the players this
 // a guest's taps go to the host; until the host answers, they show here as already taken
 let CP={k:"",s:0,t:[],st:0,lost:0};
 const cpend=()=>{if(CP.k!==qKey)CP={k:qKey,s:0,t:[],st:-1,lost:0};return CP};
+function cpending(s,pid,a){
+  return mode==="guest"&&pid===PID&&cpend().t.some(t=>t.s>(s.cur.pr[pid]?.sq||0)&&t.a===a);
+}
 function cview(s,pid){
-  const pr=(s.cur.pr||{})[pid]||{i:0,pen:0,x:0,sq:0,st:0},b=s.cur.bd[bkey(pid)]||[],v={i:pr.i,pen:pr.pen,x:pr.x,st:pr.st,b};
+  const pr=(s.cur.pr||{})[pid]||{i:0,pen:0,x:0,sq:0,st:0},b=s.cur.bd[bkey(pid)]||[],v={i:pr.i,pen:pr.pen,x:pr.x,st:pr.st,b,tapped:new Set()};
   if(mode==="guest"&&pid===PID){const pat=cpat(s,pid);v.b=b.slice();
-    for(const t of cpend().t)if(t.s>pr.sq){const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===t.k);
-      if(ci>=0){if(v.b[ci].t===pat[v.i])v.i++;else{v.pen+=CPEN;v.x++}cdrop(v.b,ci,{ph:1,k:"p"+t.s})}}}
+    for(const t of cpend().t)if(t.s>pr.sq&&!t.a){const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===t.k);
+      if(ci<0||v.tapped.has(t.k))continue;
+      const c=v.b[ci],ok=c.t===pat[v.i];if(Number.isInteger(t.want)&&t.want!==pat[v.i]||c.claim?.seen.includes(pid)||c.claim&&!ok)continue;
+      if(ok)v.i++;else{v.pen+=CPEN;v.x++}
+      if(s.cur.ver>=2)v.tapped.add(t.k);else cdrop(v.b,ci,{ph:1,k:"p"+t.s});
+    }}
   const p=s.players.find(x=>x.pid===pid);v.done=v.i>=CLEN||!!(p&&p.a);
   return v;
 }
 const cleft=(s,pid)=>Math.max(0,s.set.t*1000-(now()-t0)-cview(s,pid).pen);
-// host / one device: apply a tap to the board
-function capply(pid,k,ms){
-  const p=G.players.find(x=>x.pid===pid);if(!p||p.a||G.phase!=="question")return;
-  const pr=G.cur.pr[pid],key=bkey(pid),b=G.cur.bd[key],ci=b.findIndex(c=>c&&c.k===k);
-  if(ci<0){pr.st++;return}                       // someone else got there first (or it moved and was taken)
-  const t=b[ci].t;
-  if(t===cpat(G,pid)[pr.i])pr.i++;else{pr.pen+=CPEN;pr.x++} // right: into your tray; wrong: destroyed
-  cdrop(b,ci,null);b[ci%CW]={t:cnext(G.cur,key),k:++G.cur.u};
+const cshared=s=>mode!=="local"&&s.players.length>1;
+const ctargets=(s,key)=>new Set(s.players.filter(p=>!p.a&&bkey(p.pid)===key).map(p=>cpat(s,p.pid)[s.cur.pr[p.pid]?.i]).filter(Number.isInteger));
+function cevent(cur,e){
+  (cur.events||(cur.events=[])).push({...e,id:++cur.u,at:Date.now()});
+  cur.events=cur.events.slice(-16);
+}
+function ccredit(pid,stone,stolen=false){
+  const pr=G.cur.pr[pid];(pr.take||(pr.take=[])).push({k:stone,stolen});pr.i++;
+}
+function ccomplete(pid,ms){
+  const pr=G.cur.pr[pid];
   if(pr.i>=CLEN)answer(pid,0,Math.round(ms+pr.pen),pr.x);
   else if(ms+pr.pen>=G.set.t*1000)answer(pid,-1,G.set.t*1000,pr.x);
+}
+function csettle(cur,key,k){
+  if(G?.cur!==cur||G.phase!=="question")return;
+  const b=cur.bd[key],ci=b.findIndex(c=>c?.k===k);if(ci<0)return;
+  cdrop(b,ci,null);b[ci%CW]={t:cnext(cur,key),k:++cur.u};
+  publish();render();
+}
+// Host arrival time determines the shared 350 ms claim window. Each player may claim a stone once.
+function capply(pid,k,ms){
+  const p=G.players.find(x=>x.pid===pid);if(!p||p.a||G.phase!=="question")return;
+  const cur=G.cur,pr=cur.pr[pid],key=bkey(pid),b=cur.bd[key],ci=b.findIndex(c=>c&&c.k===k);
+  if(ci<0){pr.st++;return}
+  const c=b[ci],t=c.t,ok=t===cpat(G,pid)[pr.i];
+  if(c.claim){
+    if(now()>=c.claim.until){csettle(cur,key,k);pr.st++;return}
+    if(c.claim.seen.includes(pid))return;
+    if(!ok){pr.st++;return}
+    c.claim.seen.push(pid);
+  }else if(cshared(G)){
+    c.claim={until:now()+CGRACE,seen:[pid]};
+    setTimeout(()=>csettle(cur,key,k),CGRACE);
+  }
+  if(ok){ccredit(pid,++cur.u);cevent(cur,{type:"claim",key,stone:k,pid,t,pos:ci})}
+  else{pr.pen+=CPEN;pr.x++}
+  if(!cshared(G)){cdrop(b,ci,null);b[ci%CW]={t:cnext(cur,key),k:++cur.u}}
+  ccomplete(pid,ms);
+}
+// Available only when your next rune is missing; never remove another player's immediate target.
+function cforgeOptions(s,pid){
+  if(!s.cur.ver||s.phase!=="question")return {ok:false,wait:0,reason:"Reforge unavailable"};
+  const v=cview(s,pid),pr=s.cur.pr[pid],key=bkey(pid),need=cpat(s,pid)[v.i],pending=cpending(s,pid,"forge");
+  const wait=Math.max(0,(pr.forgeAt??-CFORGE)+CFORGE-(now()-t0));
+  const targets=ctargets(s,key),available=v.b.some(c=>c&&!c.ph&&!c.claim?.seen.includes(pid)&&!v.tapped.has(c.k)&&c.t===need);
+  const free=v.b.map((c,i)=>c&&!c.ph&&!c.claim&&!v.tapped.has(c.k)&&!targets.has(c.t)?i:-1).filter(i=>i>=0);
+  return {ok:!v.done&&!available&&!pending&&!wait&&free.length>0,wait,free,pending,
+    reason:v.done?"Pattern completed":available?"Your next rune is on the board":pending?"Reforging…":wait?"Reforge cooling down":!free.length?"All stones are protected":"Reforge up to two unneeded stones"};
+}
+function cforgeNext(b,old){
+  const on=new Set(b.filter(c=>c).map(c=>c.t)),all=[...Array(CN).keys()].filter(t=>t!==old);
+  const absent=all.filter(t=>!on.has(t));
+  return absent.length&&Math.random()<.7?absent[crnd(absent.length)]:all[crnd(all.length)];
+}
+function cforge(pid){
+  const p=G.players.find(x=>x.pid===pid);if(!p||p.a||G.phase!=="question")return;
+  const opt=cforgeOptions(G,pid);if(!opt.ok)return;
+  const cur=G.cur,key=bkey(pid),b=cur.bd[key],positions=cmix([...opt.free]).slice(0,2).sort((a,b)=>a-b);
+  cur.pr[pid].forgeAt=Math.max(0,now()-t0);
+  for(const i of positions){const old=b[i].t;cdrop(b,i,null);b[i%CW]={t:cforgeNext(b,old),k:++cur.u}}
+  cevent(cur,{type:"forge",pid,key});
+}
+function cstealOption(s,pid,from){
+  if(!s.cur.ver||!cshared(s)||pid===from||s.phase!=="question"||!s.cur.pr[pid])return null;
+  const p=s.players.find(p=>p.pid===from),v=cview(s,pid),pr=s.cur.pr[from],last=pr?.take?.at(-1);
+  if(!p||p.a||v.done||!last||last.stolen||pr.i<1||pr.i>=CLEN)return null;
+  if(cpat(s,from)[pr.i-1]!==cpat(s,pid)[v.i])return null;
+  return last;
+}
+function csteal(pid,from,grab,ms){
+  const last=cstealOption(G,pid,from);if(!last||last.k!==grab)return;
+  const cur=G.cur,victim=cur.pr[from],t=cpat(G,from)[victim.i-1];
+  victim.take.pop();victim.i--;
+  ccredit(pid,++cur.u,true);cevent(cur,{type:"steal",pid,from,t,key:bkey(pid)});
+  ccomplete(pid,ms);
+}
+function ccommand(pid,t){
+  if(!isColor(G)||G.phase!=="question")return;
+  const ms=Math.max(0,Math.min(G.set.t*1000,+t.ms||0)),p=G.players.find(p=>p.pid===pid),pr=G.cur.pr[pid];
+  if(!p||p.a||!pr)return;
+  if(ms+pr.pen>=G.set.t*1000)return answer(pid,-1,G.set.t*1000,pr.x);
+  if(!t.a&&Number.isInteger(t.want)&&t.want!==cpat(G,pid)[pr.i])return; // a steal changed the target while the tap was in flight
+  if(t.a==="forge")cforge(pid);
+  else if(t.a==="steal")csteal(pid,t.from,+t.grab,ms);
+  else if(!t.a)capply(pid,+t.k,ms);
+}
+function csend(pid,action){
+  const s=V(),ms=Math.round(now()-t0);
+  if(mode==="guest"){const P=cpend();P.t.push({g:s.gid,n:s.n,s:++P.s,ms,...action});P.t=P.t.slice(-32);guestSend({taps:P.t});render();return}
+  ccommand(pid,{ms,...action});if(G.phase==="question"){publish();render()}
+}
+function caction(pid,a,from,grab){
+  const s=V();if(!isColor(s)||s.phase!=="question"||held(s)||night?.ended||!cmine(s).includes(pid)||myAns||cview(s,pid).done||cpending(s,pid,"steal"))return;
+  if(a==="forge"&&!cforgeOptions(s,pid).ok)return;
+  if(a==="steal"&&cstealOption(s,pid,from)?.k!==grab)return;
+  sfx(a==="forge"?"thud":"collect");csend(pid,{a,from,grab});
 }
 function cnext(cur,key){
   // sometimes drop in a tile someone still needs that isn't on the board, so nobody gets stuck for long
@@ -610,13 +730,13 @@ function cfinish(pid,c){ // only for running out of time; finishing comes from t
 }
 function ctap(pid,k){
   const s=V();if(!isColor(s)||s.phase!=="question"||held(s)||!cmine(s).includes(pid))return;
-  const v=cview(s,pid);if(v.done||(mode==="guest"&&myAns))return;
+  const v=cview(s,pid);if(v.done||(mode==="guest"&&myAns)||cpending(s,pid,"steal"))return;
   const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===k);if(ci<0)return;const c=v.b[ci];
+  if(v.tapped.has(k)||c.claim?.seen.includes(pid)||c.claim&&c.t!==cpat(s,pid)[v.i])return;
   const ok=c.t===cpat(s,pid)[v.i],ms=Math.round(now()-t0);
   if(ok)sfx(v.i+1>=CLEN?"right":"collect");else{sfx("crack");try{navigator.vibrate&&navigator.vibrate([70,40,120])}catch(e){}}
   CB[pid]={at:now(),i:ci,ok,t:c.t};setTimeout(render,CFX+20);
-  if(mode==="guest"){const P=cpend();P.t.push({g:s.gid,n:s.n,s:++P.s,k,ms});P.t=P.t.slice(-10);guestSend({taps:P.t});render();return}
-  capply(pid,k,ms);if(G.phase==="question"){publish();render()}
+  csend(pid,{k,want:cpat(s,pid)[v.i]});
 }
 let CB={},CM={},cthud=0;const CFX=950; // how long a shatter / collect plays // CB: each player's last tap (a burst where it was); CM: each tile's row, to animate falls
 // every 100 ms while a pattern is open: timers, running out of time, a tile taken from under you
@@ -626,6 +746,7 @@ function cpaint(s){
   for(const pid of cmine(s)){const v=cview(s,pid),left=v.done?0:cleft(s,pid);
     const bar=document.getElementById("tb-"+pid),num=document.getElementById("tn-"+pid);
     if(bar)bar.style.width=(left/T*100)+"%";if(num&&!v.done)num.textContent=Math.ceil(left/1000)+"s";
+    const forge=document.getElementById("forge-"+pid);if(forge){const opt=cforgeOptions(s,pid);forge.disabled=!opt.ok||!!myAns||cpending(s,pid,"steal");forge.title=opt.reason;forge.textContent=opt.pending?"Reforging…":opt.wait>0?"Reforge "+Math.ceil(opt.wait/1000)+"s":"Reforge"}
     if(!v.done&&left<=0&&!(mode==="guest"&&myAns))cfinish(pid,-1);
     const sec=Math.ceil(left/1000);if(pid===cmine(s)[0]&&!v.done&&sec<=5&&sec>0&&sec!==lastCount){lastCount=sec;sfx("count")}
   }
@@ -638,7 +759,7 @@ const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Ro
 function cspin(s){
   const k="cs:"+s.gid+":"+s.n,a=fresh(k,1200)?" pop":"",shared=mode!=="local"&&s.players.length>1;
   const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${playerTag(p)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
-  return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board, so grab yours before someone else does!":""}</p><div class="cpreps">${pads}</div></div>`;
+  return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board. Near-simultaneous claims count for both players. Reforge when your next rune is missing, or steal a matching rune from a rival’s tray.":""}</p><div class="cpreps">${pads}</div></div>`;
 }
 function cboard(s,pid){
   const v=cview(s,pid),fx=CB[pid]&&now()-CB[pid].at<CFX?CB[pid]:null,ago=fx?Math.round(now()-fx.at):0,d=` style="--el:-${ago}ms"`;
@@ -647,28 +768,48 @@ function cboard(s,pid){
   const burst=!fx?"":`<span class="cpoof ${fx.ok?"ok":"bad"}" style="left:${fx.i%CW*25}%;top:${Math.floor(fx.i/CW)*25}%">${fx.ok
     ?`<span class="ghost ct"${d}>${cshape(fx.t)}</span>`
     :SH.map(([cp,x,y,r])=>`<span class="shard ct" style="clip-path:polygon(${cp});--tx:${x}px;--ty:${y}px;--r:${r}deg;--el:-${ago}ms">${cshape(fx.t)}</span>`).join("")+`<i class="ring"${d}></i>`}<b${d}>${fx.ok?"✓":"−"+CPEN/1000+"s"}</b></span>`;
+  const claims=(s.cur.events||[]).filter(e=>e.type==="claim"&&e.key===bkey(pid)&&Date.now()-e.at<2200&&fresh("claim:"+s.gid+":"+s.n+":"+e.id,1050));
+  const marks=claims.map(e=>{const p=s.players.find(p=>p.pid===e.pid);if(!p)return "";const current=v.b.findIndex(c=>c?.k===e.stone),pos=current<0?e.pos:current;const peers=claims.filter(other=>other.stone===e.stone),offset=peers.indexOf(e),edge=pos%CW===CW-1?"right:0":"left:"+pos%CW*25+"%";return `<span class="cclaimbadge" data-ak="claim:${s.gid}:${s.n}:${e.id}" style="${edge};top:${Math.floor(pos/CW)*25}%;--offset:${offset}" title="${esc(p.name)} claimed ${cname(e.t)}">${badge(p,22)}<span>${esc(shortName(p))}</span></span>`}).join("");
   return `<div class="cboard${fx&&!fx.ok?" shake":""}"${fx&&!fx.ok?d:""}>${v.b.map((c,i)=>{
     if(!c||c.ph)return `<span class="cempty"></span>`;
     const r=Math.floor(i/CW),id=s.gid+":"+s.n+":"+c.k;let m=CM[id];
     if(!m){m=CM[id]={r,from:-1,ak:"cf:"+id};if(v.b.length&&now()-qT0()>600)cland()}else if(m.r!==r){m.from=m.r;m.r=r;m.ak="cd:"+id+":"+r;cland()}
     const anim=m.from<0?(fresh(m.ak,1100)?" fall":""):(fresh(m.ak,850)?" drop":"");
-    return `<button class="ct${anim}" data-ak="${m.ak}" style="--dy:${m.from<0?0:r-m.from}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${cname(c.t)}" ${v.done?"disabled":""}>${cshape(c.t)}</button>`}).join("")}${burst}</div>`;
+    const blocked=v.done||v.tapped.has(c.k)||c.claim?.seen.includes(pid)||c.claim&&c.t!==cpat(s,pid)[v.i]||cpending(s,pid,"steal");
+    return `<button class="ct${anim}${c.claim?" claiming":""}" data-ak="${m.ak}" style="--dy:${m.from<0?0:r-m.from}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${cname(c.t)}${c.claim?", shared claim open":""}" ${blocked?"disabled":""}>${cshape(c.t)}</button>`}).join("")}${burst}${marks}</div>`;
 }
 const qT0=()=>t0===Infinity?now():t0;
 function cland(){if(now()-cthud<250)return;cthud=now();setTimeout(()=>sfx("thud"),620)} // the stones land a moment after the break
 function cpane(s,pid){
   const p=s.players.find(x=>x.pid===pid),v=cview(s,pid),pat=cpat(s,pid),pen=v.pen?`<span class="cpen">−${v.pen/1000}s</span>`:"";
   const lost=mode==="guest"&&pid===PID&&now()-cpend().lost<1200?`<div class="ctoast">Someone grabbed it first!</div>`:"";
-  const head=`<div class="meta" style="margin-top:8px">${mode==="local"?`<b>${playerTag(p)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
+  const forge=s.cur.ver&&!v.done?`<button class="cforge" id="forge-${esc(pid)}" data-a="cforge" data-p="${esc(pid)}" ${cforgeOptions(s,pid).ok?"":"disabled"}>Reforge</button>`:"";
+  const head=`<div class="meta ccontrols" style="margin-top:8px">${mode==="local"?`<b>${playerTag(p)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}${forge}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
 <div class="timer${CB[pid]&&!CB[pid].ok&&now()-CB[pid].at<CFX?" hit":""}" style="--el:-${CB[pid]?Math.round(now()-CB[pid].at):0}ms"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false,"tr:"+s.gid+":"+s.n+":"+pid)}`;
   if(v.done){const a=p.a&&p.a.c!=null?p.a:mode==="guest"&&myAns?myAns:v.i>=CLEN?{c:0,ms:null}:{c:-1};
     return `<div class="cpane">${head}<div class="cdone ${a.c===0?"ok":"no"}"><b>${a.c===0?(a.ms!=null?`Done in ${(a.ms/1000).toFixed(1)}s!`:"Done!"):"Out of time"}</b><span class="muted">${s.players.length>1?"Waiting for the others…":""}</span></div></div>`}
   return `<div class="cpane">${head}<div class="cbwrap">${cboard(s,pid)}${lost}</div></div>`;
 }
+function crivals(s,others){
+  if(!s.cur.ver||!cshared(s))return "";
+  const mine=cview(s,PID),pending=cpending(s,PID,"steal");
+  return `<div class="crivals" aria-label="Other players’ rune trays">${others.map(p=>{
+    const pr=s.cur.pr[p.pid],pat=cpat(s,p.pid),last=cstealOption(s,PID,p.pid),eligible=!!last&&!mine.done&&!pending;
+    return `<button class="crival${eligible?" stealable":""}" data-a="csteal" data-p="${esc(PID)}" data-from="${esc(p.pid)}" data-grab="${last?.k??""}" ${eligible?"":"disabled"} aria-label="${eligible?`Steal ${cname(pat[pr.i-1])} from ${esc(p.name)}`:`${esc(p.name)}, ${pr.i} of ${CLEN} collected`}">
+      <span class="crivalname">${badge(p,19)}<span>${esc(shortName(p))}</span><b>${p.a&&pr.i===CLEN?"Done":eligible?"Steal":pr.i+"/"+CLEN}</b></span>
+      <span class="crivaltray">${pat.map((t,i)=>`<span class="ct${i<pr.i?" got":i===pr.i?" cur":""}${eligible&&i===pr.i-1?" target":""}${pr.take?.[i]?.stolen?" warded":""}" title="${cname(t)}${pr.take?.[i]?.stolen?" · Protected":""}">${cshape(t)}</span>`).join("")}</span></button>`;
+  }).join("")}</div>`;
+}
+function cstealNotice(s){
+  const e=(s.cur.events||[]).filter(e=>e.type==="steal").at(-1);if(!e||Date.now()-e.at>3000||!fresh("steal:"+s.gid+":"+s.n+":"+e.id,1600))return "";
+  const p=s.players.find(p=>p.pid===e.pid),from=s.players.find(p=>p.pid===e.from);if(!p||!from)return "";
+  return `<div class="cstealnotice" data-ak="steal:${s.gid}:${s.n}:${e.id}">${badge(p,20)}${e.pid===PID?"You":esc(p.name)} stole ${cname(e.t)} from ${e.from===PID?"you":esc(from.name)}</div>`;
+}
 function cquestion(s){
   const others=s.players.filter(p=>!cmine(s).includes(p.pid));
   const status=others.length?`<div class="status">${others.map(p=>{const i=(s.cur.pr[p.pid]||{}).i||0;return `<span class="st${p.a?" done":""}">${playerTag(p)} ${p.a?"Done":i+"/"+CLEN}</span>`}).join("")}</div>`:"";
-  return `<div class="card cq rune">${chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${status}</div>`;
+  const social=s.cur.ver&&cshared(s);
+  return `<div class="card cq rune${social?" rune-social":""}" style="--rival-h:${Math.ceil(others.length/2)*56}px">${social?`<div class="meta"><span class="muted">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><b>${s.players.find(p=>p.pid===PID)?.score.toLocaleString()}</b></div>`:chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${social?crivals(s,others)+cstealNotice(s):status}</div>`;
 }
 function creveal(s){
   const T=s.set.t;const me=s.players.find(p=>p.pid===PID);
@@ -1263,7 +1404,7 @@ function onHostPeers({peers}){
       else answer(p.pid,s.ans.cs,s.ans.ms,s.ans.h);
     }
     else if(G.phase==="question"&&isColor(G)&&Array.isArray(s.taps)&&!p.a&&G.cur.pr[p.pid]){const pr=G.cur.pr[p.pid];
-      for(const t of s.taps)if(t&&t.g===G.gid&&t.n===G.n&&t.s>pr.sq){pr.sq=t.s;capply(p.pid,+t.k,+t.ms||0);if(p.a||G.phase!=="question")break}
+      for(const t of s.taps)if(t&&t.g===G.gid&&t.n===G.n&&t.s>pr.sq){pr.sq=t.s;ccommand(p.pid,t);if(p.a||G.phase!=="question")break}
       if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n)answer(p.pid,s.ans.c,s.ans.ms,s.ans.h);
     }
     else if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&(!isWord(G)||s.ans.pt===G.part))answer(p.pid,s.ans.c,s.ans.ms,s.ans.h);
@@ -2449,6 +2590,8 @@ app.addEventListener("click",e=>{
   else if(a==="board-back"){showBoard=false;render()}
   else if(a==="solo-start"||a==="local-start"||a==="start")startFromSetup();
   else if(a==="leave")leave();
+  else if(a==="cforge")caction(b.dataset.p,"forge");
+  else if(a==="csteal")caction(b.dataset.p,"steal",b.dataset.from,+b.dataset.grab);
   else if(a==="ct"){if(!e.detail)ctap(b.dataset.p,+b.dataset.k)} // keyboard; taps act on pointerdown
   else if(a==="lt"){if(!e.detail)ltap(+b.dataset.k)}
   else if(["lclear","lshuffle"].includes(a)){if(!e.detail)lact(a)}
