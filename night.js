@@ -18,9 +18,11 @@
     return fresh({pid,name,tone,mark});
   }
   function result(s,ranked,winner,teamPoints,max){
-    const players=s.players.map(({pid,name,tone,mark,score})=>({pid,name,tone,mark,score}));
+    const word=s.set.game==="word";
+    const roster=word&&s.departed?s.players.concat(s.departed):s.players;
+    const players=roster.map(({pid,name,tone,mark,score})=>({pid,name,tone,mark,score}));
     return {id:s.gid,game:s.set.game,players,at:Date.now(),ranked,winner:ranked?winner?.pid:null,
-      teamPct:s.set.game==="word"?Math.round(teamPoints/max*100):null};
+      ...(word?{wd:s.set.wd}:{}),teamPct:word?Math.round(teamPoints/max*100):null};
   }
   function standings(history,people){
     const table=new Map();

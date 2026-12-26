@@ -27,12 +27,14 @@
 
   function makeRoom(extra) {
     const handlers = [];
-    let list = [], queued = false;
+    let list = [], queued = false, departures = [];
     return {
-      set(l) {
+      set(l, departure) {
+        // Peer updates coalesce. Keep every deliberate exit until the host sees it.
+        if (departure) departures.push(departure);
         list = l;
         if (queued) return; queued = true;
-        setTimeout(() => { queued = false; const snap = { peers: list }; handlers.forEach((h) => h(snap)); }, 0);
+        setTimeout(() => { queued = false; const snap = { peers: list, departures }; departures = []; handlers.forEach((h) => h(snap)); }, 0);
       },
       api: Object.assign({
         onPeers(h) { handlers.push(h); setTimeout(() => h({ peers: list }), 0); return () => {}; },
@@ -45,6 +47,7 @@
   function host(code) {
     return new Promise((resolve, reject) => {
       const me = "h" + rid();
+      const closedPeers = new Set(); // Late copies from another route cannot resurrect a closed transport.
       const guests = new Map(); // guest net id -> {presence, v, last}
       const conns = new Set();  // open PeerJS data connections
       const clients = [];
@@ -72,13 +75,22 @@
         if (closed || sendT) return;
         sendT = setTimeout(() => { sendT = null; send(); }, Math.max(0, 120 - (Date.now() - lastSend)));
       };
-      const changed = () => {
-        room.set(list().map((p) => Object.freeze({ ...p, isMe: p.peer === me, sameTab: p.peer === me })));
+      const changed = (departure) => {
+        room.set(list().map((p) => Object.freeze({ ...p, isMe: p.peer === me, sameTab: p.peer === me })), departure);
         sendSoon();
       };
       const fromGuest = (d) => {
         if (closed || !d || typeof d.from !== "string" || d.from.length > 40) return;
-        if (d.t === "bye") { if (guests.delete(d.from)) changed(); return; }
+        if (closedPeers.has(d.from)) return;
+        if (d.t === "bye") {
+          const last = guests.get(d.from)?.presence;
+          if (!guests.delete(d.from)) return;
+          closedPeers.add(d.from);
+          const quit = d.quit && last?.want && last.nightId === d.quit.nightId
+            ? { pid: last.pid, nightId: last.nightId, gid: d.quit.gid } : null;
+          changed(quit);
+          return;
+        }
         if (d.t !== "p" || !d.p || typeof d.p !== "object") return;
         const v = +d.v || 0, g = guests.get(d.from);
         if (!g) { guests.set(d.from, { presence: d.p, v, last: Date.now() }); changed(); return; }
@@ -130,10 +142,16 @@
       const room = makeRoom({
         presence(p) { mine = merge(mine, p); v++; sendAll(); return Promise.resolve(); },
         connected: () => Date.now() - hostSeen < HOST_GONE,
-        leave() {
+        leave(quit) {
+          if (closed) return Promise.resolve();
           closed = true; clearInterval(beat);
-          const bye = { t: "bye", from: me };
-          for (const r of routes) { r.send(bye); setTimeout(() => r.close(), 300); }
+          // A plain bye (reload, tab close or handoff) keeps the seat resumable.
+          const bye = { t: "bye", from: me, quit };
+          for (const r of routes) {
+            r.send(bye);
+            if (quit) setTimeout(() => r.send(bye), 140);
+            setTimeout(() => r.close(), 300);
+          }
           return Promise.resolve();
         },
       });

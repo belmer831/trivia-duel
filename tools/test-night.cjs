@@ -84,7 +84,8 @@ async function finish(h){
    await h.locator('#forge-'+hpid).tap();
    const after=(await state(h)).G.cur.bd._;
    assert.equal(after.filter(c=>!refreshed.some(old=>old.k===c.k)).length,2);
-   assert.ok(refreshed.filter(c=>[1,6].includes(c.t)).every(c=>after.some(newer=>newer.k===c.k)));
+   assert.equal(after.filter((c,i)=>c.k!==refreshed[i].k).length,2);
+   refreshed.forEach((c,i)=>{if([0,1,6].includes(c.t))assert.deepEqual(after[i],c)});
    assert.equal((await state(h)).G.cur.pr[hpid].pen,0);
    assert.deepEqual(errors,[]);console.log('Rune race shared claims, live trays, guest steal and protected host reforge OK');
    return;
@@ -125,7 +126,9 @@ async function finish(h){
    const solve=p=>p.evaluate(()=>{for(let k=0;k<12;k++)probe.ltap(k)});
    assert.equal(await h.locator('.lwatchpick').count(),0);
    await tile(a,4).tap();await tile(a,5).tap();
-   await solve(h);await watch(h,apid).click();
+   await solve(h);await visible(h,'.lfinished');
+   assert.equal(await h.locator('.lfinished .lwatchpick').count(),2);
+   await shot(h,'link-finished');await watch(h,apid).click();
    await h.waitForFunction(()=>document.querySelectorAll('.lwatch .lt.on').length===2);
    assert.deepEqual(await ids(h,'.on'),await ids(a,'.on'));
    await click(a,'lshuffle');await h.waitForFunction(o=>JSON.stringify([...document.querySelectorAll('.lwatch .lt')].map(t=>+t.dataset.k))===JSON.stringify(o),await ids(a));
@@ -145,6 +148,7 @@ async function finish(h){
    await suggest(a,2).tap();await b.waitForFunction(()=>!document.querySelector('.lt[data-k="2"] .lhelpchip'));
    await tile(b,2).tap();await tile(b,3).tap();await h.waitForFunction(()=>document.querySelector('.lwatch .lband'));
    assert.equal(await h.locator('.lwatch .lt').count(),12);
+   await visible(h,'.lwatch .lassist');
    await solve(b);await phase(h,'reveal');await phase(a,'reveal');
    assert.equal(await h.locator('.lwatch').count(),0);
    await finish(h);await click(h,'again');await question(h);await visible(a,'.lgrid');
@@ -163,12 +167,13 @@ async function finish(h){
      return [x,y,width,height];
    }));
    const checkTip=async()=>{
-     const {spent}=await local();
+     const {spent}=await local(),before=await rects();
      await clue.tap();
+     assert.deepEqual(await rects(),before);
      assert.equal(await p.locator('.lclueprompt').innerText(),'Select a word to reveal its category');
      assert.deepEqual((await local()).sel,[]);
      assert.equal((await local()).spent,spent);
-     await clue.tap();assert.equal((await local()).clueMode,false);
+     await clue.tap();assert.equal((await local()).clueMode,false);assert.deepEqual(await rects(),before);
    };
    const buy=async k=>{await clue.tap();await tap(k);await visible(p,'#lclue-dialog[open]');};
    const dismiss=()=>p.locator('#lclue-dialog button').click();
@@ -197,10 +202,10 @@ async function finish(h){
    const category=await p.evaluate(()=>LINKS[probe.state().G.cur.b].g[1][0]);
    assert.equal(await p.locator('.lcluecategory').innerText(),category);
    await shot(p,'clue');await dismiss();assert.ok(await tile(6).locator('.lhmark').isVisible());
-   await buy(4);assert.equal((await local()).spent,30);await dismiss();
-   await buy(8);assert.equal((await local()).spent,60);await dismiss();
+   await buy(4);assert.equal((await local()).spent,60);await dismiss();
+   await buy(8);assert.equal((await local()).spent,90);await dismiss();
    await p.evaluate(()=>probe.remaining(30000));assert.ok(await clue.isEnabled());
-   await buy(12);assert.equal((await local()).spent,60);
+   await buy(12);assert.equal((await local()).spent,90);
    assert.equal(await p.locator('#lclue-title').innerText(),'Not enough time');await dismiss();
    await click(p,'lclear');await tap(4,5,6,7,8,9,10,11);await phase(p,'reveal');
    assert.equal((await state(p)).G.players[0].a.c,0);

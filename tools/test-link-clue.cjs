@@ -21,12 +21,13 @@ e.lclue();assert.deepEqual(m.sel,[]);assert.equal(m.clueMode,true);assert.equal(
 e.lclue();assert.equal(m.clueMode,false);assert.equal(m.spent,0);
 e.lclue();e.ltap(4);assert.deepEqual(e.popup(),{k:4,cost:30});assert.equal(m.clueMode,false);assert.deepEqual(m.sel,[]);assert.equal(m.spent,30);
 e.lclue();e.ltap(4);assert.deepEqual(e.popup(),{k:4,cost:0});assert.equal(m.hints.length,1);
-e.lclue();e.ltap(5);assert.deepEqual(e.popup(),{k:5,cost:0});assert.equal(m.spent,30);
-e.lclue();e.ltap(8);assert.equal(m.spent,60);
-e.clock(151000);e.lclue();e.ltap(12);assert.deepEqual(e.popup(),{k:12,cost:null});assert.equal(m.spent,60);
-e.lclue();e.ltap(4);assert.deepEqual(e.popup(),{k:4,cost:0});assert.equal(m.spent,60);
+e.lclue();e.ltap(5);assert.deepEqual(e.popup(),{k:5,cost:30});assert.equal(m.spent,60);
+e.lclue();e.ltap(8);assert.equal(m.spent,90);
+e.clock(121000);e.lclue();e.ltap(12);assert.deepEqual(e.popup(),{k:12,cost:null});assert.equal(m.spent,90);
+e.lclue();e.ltap(6);assert.deepEqual(e.popup(),{k:6,cost:null});assert.equal(m.hints.length,3);
+e.lclue();e.ltap(4);assert.deepEqual(e.popup(),{k:4,cost:0});assert.equal(m.spent,90);
 e.ltap(1);assert.deepEqual(m.sel,[1]);assert.equal(m.x,0);
 assert.match(html,/<button type="button" class="btn2" id="lclue" data-a="lclue" aria-pressed=/);
 assert.match(html,/lclueDialog\.showModal\(\)/);
-assert.match(html,/lwatchcallout.*Watch &amp; help/);
+assert.match(html,/lwatchcallout[\s\S]*Who needs your help/);
 console.log('PASS clue mode, deselection, cancel, popup result, private time charge, free repeats, late rejection and regular selections');

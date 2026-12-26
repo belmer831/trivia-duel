@@ -47,6 +47,13 @@ alex.lsuggest(2,'blair',G.cur.pr.blair.rev);assert.equal(blair.lhelpChip(G,'blai
 const saved=JSON.stringify(G.cur.help);
 host.lhelpReport(players[2],{g:G.gid,n:G.n,target:'alex',k:10,rev:G.cur.pr.alex.rev});
 assert.equal(JSON.stringify(G.cur.help),saved);
+assert.equal(G.cur.assists?.host,undefined); // Alex cleared the selection before solving.
+blair.ltap(1);blair.ltap(0);blair.ltap(2);blair.ltap(3);
+assert.deepEqual(G.cur.assists.host,{target:'blair',g:0});
+assert.equal(G.cur.assists.alex,undefined); // Withdrawn suggestion.
+blair.ltap(4);blair.ltap(5);blair.ltap(6);
+alex.lsuggest(7,'blair',G.cur.pr.blair.rev);blair.ltap(7);
+assert.deepEqual(G.cur.assists.alex,{target:'blair',g:1});
 blair.finish();assert.equal(host.lwatchTarget(G),null);
 G.phase='reveal';assert.equal(alex.lwatchCan(G),false);
 console.log('PASS host and guest snapshots, selections, shuffle, solved-only help, targeting, switch, toggle, stale rejection and finished targets');

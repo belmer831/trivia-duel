@@ -161,6 +161,8 @@ button.ct{cursor:pointer;min-width:0;color:inherit}button.ct:active{transform:sc
 @keyframes cmark{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.35);opacity:1}55%{transform:scale(1);opacity:1}100%{transform:translateY(-34px);opacity:0}}
 .cpat.tray .ct.got{opacity:1;box-shadow:0 0 0 2px #7ee07e,0 4px 0 #15181d}.cpat.tray .ct.got::after{content:"✓";top:-8px;right:-8px;font-size:15px;line-height:20px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;text-align:center}
 .cpat .ct.in{animation:pop .5s var(--el,0s) cubic-bezier(.3,1.4,.5,1) both}
+.ct.reforged{animation:reforge .72s var(--el,0s) ease-out both}
+@keyframes reforge{0%{transform:scale(.8);filter:brightness(2)}35%{transform:scale(1.06);box-shadow:inset 0 0 0 3px #fff6c8,0 0 18px #ffbd50}100%{transform:scale(1)}}
 .ct.fall{animation:cfall .75s calc(var(--el,0s) + .32s) both}
 @keyframes cfall{0%{transform:translateY(-110%);opacity:0;animation-timing-function:cubic-bezier(.55,0,1,.45)}30%{opacity:1}
   60%{transform:translateY(0) scale(1.07,.88);animation-timing-function:ease-out}76%{transform:translateY(-8px) scale(.97,1.03)}90%{transform:translateY(0) scale(1.02,.98)}100%{transform:none;opacity:1}}
@@ -309,7 +311,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=difficulty1">
-<link rel="stylesheet" href="link.css?v=cluewatch2">
+<link rel="stylesheet" href="link.css?v=help3">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
@@ -317,13 +319,13 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
-<script src="words.js?v=tiers1"></script>
+<script src="words.js?v=tiers2"></script>
 <script src="links.js?v=6"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
-<script src="night.js?v=1"></script>
+<script src="night.js?v=2"></script>
 <script src="ratings.js?v=1"></script>
-<script src="net.js?v=night1"></script>
+<script src="net.js?v=exits2"></script>
 <script>
 {
 const CATS=[
@@ -536,15 +538,22 @@ function pick(){
   return{cat,id,o};
 }
 const RT=typeof WROOTS!=="undefined"?WROOTS:{};
+const wordDrawn=new Set();
 const WLEVELS=["Easy","Medium","Hard","Expert"];
 const wlevel=s=>[1,2,3,4].includes(+s?.set?.wd)?+s.set.wd:2;
-const wpool=s=>WBANK.map((_,i)=>i).filter(i=>RT[WBANK[i][0]]&&WDIFFICULTY[WBANK[i][0]]===wlevel(s));
+const wpool=s=>WBANK.map((_,i)=>i).filter(i=>i<(s.set.wordCount??WBANK.length)&&RT[WBANK[i][0]]&&WDIFFICULTY[WBANK[i][0]]===wlevel(s));
 function wpick(){
   const ok=wpool(G); // Draw strictly from the chosen tier; exhaust it before repeats.
-  let pool=ok.filter(i=>!wused.has(i));
-  if(!pool.length){for(const i of ok)wused.delete(i);pool=ok}
+  // A match may straddle two saved rotations. Keep its own exclusion set.
+  if(ok.every(i=>wordDrawn.has(i)))wordDrawn.clear();
+  const available=ok.filter(i=>!wordDrawn.has(i));
+  let pool=available.filter(i=>!wused.has(i));
+  if(!pool.length){
+    for(const i of ok)wused.delete(i);
+    pool=available;
+  }
   const id=pool[Math.floor(Math.random()*pool.length)];
-  wused.add(id);ls.set("wseen",[...wused]);
+  wordDrawn.add(id);wused.add(id);ls.set("wseen",[...wused]);
   const sh=()=>{const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o};
   const x=sh().filter(i=>i).slice(0,2); // the two wrong origins a clue removes
   const rts=(RT[WBANK[id][0]]||[]).filter(Array.isArray);
@@ -570,7 +579,9 @@ const isDrag=s=>isRoots(s)&&!!s.cur.dp;
 let myRp=[],myEmo=null;
 const rootPicks=s=>(isDrag(s)?(activeP(s).pid===PID||mode==="local"||mode==="solo"):mode==="guest"&&activeP(s).pid===PID)?myRp:(s.rp||[]);
 const wpoints=(c,ms,t,h)=>{if(c!==0)return 0;const base=h?250:500;return Math.round((base+base*Math.max(0,1-ms/(t*1000)))/10)*10};
-const activeP=s=>s.players[((s.n-1)+(s.part||0))%s.players.length];
+// A mid-turn handoff starts a fresh clock without dealing another word.
+const activeP=(s,part=s.part||0)=>s.players[(s.n-1+part)%s.players.length];
+const questionKey=s=>s.gid+":"+s.n+":"+(s.part||0)+(s.cur?.handoff?":"+s.cur.handoff:"");
 const qOf=c=>{const r=QBANK[c.cat][c.id];return{q:r[0],ch:[r[1],r[2],r[3],r[4]],f:r[5]}};
 const points=(c,ms,t)=>c===0?Math.round((500+500*Math.max(0,1-ms/(t*1000)))/10)*10:0;
 
@@ -685,9 +696,9 @@ function cforgeNext(b,old){
 function cforge(pid){
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a||G.phase!=="question")return;
   const opt=cforgeOptions(G,pid);if(!opt.ok)return;
-  const cur=G.cur,key=bkey(pid),b=cur.bd[key],positions=cmix([...opt.free]).slice(0,2).sort((a,b)=>a-b);
+  const cur=G.cur,key=bkey(pid),b=cur.bd[key],positions=cmix([...opt.free]).slice(0,2);
   cur.pr[pid].forgeAt=Math.max(0,now()-t0);
-  for(const i of positions){const old=b[i].t;cdrop(b,i,null);b[i%CW]={t:cforgeNext(b,old),k:++cur.u}}
+  for(const i of positions){const old=b[i].t;b[i]={t:cforgeNext(b,old),k:++cur.u,forged:true}}
   cevent(cur,{type:"forge",pid,key});
 }
 function cstealOption(s,pid,from){
@@ -781,8 +792,8 @@ function cboard(s,pid){
   return `<div class="cboard${fx&&!fx.ok?" shake":""}"${fx&&!fx.ok?d:""}>${v.b.map((c,i)=>{
     if(!c||c.ph)return `<span class="cempty"></span>`;
     const r=Math.floor(i/CW),id=s.gid+":"+s.n+":"+c.k;let m=CM[id];
-    if(!m){m=CM[id]={r,from:-1,ak:"cf:"+id};if(v.b.length&&now()-qT0()>600)cland()}else if(m.r!==r){m.from=m.r;m.r=r;m.ak="cd:"+id+":"+r;cland()}
-    const anim=m.from<0?(fresh(m.ak,1100)?" fall":""):(fresh(m.ak,850)?" drop":"");
+    if(!m){m=CM[id]={r,from:-1,ak:"cf:"+id};if(!c.forged&&v.b.length&&now()-qT0()>600)cland()}else if(m.r!==r){m.from=m.r;m.r=r;m.ak="cd:"+id+":"+r;cland()}
+    const anim=m.from<0?(fresh(m.ak,1100)?c.forged?" reforged":" fall":""):(fresh(m.ak,850)?" drop":"");
     const blocked=v.done||v.tapped.has(c.k)||c.claim?.seen.includes(pid)||c.claim&&c.t!==cpat(s,pid)[v.i]||cpending(s,pid,"steal");
     return `<button class="ct${anim}${c.claim?" claiming":""}" data-ak="${m.ak}" style="--dy:${m.from<0?0:r-m.from}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${cname(c.t)}${c.claim?", shared claim open":""}" ${blocked?"disabled":""}>${cshape(c.t)}</button>`}).join("")}${burst}${marks}</div>`;
 }
@@ -898,7 +909,7 @@ function lclue(){
 }
 function lbuyClue(s,m,k){
   m.clueMode=false;
-  const g=k>>2,known=lhint(m,k),cost=m.hints.some(h=>h.g===g)?0:lcost(s);
+  const g=k>>2,known=lhint(m,k),cost=known?0:lcost(s);
   const left=s.set.t*1000-lelapsed();
   if(left<=cost*1000){lsync();lshowClue(s,k,null);return}
   if(!known)m.hints.push({k,g,cost});
@@ -949,7 +960,7 @@ function lsync(ms){ // report progress, and the finish time once all four are fo
     if(ms!=null){myAns={g:s.gid,n:s.n,c:0,ms};sfx("right")}
     guestSend({lk:{g:s.gid,n:s.n,...lk},...(ms!=null?{ans:myAns}:{})});return render();
   }
-  G.cur.pr[PID]=lk;
+  lprogress(PID,lk);
   if(ms==null){publish();return render()}
   myAns={n:s.n,c:0,ms};sfx("right");answer(PID,0,ms);
 }
@@ -961,13 +972,34 @@ function lact(a){
   sfx("tick");
   lsync();
 }
+// Keep accepted suggestions on the host only. The next selection invalidates
+// a visible chip, but a suggestion can be the first word of a successful set.
+const acceptedHints=new WeakMap();
+function lprogress(pid,next){
+  const cur=G.cur,prev=cur.pr[pid];
+  if(prev&&next.rev!==prev.rev){
+    const pending=acceptedHints.get(prev)||new Map();
+    for(const [helper,h] of Object.entries(cur.help||{})){
+      if(h.target===pid&&lhelpValid(G,pid,h))pending.set(helper,h.k);
+    }
+    const solved=next.f[prev.f.length]; // Don't credit the auto-filled fourth group.
+    for(const [helper,k] of pending){
+      if(next.x===prev.x&&solved===(k>>2)&&G.players.some(p=>p.pid===helper)){
+        (cur.assists??={})[helper]={target:pid,g:solved};
+      }
+      if(next.x!==prev.x||!next.sel.includes(k))pending.delete(helper);
+    }
+    if(pending.size)acceptedHints.set(next,pending);
+  }else if(prev&&acceptedHints.has(prev))acceptedHints.set(next,acceptedHints.get(prev));
+  cur.pr[pid]=next;
+}
 // a guest's progress as the host records it
 function lreport(p,lk){
   if(!lk||lk.g!==G.gid||lk.n!==G.n||p.a||!Array.isArray(lk.f))return;
   const f=[...new Set(lk.f)].filter(g=>[0,1,2,3].includes(g)),left=G.cur.o.filter(k=>!f.includes(k>>2));
   const o=Array.isArray(lk.o)&&lk.o.length===left.length&&new Set(lk.o).size===left.length&&lk.o.every(k=>left.includes(k))?[...lk.o]:left;
   const sel=Array.isArray(lk.sel)?[...new Set(lk.sel)].filter(k=>o.includes(k)).slice(0,3):[];
-  G.cur.pr[p.pid]={f,x:Math.max(0,+lk.x||0),o,sel,rev:Number.isSafeInteger(lk.rev)&&lk.rev>=0?lk.rev:0,spent:Math.max(0,Math.min(G.set.t,+lk.spent||0))};
+  lprogress(p.pid,{f,x:Math.max(0,+lk.x||0),o,sel,rev:Number.isSafeInteger(lk.rev)&&lk.rev>=0?lk.rev:0,spent:Math.max(0,Math.min(G.set.t,+lk.spent||0))});
 }
 // Suggestions are keyed to the board, the watched player and their current selection revision.
 let LWatch={key:"",pid:""};
@@ -1034,10 +1066,10 @@ const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i
 const ratingKey=s=>[s.gid,s.n,s.cur.b,PID].join(".");
 const canRate=s=>participating(s)&&isLink(s)&&["question","reveal"].includes(s.phase)&&!held(s);
 const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${canRate(s)&&window.LinkRatings?LinkRatings.button(ratingKey(s)):""}${right}</div>`;
-const lplayers=(s,progress,targetsOnly=false)=>s.players.length<2&&!progress?"":`<div class="lplayers">${(targetsOnly?lwatchTargets(s):s.players).map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
+const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
   const can=progress&&lwatchCan(s)&&lwatchTargets(s).includes(p),on=can&&LWatch.pid===p.pid;
   const body=`${playerTag(p)}${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}`;
-  return can?`<button class="lplayer lwatchpick${on?" active":""}" style="--pc:${thcol(s,p)}" data-a="lwatch" data-p="${esc(p.pid)}" aria-pressed="${on}" aria-label="Watch ${esc(p.name)}">${body}${targetsOnly?'<span class="lwatchaction">Watch board →</span>':""}</button>`:`<div class="lplayer" style="--pc:${thcol(s,p)}">${body}</div>`}).join("")}</div>`;
+  return can?`<button class="lplayer lwatchpick${on?" active":""}" style="--pc:${thcol(s,p)}" data-a="lwatch" data-p="${esc(p.pid)}" aria-pressed="${on}" aria-label="Watch ${esc(p.name)}">${body}</button>`:`<div class="lplayer" style="--pc:${thcol(s,p)}">${body}</div>`}).join("")}</div>`;
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
 const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
 // Keep the board header still while the instructions give way to the tiles.
@@ -1045,10 +1077,32 @@ const lprompt=s=>{
   const question=LINKS[s.cur.b].prompt;
   return question?`<p class="lprompt">${esc(question)}</p>`:"";
 };
-const lwatchPicker=s=>lwatchCan(s)&&lwatchTargets(s).length&&!LWatch.pid
-  ?`<section class="lwatchcallout" aria-label="Watch and help another player"><h2>Watch &amp; help</h2><p>You’re done! Pick a player to watch their live board and suggest words.</p>${lplayers(s,true,true)}</section>`
-  :lplayers(s,true);
-const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lwatchPicker(s)}${lprompt(s)}`;
+const lboardTop=(s,choosing=false)=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>
+<div class="lprogress">${lplayers(s,true)}${choosing?'<div class="lclueprompt" role="status">Select a word to reveal its category</div>':""}</div>${lprompt(s)}`;
+function lassistNote(s,target){
+  const a=s.cur.assists?.[PID];
+  if(!a||target&&a.target!==target)return "";
+  const player=s.players.find(p=>p.pid===a.target);
+  return player?`<span class="lassist" role="status">✓ Your suggestion helped ${esc(player.name)} solve “${esc(lgroup(s,a.g)[0])}”!</span>`:"";
+}
+function lfinished(s,m){
+  const key="solved:"+qKey;
+  const cards=lwatchTargets(s).map(p=>{
+    const n=lcount(s,p);
+    return `<button type="button" class="lwatchpick" data-a="lwatch" data-p="${esc(p.pid)}" aria-label="Watch ${esc(p.name)}, ${n} of 4 groups">
+      ${playerTag(p,true)}<span class="lwatchaction">Watch board →</span>
+      <span class="lwatchcount">${lpips(n)} ${n}/4 groups</span></button>`;
+  }).join("");
+  return `<section class="lk lfinished">${lhead(s,"")}
+    <div class="lsolved${fresh(key,700)?" in":""}" data-ak="${key}"><b>✓ Board solved!</b> ${ltime(myAns.ms)}</div>
+    ${lassistNote(s)}
+    <section class="lwatchcallout" aria-label="Watch and help another player">
+      <h2>Who needs your help?</h2><p>Pick a player to see their board live. Tap a word to suggest it.</p>
+      ${cards}
+    </section>
+    <h3>Your groups</h3><div class="lboard">${m.f.map(g=>lband(s,g)).join("")}</div>
+  </section>`;
+}
 function lspin(s){
   const goal=s.players.length>1?"First to find all four groups wins.":"Find all four groups before time runs out.";
   return `<section class="lk lintro">${lboardTop(s)}
@@ -1070,7 +1124,7 @@ function lshowClue(s,k,cost){
     <span class="lclueicon">${clueIcon}</span>
     <h2 id="lclue-title">${cost===null?"Not enough time":"Category clue"}</h2>
     <p class="lclueword">${esc(lword(s,k))}</p>
-    ${cost===null?'<p>There’s not enough time left to reveal a new category.</p>':`<small>Belongs to</small><strong class="lcluecategory">${esc(lgroup(s,k>>2)[0])}</strong><p class="lcluecost">${cost===0?"No additional time cost":"−"+cost+" seconds"}</p>`}
+    ${cost===null?'<p>There’s not enough time left to reveal another word.</p>':`<small>Belongs to</small><strong class="lcluecategory">${esc(lgroup(s,k>>2)[0])}</strong><p class="lcluecost">${cost===0?"No additional time cost":"−"+cost+" seconds"}</p>`}
     <form method="dialog"><button autofocus>Got it</button></form>
   </div>`;
   if(!lclueDialog.open)lclueDialog.showModal();
@@ -1101,11 +1155,12 @@ function lwatchBoard(s,p){
   return `<section class="lk lplay lwatch">${lboardTop(s)}
 <div class="lwatchhead"><b>Watching ${esc(p.name)}</b><button class="btn2" data-a="lwatch" data-p="${esc(p.pid)}">Back</button></div>
 <div class="lboard lgrid">${pr.f.map(g=>lband(s,g)).join("")}${tiles}</div>
-<div class="lfeedback"><div class="lstatus"><div class="lmsg">Tap a word to suggest it 👍</div><small>${sel.length?sel.length+" of 4 selected":"No words selected yet"} · ${esc(p.name)} makes the moves</small></div></div></section>`;
+<div class="lfeedback"><div class="lstatus"><div class="lmsg">${lassistNote(s,p.pid)||"Tap a word to suggest it 👍"}</div><small>${sel.length?sel.length+" of 4 selected":"No words selected yet"} · ${esc(p.name)} makes the moves</small></div></div></section>`;
 }
 function lquestion(s){
   const m=lmine(s),lock=llocked(),done=!!myAns,watch=lwatchTarget(s);
   if(watch)return lwatchBoard(s,watch);
+  if(lwatchCan(s)&&lwatchTargets(s).length)return lfinished(s,m);
   const rival=s.players.find(p=>p.pid!==PID&&lcount(s,p)===4);
   const shake=m.wrong.length&&fresh(m.wak,LWRONG),cost=lcost(s);
   const matches=lmatches(m),marked=new Set(matches.flat()),count=m.sel.length;
@@ -1125,19 +1180,17 @@ function lquestion(s){
   else if(count)msg=`${lpips(count)}Pick ${["","three","two","one"][count]} more`;
   else if(m.msg)msg=esc(m.msg);
   else if(rival)msg=`${esc(rival.name)} solved it! Keep going`;
-  const sets=!lock&&!done&&count<3&&matches.length?`<div class="lsets" tabindex="0" aria-label="Tried together">${matches.map(a=>`<span>${lnames(s,a)}</span>`).join("")}</div>`:"";
-  const tip=choosing?"":sets;
-  return `<section class="lk lplay${choosing?" lchoosing":""}">${lboardTop(s)}
-${choosing?'<div class="lclueprompt" role="status">Select a word to reveal its category</div>':""}
+  const sets=!choosing&&!lock&&!done&&count<3&&matches.length?`<div class="lsets" tabindex="0" aria-label="Tried together">${matches.map(a=>`<span>${lnames(s,a)}</span>`).join("")}</div>`:"";
+  return `<section class="lk lplay${choosing?" lchoosing":""}">${lboardTop(s,choosing)}
 <div class="lboard lgrid">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
 <div class="lfeedback">
-  <div class="lstatus"><div class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</div>${tip}</div>
+  <div class="lstatus"><div class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</div>${sets}</div>
   ${done?"":`<button class="lhcount" data-a="lhistory" aria-label="History, ${m.tried.length} missed sets">History <b>${m.tried.length}</b></button>`}
 </div>
-${done?`<p class="lwaiting">${lwatchCan(s)&&lwatchTargets(s).length?"":s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
+${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
   <button class="btn2" data-a="lclear" ${count?"":"disabled"}>${linkClear}Clear All</button>
   <button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>
-  <button type="button" class="btn2" id="lclue" data-a="lclue" aria-pressed="${choosing}" aria-label="${choosing?"Cancel clue":`Clue · Reveal a word’s category for up to ${cost} seconds`}">${clueIcon}${choosing?"Cancel clue":`Clue <small>−${cost}s</small>`}</button>
+  <button type="button" class="btn2" id="lclue" data-a="lclue" aria-pressed="${choosing}" aria-label="${choosing?"Cancel clue":`Clue · Reveal a new word’s category for ${cost} seconds`}">${clueIcon}${choosing?"Cancel":`Clue <small>−${cost}s</small>`}</button>
 </div>`}</section>`;
 }
 
@@ -1149,7 +1202,7 @@ function lreveal(s){
   const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
     const cost=p===me&&LK.k===qKey&&LK.spent;
     return `<div class="lrow" style="--pc:${thcol(s,p)}">${playerTag(p)}<span>${solved(p)?"Solved in "+ltime(p.a.ms):(s.cur.skipped?"Skipped · ":p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s spent on clues`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
-  return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${s.cur.skipped?'<p class="lwaiting">Host skipped this board. Unfinished players score 0.</p>':""}${lplayers(s,false)}${lprompt(s)}
+  return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lassistNote(s)}${s.cur.skipped?'<p class="lwaiting">Host skipped this board. Unfinished players score 0.</p>':""}${lplayers(s,false)}${lprompt(s)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
 <div class="lnote"><b>${LINKS[s.cur.b].prompt?"Did you know?":llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
 }
@@ -1157,9 +1210,24 @@ function lreveal(s){
 // ---- engine (runs on host or local device) ----
 const deal=players=>isWord(G)?wpick():isColor(G)?cpick(players):isLink(G)?lpick(players):pick();
 function newGame(players){
+  const set=setNow();
+  if(set.game==="word"){
+    if(mode==="host"){
+      // Earlier clients know only the original 197 entries and resolve IDs locally.
+      const peers=nroom.peers();
+      set.wordCount=WBANK.length;
+      for(const p of players)if(p.pid!==PID){
+        const n=peers.find(r=>r.presence?.pid===p.pid)?.presence?.wordCount;
+        set.wordCount=Math.min(set.wordCount,Number.isInteger(n)&&n>=197?n:197);
+      }
+      if(wpool({set}).length<set.rounds*set.per)
+        return flash("Some players have an older word list. Have them reload or choose a shorter game.");
+    }
+    wordDrawn.clear();
+  }
   showBoard=false; panel=""; againFor=""; clearClocks();
   // All new Wordplay matches use the selected difficulty pool, regardless of legacy td.wdrag.
-  G={gid:rid(),phase:"spin",step:1,set:setNow(),round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
+  G={gid:rid(),phase:"spin",step:1,set,round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
      players:players.map(N.fresh),cur:null};
   if(isWord(G))upcomingWordTheme=rollWordTheme();
   G.cur=deal(players);
@@ -1316,7 +1384,7 @@ function saveResults(entries,owner=profile,seatId=PID){
     if(!me)continue;
     log.unshift({id:g.id,night:night?.id,at:g.at,game:g.game,ranked:g.ranked,
       result:!g.ranked?null:!g.winner?"Tie":g.winner===me.pid?"Win":"Loss",
-      score:me.score,teamPct:g.teamPct,solo:g.players.length===1,
+      score:me.score,teamPct:g.teamPct,...(g.wd?{wd:g.wd}:{}),solo:g.players.length===1,
       names:g.players.filter(p=>p.pid!==me.pid).map(p=>p.name)});
     seen.add(g.id);changed=true;
   }
@@ -1375,7 +1443,7 @@ async function connectRoom(asHost,c,resume=null,transfer=null){
       publish();
     }else{
       night=null;
-      guestSend({pid:PID,name:profile.name,tone:profile.tone,want:1,linkCount:LINKS.length,nightId:resume?.id||observed||""});
+      guestSend({pid:PID,name:profile.name,tone:profile.tone,want:1,linkCount:LINKS.length,wordCount:WBANK.length,nightId:resume?.id||observed||""});
       nroom.onPeers(evt=>{if(nroom===transport&&mode==="guest")onGuestPeers(evt,resume?.id)});
     }
     render();
@@ -1387,7 +1455,45 @@ async function connectRoom(asHost,c,resume=null,transfer=null){
 }
 function hostGame(){return connectRoom(true,"")}
 function joinGame(){return connectRoom(false,clean(draft.code).toUpperCase())}
-function onHostPeers({peers}){
+// Handle only an explicit exit from this match. A lost connection still gets
+// the normal grace period and can resume with its original seat and answers.
+function dropGuests(departures,current){
+  if(!matchActive(G)||!departures?.length)return;
+  const gone=new Set(departures.filter(d=>d.nightId===night.id&&d.gid===G.gid&&
+    d.pid!==PID&&!current.has(d.pid)).map(d=>d.pid));
+  const before=G.players;
+  const remaining=before.filter(p=>!gone.has(p.pid));
+  if(remaining.length===before.length)return;
+  const active=isWord(G)&&activeP(G);
+  for(const p of before)if(gone.has(p.pid)){
+    (G.departed??=[]).push({...N.fresh(p),score:p.score,rs:[...p.rs],rounds:roundsDone(G)});
+    if(isLink(G)){
+      delete G.cur.pr[p.pid];
+      for(const [helper,h] of Object.entries(G.cur.help||{}))
+        if(helper===p.pid||h.target===p.pid)delete G.cur.help[helper];
+      delete G.cur.assists?.[p.pid];
+    }
+    if(isColor(G))delete G.cur.pr[p.pid];
+    delete G.emos?.[p.pid];
+  }
+  // Rune pattern indices follow the roster. Keep each remaining player's own pattern.
+  if(isColor(G))G.cur.pats=remaining.map(p=>cpat(G,p.pid));
+  G.players=remaining;
+  if(!active)return;
+  // Preserve whose turn it is even when a lower-numbered seat goes away.
+  // If it was the quitter's turn, the next remaining teammate takes it.
+  const i=before.indexOf(active);
+  const next=before.slice(i).concat(before.slice(0,i)).find(p=>!gone.has(p.pid));
+  const shift=remaining.indexOf(next)-(G.n-1+G.part)%remaining.length;
+  G.players=remaining.slice(shift).concat(remaining.slice(0,shift));
+  if(next!==active&&G.phase==="question"){
+    G.cur.handoff=(G.cur.handoff||0)+1;
+    G.rp=[];G.emos={}; // A clue already used on this turn still counts.
+    clearTimeout(holdT);
+    toQuestion();
+  }
+}
+function onHostPeers({peers,departures}){
   if(!G||!night||night.ended||changing)return;
   const current=new Map();
   for(const pr of peers){
@@ -1397,6 +1503,7 @@ function onHostPeers({peers}){
     current.set(s.pid,s);
   }
   online=new Set(current.keys());
+  dropGuests(departures,current);
   if(G.phase==="lobby")G.players=ready();
   night.waiting=0;
   for(const s of current.values()){
@@ -1491,7 +1598,7 @@ function guestSend(patch){nroom&&nroom.presence(patch).catch(()=>{})}
 function onState(){
   const s=V();if(!s)return;
   if(s.phase==="question"){
-    const k=s.gid+":"+s.n+":"+(s.part||0);
+    const k=questionKey(s);
     if(qKey!==k){
       qKey=k;t0=now();myAns=null;myRp=[];clearTimeout(timeoutT);
       const saved=ls.get("inPlay",null);
@@ -1509,7 +1616,7 @@ function onState(){
       if(isLink(s)&&!me?.a){const m=lmine(s);guestSend({lk:{g:s.gid,n:s.n,f:[...m.f],x:m.x,o:[...m.o],sel:[...m.sel],rev:m.rev||0,spent:m.spent||0}})}
       if(myAns&&!me?.a)guestSend({ans:myAns});
       if(isColor(s))cpend().s=Math.max(cpend().s,s.cur.pr[PID]?.sq||0);
-      if(mode==="guest"&&(!isWord(s)||activeP(s).pid===PID))timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&HS.gid+":"+HS.n+":"+(HS.part||0)===qKey)pickAnswer(PID,-1)},Math.max(0,s.set.t*1000-(isLink(s)?lelapsed():now()-t0)));
+      if(mode==="guest"&&(!isWord(s)||activeP(s).pid===PID))timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&questionKey(HS)===qKey)pickAnswer(PID,-1)},Math.max(0,s.set.t*1000-(isLink(s)?lelapsed():now()-t0)));
     }
     startTick();
   }
@@ -1663,7 +1770,7 @@ function endDrag(e){
 addEventListener("pointerup",endDrag);addEventListener("pointercancel",endDrag);
 addEventListener("blur",clearDrag);
 // partner hints: the player who isn't answering can tap an answer to suggest it
-const emoKey=s=>s.gid+":"+s.n+":"+(s.part||0)+":"+(isRoots(s)&&!isDrag(s)?rootPicks(s).length:0);
+const emoKey=s=>questionKey(s)+":"+(isRoots(s)&&!isDrag(s)?rootPicks(s).length:0);
 function sendEmo(c){
   const s=V();if(!isWord(s)||s.phase!=="question"||!isOnline()||activeP(s).pid===PID||s.wa[s.part])return;
   const k=emoKey(s);sfx("tick");
@@ -1674,13 +1781,13 @@ function sendEmo(c){
 const curEmos=s=>{const k=emoKey(s),e=Object.assign({},s.emos||{});if(mode==="guest"&&myEmo&&myEmo.k===k)e[PID]=myEmo;
   return s.players.filter(p=>e[p.pid]&&e[p.pid].k===k).map(p=>({pid:p.pid,c:e[p.pid].c,k,who:p}))};
 let clueKey="";
-const clueOn=s=>!!(s.clue||(mode==="guest"&&clueKey===s.gid+":"+s.n+":"+(s.part||0)));
+const clueOn=s=>!!(s.clue||(mode==="guest"&&clueKey===questionKey(s)));
 function useClue(){
   const s=V();if(!isWord(s)||s.phase!=="question"||held(s)||clueOn(s)||s.wa[s.part]||myAns)return;
   if(isRoots(s)&&!isDrag(s)&&rootPicks(s).length>=s.cur.ro.length)return;
   if(isOnline()&&activeP(s).pid!==PID)return;
   sfx("half");
-  if(mode==="guest"){clueKey=s.gid+":"+s.n+":"+(s.part||0);guestSend({clue:{g:s.gid,n:s.n,pt:s.part||0}});render()}
+  if(mode==="guest"){clueKey=questionKey(s);guestSend({clue:{g:s.gid,n:s.n,pt:s.part||0}});render()}
   else{G.clue=true;publish();render()}
 }
 function next(){if(mode!=="guest"&&G&&["reveal","round"].includes(G.phase))advance()}
@@ -1699,7 +1806,7 @@ function leave(){
   clearClocks();
   if(nroom){const r=nroom;nroom=null;
     if(night?.ended&&mode==="host")setTimeout(()=>r.leave(),1500);
-    else r.leave().catch(()=>{});
+    else r.leave(mode==="guest"&&night&&!night.ended&&matchActive(HS)?{nightId:night.id,gid:HS.gid}:undefined).catch(()=>{});
   }
   mode="home";G=null;HS=null;night=null;code="";joinErr="";draft.name=profile?.name||"";
   if(updWaiting&&!(+sessionStorage.getItem("td.upd")>Date.now()-60000)){sessionStorage.setItem("td.upd",Date.now());location.reload();return}
@@ -1763,7 +1870,7 @@ let quietBusy=false;
 function onStateQuiet(){ // host/local: start clocks without recursion
   if(quietBusy||night?.ended)return;quietBusy=true;
   const s=G;
-  if(s.phase==="question"){const k=s.gid+":"+s.n+":"+(s.part||0);if(qKey!==k){qKey=k;myAns=null;myRp=[];if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
+  if(s.phase==="question"){const k=questionKey(s);if(qKey!==k){qKey=k;myAns=null;myRp=[];if(mode==="host"){holdUntil=t0=Infinity;setTimeout(checkHold,0)}else{t0=now();holdUntil=0}}startTick()}
   quietBusy=false;
 }
 const wheel=(lit,idle,list=ALL)=>`<div class="wheel${idle?" idle":""}${list.length>12?" many":""}">${list.map(i=>`<div class="tile${i===lit?" lit":""}" style="background:${CATS[i].col}">${svg(i)}${esc(CATS[i].name)}</div>`).join("")}</div>`;
@@ -1919,7 +2026,10 @@ const chip=c=>`<span class="chip" style="background:${CATS[c].col}">${svg(c)}${e
 // The best score takes a round; a tied round goes to nobody.
 const byRounds=s=>!isWord(s)&&!isColor(s)&&s.players.length>1;
 const roundsDone=s=>["round","over"].includes(s.phase)||isLink(s)&&s.phase==="reveal"?s.round:s.round-1;
-function roundWinner(s,i){const top=Math.max(...s.players.map(p=>p.rs[i]||0)),w=s.players.filter(p=>(p.rs[i]||0)===top);return w.length===1?w[0]:null}
+function roundWinner(s,i){
+  // Previous coins stay with whoever earned them, even after an exit.
+  const field=s.players.concat((s.departed||[]).filter(p=>i<p.rounds));
+  const top=Math.max(...field.map(p=>p.rs[i]||0)),w=field.filter(p=>(p.rs[i]||0)===top);return w.length===1?w[0]:null}
 function roundsWon(s,p){let n=0;for(let i=0;i<roundsDone(s);i++)if(roundWinner(s,i)===p)n++;return n}
 const rankGame=ps=>[...ps].sort((a,b)=>(b.won||0)-(a.won||0)||b.score-a.score);
 function gameWinner(ps){const[a,b]=rankGame(ps);return b&&(a.won||0)===(b.won||0)&&a.score===b.score?null:a}
@@ -2042,11 +2152,12 @@ function sheet(key){
   }
   return nightBox(html+errorLine()+btn("dismiss","Back"));
 }
+const gameLabel=g=>esc(N.modes[g.game]?.[0])+(g.game==="word"&&WLEVELS[g.wd-1]?" · "+WLEVELS[g.wd-1]:"");
 function scores(final){
   const history=night.history,t=N.standings(history,V().players);
   return nightBox(`<h2>${final?"Game night complete":"Tonight"}</h2>
     <h3>${leadText()}</h3>${t.map(p=>`<div class="n-line">${playerTag(p,true)}<b>${p.wins} win${p.wins===1?"":"s"}</b></div>`).join("")}
-    <h3>Games played</h3>${history.slice().reverse().map(g=>`<div class="n-line">${esc(N.modes[g.game]?.[0])}
+    <h3>Games played</h3>${history.slice().reverse().map(g=>`<div class="n-line">${gameLabel(g)}
     <strong>${g.ranked?esc(g.players.find(p=>p.pid===g.winner)?.name||"Tie"):g.game==="word"?"Team · "+g.teamPct+"%":"Unranked"}</strong></div>`).join("")}
     ${final?btn("leave","Back home","btn"):btn("dismiss","Back")}`);
 }
@@ -2059,9 +2170,12 @@ function board(){
       const games=ranked.filter(g=>g.game===k);
       return `<div class="n-line">${N.modes[k][0]}<b>${games.filter(g=>g.result==="Win").length} of ${games.length} won</b></div>`;
     }).join("")}
-    <div class="n-line">Wordplay <b>${coop.length?"Best team · "+Math.max(...coop.map(g=>g.teamPct))+"%":"No team games"}</b></div>
+    ${coop.length?[1,2,3,4,null].map(wd=>{
+      const games=coop.filter(g=>(g.wd??null)===wd);
+      return games.length?`<div class="n-line">Wordplay · ${WLEVELS[wd-1]||"Earlier games"} <b>Best team · ${Math.max(...games.map(g=>g.teamPct))}%</b></div>`:"";
+    }).join(""):'<div class="n-line">Wordplay <b>No team games</b></div>'}
     <h3>Recent games</h3>
-    ${log.slice(0,12).map(g=>`<div class="n-line"><span>${esc(N.modes[g.game]?.[0])}<small>${esc(g.solo?"Solo":g.names.join(", "))}</small></span><b>${g.result||(!g.solo&&g.game==="word"?"Team · "+g.teamPct+"%":g.score.toLocaleString()+" pts")}</b></div>`).join("")||"Play a match to get started."}
+    ${log.slice(0,12).map(g=>`<div class="n-line"><span>${gameLabel(g)}<small>${esc(g.solo?"Solo":g.names.join(", "))}</small></span><b>${g.result||(!g.solo&&g.game==="word"?"Team · "+g.teamPct+"%":g.score.toLocaleString()+" pts")}</b></div>`).join("")||"Play a match to get started."}
     <small>Saved on this browser. Only competitive matches count toward wins.</small>
     ${btn("board-back","Back")}`);
 }
@@ -2133,7 +2247,7 @@ ${settings()}
 ${flashMsg?`<p class="err">${esc(flashMsg)}</p>`:""}
 <div class="row" style="margin-top:16px"><button class="btn2" data-a="leave">Back</button><button class="btn" data-a="solo-start">Start game</button></div></div>`;
 }
-const bestKey=s=>"best."+profile?.id+"."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isColor(s)?".color":isLink(s)?".link"+(llevel(s)>1?llevel(s):""):"");
+const bestKey=s=>"best."+profile?.id+"."+s.set.rounds+"x"+s.set.per+"x"+s.set.t+(isWord(s)?".wd"+wlevel(s)+".word"+wordTeam(s).length:isColor(s)?".color":isLink(s)?".link"+(llevel(s)>1?llevel(s):""):"");
 function localSetup(){
   if(draft.game==="word")return wordSetup(false);
   return `<div class="card setup"><h2>One-screen game</h2>
@@ -2163,20 +2277,21 @@ function lobby(s){
     ${!host?`<p class="wait">Waiting for ${esc(roomHost(s).name)} to start…</p>`:""}
     <div class="row dock">${host?btn("change","Back to hub")+btn("start",s.players.length<2?"Waiting for players":"Start game","btn",s.players.length<2?"disabled":""):btn("options","Room options")}</div></div>`;
 }
-const team=s=>s.players.reduce((a,p)=>a+p.score,0);
+const wordTeam=s=>isWord(s)&&s.departed?s.players.concat(s.departed):s.players;
+const team=s=>wordTeam(s).reduce((a,p)=>a+p.score,0);
 // co-op scoring: a word is worth at most 2,000 (both halves right, instantly, no clue)
 const WMAX=2000;
 const wordsDone=s=>(s.round-1)*s.set.per+s.qi-(["reveal","round","over"].includes(s.phase)?0:1);
-const teamRound=(s,i)=>s.players.reduce((a,p)=>a+(p.rs[i]||0),0);
+const teamRound=(s,i)=>wordTeam(s).reduce((a,p)=>a+(p.rs[i]||0),0);
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"";
 // one team bar: a block per player (their share, no numbers) and a striped gap for what was still possible
 
 function teamBar(s,val,max,big){ // val(p) = a player's points for this bar
-  const segs=s.players.map((p,i)=>{const v=val(p),w=max?v/max*100:0;return w>0?`<i style="width:${w}%;background:${thcol(s,p)}">${big&&w>9?esc(p.name):""}</i>`:""}).join("");
-  const t=s.players.reduce((a,p)=>a+val(p),0);
+  const segs=wordTeam(s).map((p,i)=>{const v=val(p),w=max?v/max*100:0;return w>0?`<i style="width:${w}%;background:${thcol(s,p)}">${big&&w>9?esc(p.name):""}</i>`:""}).join("");
+  const t=wordTeam(s).reduce((a,p)=>a+val(p),0);
   return `<div class="tbar${big?" big":""}" role="img" aria-label="Team ${t.toLocaleString()} of ${max.toLocaleString()}">${segs}</div>`;
 }
-const legend=s=>`<div class="leg">${s.players.length>1?s.players.map((p,i)=>`<span><b style="background:${thcol(s,p)}"></b>${esc(p.name)}</span>`).join(""):""}<span><b class="gap"></b>Still possible</span></div>`;
+const legend=s=>`<div class="leg">${wordTeam(s).length>1?wordTeam(s).map((p,i)=>`<span><b style="background:${thcol(s,p)}"></b>${esc(p.name)}</span>`).join(""):""}<span><b class="gap"></b>Still possible</span></div>`;
 function roundRows(s,upto,total){ // a row per round (future rounds empty), then optionally a total row
   const m=s.set.per*WMAX,rows=[];
   for(let i=0;i<s.set.rounds;i++){const done=i<upto,v=done?teamRound(s,i):0;
@@ -2191,7 +2306,7 @@ const clueIcon=wordIcon('<path d="M9 16C9 13 5.5 13 5.5 9a6.5 6.5 0 0 1 13 0c0 4
 const clockIcon=wordIcon('<circle cx="12" cy="13" r="8"/><path d="M10 2h4m-2 7v4l3 2"/>');
 const bookIcon=wordIcon('<path d="M12 7q-4-3-10-2v13q6-1 10 2 4-3 10-2V5q-6-1-10 2v13"/>');
 const head=s=>isWord(s)?`<div class="wtop"><div class="meta whead"><span>Round ${s.round}/${s.set.rounds} · Word ${s.qi}/${s.set.per}</span>
-<strong>${s.players.length>1?teamIcon+" Team":"Score"} ${team(s).toLocaleString()}${wordsDone(s)?` <small>/ ${(wordsDone(s)*WMAX).toLocaleString()}</small>`:""}</strong></div>
+<strong>${wordTeam(s).length>1?teamIcon+" Team":"Score"} ${team(s).toLocaleString()}${wordsDone(s)?` <small>/ ${(wordsDone(s)*WMAX).toLocaleString()}</small>`:""}</strong></div>
 ${teamBar(s,p=>p.score,Math.max(1,wordsDone(s))*WMAX)}</div>${wordArt}`
 :`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Question ${s.qi} of ${s.set.per}</span><span class="who">${s.players.map(p=>`<span class="st">${esc(p.name)} ${coinCount(s,p)} ${liveScore(s,p)}</span>`).join("")}</span></div>`;
 // ---- wordplay views ----
@@ -2211,9 +2326,9 @@ function wordType(s,text){
   return `<span class="wtype" style="--letters:${letters.length}">${ink}</span>`;
 }
 function wordTurns(s){
-  const solo=s.players.length===1;
+  const solo=wordTeam(s).length===1;
   const step=(i,label)=>{
-    const p=s.players[(s.n-1+i)%s.players.length],on=i===s.part;
+    const p=wordTeam(s).find(p=>p.pid===s.wa[i]?.pid)||activeP(s,i),on=i===s.part;
     const name=solo?`Part ${i+1}`:playerTag(p,false,on&&isOnline()&&p.pid===PID?"Your turn":"");
     return `<div${on?' aria-current="step"':""}><div>${name}<small>${!on&&i===0?"✓ ":""}${label}</small></div></div>`;
   };
@@ -2276,12 +2391,12 @@ ${canDrag?`<button class="btn lockin" data-a="commit" ${full?"":"disabled"}>Lock
 ${part===0&&clue?`<div class="clue">${sentence(q.sent)}</div>`:""}<div class="opts${anim?" slide":""}">${opts}</div>${watch&&!done?`<p class="note">Tap the answer you think is right to give a 👍</p>`:""}</div>`;
 }
 function wreveal(s){
-  const q=wOf(s.cur),T=s.set.t,solo=s.players.length===1;
-  const row=(label,right,a,ch)=>{const p=s.players.find(x=>x.pid===a.pid),ok=a.c===0,sec=(a.ms/1000).toFixed(1);
+  const q=wOf(s.cur),T=s.set.t,solo=wordTeam(s).length===1;
+  const row=(label,right,a,ch)=>{const p=wordTeam(s).find(x=>x.pid===a.pid),ok=a.c===0,sec=(a.ms/1000).toFixed(1);
     const what=a.c===-1?"Ran out of time":ok?`Right in ${sec}s`:`Picked “${esc(ch[a.c])}”`;
     return `<div class="pr ${ok?"ok":"no"}"><div class="n">${!solo&&p?playerTag(p)+" · ":""}${label}${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><b>${esc(right)}</b><br><span class="muted">${what}</span></div></div>`};
   const w=s.wa.map(a=>a||{pid:activeP(s).pid,c:-1,ms:T*1000,p:0,h:false});
-  const rootsRow=a=>{const p=s.players.find(x=>x.pid===a.pid),cs=a.cs||[];
+  const rootsRow=a=>{const p=wordTeam(s).find(x=>x.pid===a.pid),cs=a.cs||[];
     const wrongTxt=(j,c)=>{if(a.pl){const pi=a.pl[j],f=pi!=null&&s.cur.dp[pi];return f?q.rts[f[0]].ch[f[1]]:null}return c>0?q.rts[j].ch[c]:null};
     const parts=q.rts.map((rt,j)=>{const c=cs[j]??-1,wt=c===0?null:wrongTxt(j,c);return `<span class="${c===0?"rok":"rbad"}">${c===0?"✓":"✗"} <b>${esc(rt.t)}</b> = ${esc(rt.ch[0])}${wt?`<span class="muted">, not ${esc(wt)}</span>`:c!==0?`<span class="muted"> (no pick)</span>`:""}</span>`}).join("");
     return `<div class="pr ${a.c===0?"ok":"no"}"><div class="n">${!solo&&p?playerTag(p)+" · ":""}Roots${a.h?' <span class="tag">clue</span>':""}</div><div class="pts">+${a.p}</div><div class="w"><div class="rl">${parts}</div><span class="muted">${esc(q.ety[0])}</span></div></div>`};
@@ -2443,7 +2558,7 @@ function round(s){
   const title=isWord(s)?s.players.reduce((a,p)=>a+p.rs[r],0).toLocaleString()+(s.players.length>1?" team points this round":" points this round"):s.players.length===1?lead[0].rs[r].toLocaleString()+" points this round":tie?"This round is a tie!":esc(lead[0].name)+" takes round "+s.round+"!";
   if(isWord(s)){const v=teamRound(s,r),m=s.set.per*WMAX;
     return `<div class="card"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
-<div class="big">${v.toLocaleString()} <span class="of">of ${m.toLocaleString()}</span></div><p style="font-weight:800">${s.players.length>1?"Your team":"You"} scored ${pct(v,m)} of the points possible.</p>
+<div class="big">${v.toLocaleString()} <span class="of">of ${m.toLocaleString()}</span></div><p style="font-weight:800">${wordTeam(s).length>1?"Your team":"You"} scored ${pct(v,m)} of the points possible.</p>
 ${teamBar(s,p=>p.rs[r]||0,m,true)}${legend(s)}<h3 style="margin-top:16px">Game so far</h3>${roundRows(s,s.round,false)}${nextBtn(s,"Start round "+(s.round+1))}</div>`}
   return `<div class="card${isColor(s)?"":" podium"}"><p class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} complete</p>
 <div class="big">${title}</div>
@@ -2505,11 +2620,11 @@ function over(s){
   const tie=lead.length>1&&lead[0].score===lead[1].score;
   const wins=p=>p.rs.filter((v,i)=>v>=Math.max(...s.players.map(x=>x.rs[i]))).length;
   let title=tie?"It's a tie!":esc(lead[0].name)+" wins!",sub="";
-  if(s.players.length===1||isWord(s)){
-    const sc=team(s),k=bestKey(s)+(isWord(s)?".word"+s.players.length:""),prev=ls.get(k,null);
+  if((s.players.length===1&&!s.departed)||isWord(s)){
+    const sc=team(s),k=bestKey(s),prev=ls.get(k,null);
     if(soloSaved!==s.gid){soloSaved=s.gid;soloPrev=prev;if(prev==null||sc>prev)ls.set(k,sc)}
     title=isWord(s)?`${sc.toLocaleString()} <span class="of">of ${(s.set.rounds*s.set.per*WMAX).toLocaleString()}</span>`:sc.toLocaleString()+(s.players.length>1?" team points":" points");
-    sub=`<p style="font-weight:800">${isWord(s)?pct(sc,s.set.rounds*s.set.per*WMAX)+(s.players.length>1?" as a team. ":". "):""}${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
+    sub=`<p style="font-weight:800">${isWord(s)?WLEVELS[wlevel(s)-1]+" · "+pct(sc,s.set.rounds*s.set.per*WMAX)+(wordTeam(s).length>1?" as a team. ":". "):""}${soloPrev==null?"Your first score at this length. Now beat it!":sc>soloPrev?"New best score! Your old best was "+soloPrev.toLocaleString()+".":"Your best is "+soloPrev.toLocaleString()+"."}</p>`;
   }
   return `<div class="card${isWord(s)||isColor(s)?"":isLink(s)?" podium link-final":" podium"}"><p class="muted" style="font-weight:800">Final results</p>
 <div class="big">${title}</div>${sub}
