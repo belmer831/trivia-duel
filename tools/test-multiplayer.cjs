@@ -123,6 +123,8 @@ function solve(p){for(let k=0;k<12;k++)p.ltap(k)}
     h.publish();await run(300);
     assert.match(a.html(),/Cursed, matches/);
     a.tap(curse.k);await run(200);
+    assert.doesNotMatch(a.html(),/cclaimbadge/);
+    for(const p of [h,b])assert.match(p.html(),/Alex claimed/);
     assert.equal(g.cur.pr[ap].i,1);assert.equal(g.cur.bd._[6].kind,'curse');
     await run(450);
     const bait=g.cur.bd._[6];

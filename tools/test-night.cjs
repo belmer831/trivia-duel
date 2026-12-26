@@ -73,7 +73,8 @@ async function finish(h){
    await a.waitForFunction(k=>!!document.querySelector('.cboard [data-k="'+k+'"]'),k);
    await Promise.all([h.evaluate(k=>probe.ctap(probe.state().PID,k),k),a.evaluate(k=>probe.ctap(probe.state().PID,k),k)]);
    await h.waitForFunction(([h,a])=>probe.state().G.cur.pr[h].i===1&&probe.state().G.cur.pr[a].i===1,[hpid,apid]);
-   assert.ok(await h.locator('.cclaimbadge').count()>=2);await shot(h,'rune-claims');
+   const claims=await h.locator('.cclaimbadge').evaluateAll(marks=>marks.map(m=>m.title));
+   assert.deepEqual(claims,['Alex claimed ember Fehu']);await shot(h,'rune-claims');
    await a.locator('.ccurse').tap();
    await visible(a,'.cboard .cward');await visible(b,'.cboard .cwild');
    assert.ok(await a.locator('.cwild').isDisabled());
