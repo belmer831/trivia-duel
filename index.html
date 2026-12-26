@@ -311,7 +311,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=difficulty1">
-<link rel="stylesheet" href="link.css?v=help3">
+<link rel="stylesheet" href="link.css?v=bubble1">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
@@ -907,18 +907,18 @@ function lclue(){
   m.sel=[];m.wrong=[];if(!llocked())m.msg="";
   sfx("tick");lsync();
 }
-function lbuyClue(s,m,k){
+function lbuyClue(s,m,k,press){
   m.clueMode=false;
   const g=k>>2,known=lhint(m,k),cost=known?0:lcost(s);
   const left=s.set.t*1000-lelapsed();
-  if(left<=cost*1000){lsync();lshowClue(s,k,null);return}
+  if(left<=cost*1000){lsync();lshowClue(s,k,null,press);return}
   if(!known)m.hints.push({k,g,cost});
   m.spent+=cost;
   if(cost){
     clearTimeout(timeoutT);
     timeoutT=setTimeout(()=>{if(LK===m&&m.k===qKey&&lopen(V()))pickAnswer(PID,-1)},Math.ceil(left-cost*1000));
   }
-  sfx("collect");lsync();lshowClue(s,k,cost);
+  sfx("collect");lsync();lshowClue(s,k,cost,press);
 }
 // Stable tile IDs, never grid coordinates. Each row remains one real failed set.
 function lmatches(m){
@@ -928,10 +928,16 @@ function lmatches(m){
     .map(a=>a.filter(k=>!m.sel.includes(k))).reverse();
 }
 const lnear=a=>a.some(k=>a.filter(x=>(x>>2)===(k>>2)).length===3);
-function ltap(k){
+function ltap(k,press){
   const s=V();if(!lopen(s))return;const m=lmine(s);if(!m.o.includes(k))return;
   const ms=lelapsed();if(ms>=s.set.t*1000)return pickAnswer(PID,-1);
-  if(m.clueMode)return lbuyClue(s,m,k);
+  if(m.clueMode)return lbuyClue(s,m,k,press);
+  // A bookmark is a free reminder. Keep the usual select, deselect and
+  // fourth-word behavior, and anchor to the tile after the board redraws.
+  lselect(s,m,k,ms);
+  if(lhint(m,k)&&m.o.includes(k))lshowClue(s,k,0,press);
+}
+function lselect(s,m,k,ms){
   m.wrong=[];
   if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return lsync()}
   if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
@@ -1114,21 +1120,51 @@ const lhistory=document.createElement("dialog");
 lhistory.id="lhistory";
 lhistory.setAttribute("aria-labelledby","lhtitle");
 document.body.append(lhistory);
-const lclueDialog=document.createElement("dialog");
-lclueDialog.id="lclue-dialog";
-lclueDialog.setAttribute("aria-labelledby","lclue-title");
-document.body.append(lclueDialog);
-function lshowClue(s,k,cost){
-  if(!lopen(V())||s.gid!==V().gid||s.n!==V().n)return;
-  lclueDialog.innerHTML=`<div class="lcluemodal">
-    <span class="lclueicon">${clueIcon}</span>
-    <h2 id="lclue-title">${cost===null?"Not enough time":"Category clue"}</h2>
-    <p class="lclueword">${esc(lword(s,k))}</p>
-    ${cost===null?'<p>There’s not enough time left to reveal another word.</p>':`<small>Belongs to</small><strong class="lcluecategory">${esc(lgroup(s,k>>2)[0])}</strong><p class="lcluecost">${cost===0?"No additional time cost":"−"+cost+" seconds"}</p>`}
-    <form method="dialog"><button autofocus>Got it</button></form>
-  </div>`;
-  if(!lclueDialog.open)lclueDialog.showModal();
+// One private, non-interactive bubble outside the board. No space is
+// reserved in the grid and multiplayer redraws don't restart its lifetime.
+const ltip=document.createElement("div");
+ltip.id="lclue-tip";
+ltip.hidden=true;
+ltip.setAttribute("role","tooltip");
+ltip.setAttribute("aria-live","polite");
+ltip.setAttribute("aria-atomic","true");
+document.body.append(ltip);
+let ltipTimer;
+function lhideClue(){
+  if(ltip.hidden)return;
+  clearTimeout(ltipTimer);
+  ltip.hidden=true;
+  ltip.textContent="";
 }
+function ltipPosition(tile,width,height,x,view){
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const anchor=Number.isFinite(x)?clamp(x,tile.left+6,tile.right-6):(tile.left+tile.right)/2;
+  const left=clamp(anchor-width/2,view.left+8,view.right-width-8);
+  const above=tile.top-height-8,below=above<view.top+6;
+  const top=below?tile.bottom+8:above;
+  return {left,top,below,arrow:clamp(anchor-left,14,width-14)};
+}
+function lshowClue(s,k,cost,press){
+  if(!lopen(V())||s.gid!==V().gid||s.n!==V().n)return;
+  const tile=app.querySelector(`.lt[data-a="lt"][data-k="${k}"]`);
+  if(!tile)return;
+  lhideClue();
+  const vp=window.visualViewport,left=vp?.offsetLeft||0,width=vp?.width||window.innerWidth;
+  const top=Math.max(vp?.offsetTop||0,document.querySelector("header").getBoundingClientRect().bottom);
+  ltip.textContent=cost===null?"Not enough time":lgroup(s,k>>2)[0];
+  ltip.style.maxWidth=(width-16)+"px";
+  ltip.hidden=false;
+  const pos=ltipPosition(tile.getBoundingClientRect(),ltip.offsetWidth,ltip.offsetHeight,press?.clientX,{left,right:left+width,top});
+  ltip.style.left=pos.left+"px";
+  ltip.style.top=pos.top+"px";
+  ltip.style.setProperty("--pointer",pos.arrow+"px");
+  ltip.classList.toggle("below",pos.below);
+  ltipTimer=setTimeout(lhideClue,2600);
+}
+document.addEventListener("pointerdown",lhideClue,true);
+document.addEventListener("keydown",lhideClue,true);
+window.addEventListener("scroll",lhideClue,{passive:true});
+window.addEventListener("resize",lhideClue);
 const lnames=(s,ids)=>ids.map(k=>esc(lword(s,k))).join(" + ");
 function showAttempts(){
   const s=V();if(!lopen(s)||lhistory.open)return;
@@ -1170,7 +1206,7 @@ function lquestion(s){
     const repeat=marked.has(k)&&count===3,prior=marked.has(k)&&!repeat,hint=lhint(m,k);
     const note=repeat?"Would repeat a missed set":prior?"Previously tried with this selection":"",chip=lhelpChip(s,PID,k);
     return `<button class="lt${lsize(w)}${prior?" prior":""}${repeat?" repeat":""}${on?" on":""}${bad?" bad":""}${!on&&chip?" suggested":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}" ${repeat?'aria-disabled="true"':""}>
-      <span class="lword">${esc(w)}</span>${hint?'<i class="lhmark" aria-hidden="true"></i><span class="lreader"> · Category revealed</span>':""}${note?`<span class="lreader"> · ${note}</span>`:""}${!on?chip:""}</button>`;
+      <span class="lword">${esc(w)}</span>${hint?`<i class="lhmark" aria-hidden="true"></i><span class="lreader"> · ${esc(lgroup(s,hint.g)[0])}</span>`:""}${note?`<span class="lreader"> · ${note}</span>`:""}${!on?chip:""}</button>`;
   }).join("");
   let msg="Tap four related words";
   if(done)msg=m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here";
@@ -1190,7 +1226,7 @@ function lquestion(s){
 ${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
   <button class="btn2" data-a="lclear" ${count?"":"disabled"}>${linkClear}Clear All</button>
   <button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>
-  <button type="button" class="btn2" id="lclue" data-a="lclue" aria-pressed="${choosing}" aria-label="${choosing?"Cancel clue":`Clue · Reveal a new word’s category for ${cost} seconds`}">${clueIcon}${choosing?"Cancel":`Clue <small>−${cost}s</small>`}</button>
+  <button type="button" class="btn2" id="lclue" data-a="lclue" aria-pressed="${choosing}" aria-label="${choosing?"Cancel clue":`Clue · Reveal a new word’s category for ${cost} seconds`}"><span class="lcluelabel">${clueIcon}Clue <small>−${cost}s</small></span><span class="lcluecancel">Cancel</span></button>
 </div>`}</section>`;
 }
 
@@ -1833,7 +1869,7 @@ function render(){
   if(packDialog.open)syncPackAction();
   const screen=screenKey(),changed=screen!==lastScreen;
   if(changed||hostLostAt||night?.ended)window.LinkRatings?.close();
-  if(lclueDialog.open&&(!lopen(V())||changed||hostLostAt))lclueDialog.close();
+  if(!ltip.hidden&&(!lopen(V())||changed||hostLostAt))lhideClue();
   if(changed&&drag)clearDrag();
   lastScreen=screen;
   const html=view();
@@ -2703,7 +2739,7 @@ if(inviteCode)draft.code=inviteCode[1].toUpperCase();
 let lpress=-1e9; // Link Four acts on the press; the click that follows must not reach whatever has replaced the button
 app.addEventListener("pointerdown",e=>{
   const t=e.target.closest('[data-a="ct"]');if(t&&!t.disabled&&!e.button){e.preventDefault();return ctap(t.dataset.p,+t.dataset.k)}
-  const l=e.target.closest('[data-a="lt"],[data-a="lclear"],[data-a="lshuffle"]');if(l&&!l.disabled&&!e.button){lpress=now();return l.dataset.a==="lt"?ltap(+l.dataset.k):lact(l.dataset.a)}
+  const l=e.target.closest('[data-a="lt"],[data-a="lclear"],[data-a="lshuffle"]');if(l&&!l.disabled&&!e.button){lpress=now();return l.dataset.a==="lt"?ltap(+l.dataset.k,e):lact(l.dataset.a)}
   const b=e.target.closest('[data-a="ans"],[data-a="emo"]');if(!b||b.disabled||e.button)return;
   // Wordplay replaces choices in place for each root. Let click handle the whole
   // gesture so releasing a tap cannot answer the following root as well.
