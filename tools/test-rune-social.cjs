@@ -29,7 +29,15 @@ const types=[0,5,5,6,7,8,9,10,11,12,13,14,15,6,7,8];
   e.capply('alex',1,130);assert.equal(pr.alex.i,1);assert.equal(pr.alex.pen,0);
   e.capply('blair',1,140);assert.equal(pr.blair.pen,0);assert.equal(pr.blair.st,1);
   assert.deepEqual(G.cur.events.filter(e=>e.type==='claim').map(e=>e.pid),['host','alex']);
-  const markup=e.cquestion(G);assert.match(markup,/host claimed ember Fehu/);assert.match(markup,/alex claimed ember Fehu/);assert.match(markup,/class="crivals"/);assert.match(markup,/claimed ember Fehu"><span class="badge">H<\/span><\/span>/);assert.match(markup,/claimed ember Fehu"><span class="badge">A<\/span><\/span>/);
+  const markup=e.cquestion(G);
+  assert.match(markup,/class="crivals"/);
+  assert.doesNotMatch(markup,/host claimed/);
+  assert.match(markup,/--offset:0"[^>]*alex claimed ember Fehu"><span class="badge">A<\/span>/);
+  const guest=pid=>make(G,'guest',pid,{at:140},[]).cquestion(G);
+  const alex=guest('alex'),blair=guest('blair');
+  assert.doesNotMatch(alex,/alex claimed/);
+  assert.match(alex,/host claimed ember Fehu"><span class="badge">H<\/span>/);
+  assert.equal(blair.match(/class="cclaimbadge"/g).length,2);
   advance(230);assert.equal(b.length,16);assert.ok(!b.some(c=>c.k===1));
   e.capply('blair',1,370);assert.equal(pr.blair.st,2);assert.equal(pr.blair.pen,0);
 }
@@ -48,6 +56,14 @@ const types=[0,5,5,6,7,8,9,10,11,12,13,14,15,6,7,8];
   assert.equal(G.cur.pr.alex.pen,0);assert.equal(G.cur.pr.alex.i,0);
   const current=JSON.stringify(b);e.cforge('alex');assert.equal(JSON.stringify(b),current);
   advance(3001);assert.equal(e.cforgeOptions(G,'alex').wait,0);
+}
+for(const mode of ['solo','local']){
+  const {G,e}=fixture([[0,1,2,3,4],[0,5,6,7,8]].slice(0,mode==='solo'?1:2),types,mode);
+  if(mode==='local')G.cur.bd={host:G.cur.bd._,alex:G.cur.bd._.map(c=>({...c,k:c.k+16}))};
+  e.capply('host',1,10);
+  if(mode==='local')e.capply('alex',17,20);
+  assert.ok(G.players.every(p=>G.cur.pr[p.pid].i===1));
+  assert.doesNotMatch(e.cquestion(G),/cclaimbadge/);
 }
 const pat=[[0,1,2,3,4],[5,6,7,8,9],[6,1,2,3,4]];
 const patterns=()=>pat.map(a=>[...a]);

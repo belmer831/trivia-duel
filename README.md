@@ -31,7 +31,7 @@ Words live in `words.js`; roots in `WROOTS` there. Choose Easy, Medium, Hard, or
 
 1. Each player gets their own pattern of 5 rune stones (one of 4 Nordic runes in one of 4 glow colours; add more in `CRUNE`/`CCOL`), shown for a moment before the board appears. The results show what each rune means.
 2. Match your pattern in order on the 4×4 board. A match goes into your tray. A miss destroys the stone. When a stone leaves the board, the stones above it fall and a new one drops in at the top.
-3. Online, everyone shares one board. Correct claims within 350 ms of the first tap all count. Circular badges show the players’ initials. Rival trays show everyone’s progress.
+3. Online, everyone shares one board. Correct claims within 350 ms of the first tap all count. Circular badges show only other players’ initials, even when you share a pickup. Rival trays show everyone’s progress.
    - A **Wild** cycles through the rune symbols inside a rainbow rim. It matches whatever you need next.
    - A purple **Cursed** stone also matches your next rune. After the shared pickup window, it leaves a trapped Wild in its place. Only players who collected the Cursed stone see the purple marker. They can’t take the bait. If everyone still playing shared the pickup, the board refills normally.
    - The first opponent to take the bait keeps their rune. If they have at least two runes left, those runes shuffle and the next target changes. A brief message names the player who set the trap. Other players who share that Wild get credit without a second shuffle. Nobody loses progress or time.

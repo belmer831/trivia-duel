@@ -888,7 +888,7 @@ function cboard(s,pid){
   const burst=!fx?"":`<span class="cpoof ${fx.ok?"ok":"bad"}" style="left:${fx.i%CW*25}%;top:${Math.floor(fx.i/CW)*25}%">${fx.ok
     ?`<span class="ghost ct"${d}>${cshape(fx.t)}</span>`
     :SH.map(([cp,x,y,r])=>`<span class="shard ct" style="clip-path:polygon(${cp});--tx:${x}px;--ty:${y}px;--r:${r}deg;--el:-${ago}ms">${cshape(fx.t)}</span>`).join("")+`<i class="ring"${d}></i>`}<b${d}>${fx.ok?"✓":"−"+CPEN/1000+"s"}</b></span>`;
-  const claims=(s.cur.events||[]).filter(e=>e.type==="claim"&&e.key===bkey(pid)&&Date.now()-e.at<2200&&fresh("claim:"+s.gid+":"+s.n+":"+e.id,1050));
+  const claims=(s.cur.events||[]).filter(e=>e.type==="claim"&&e.pid!==pid&&e.key===bkey(pid)&&Date.now()-e.at<2200&&fresh("claim:"+s.gid+":"+s.n+":"+e.id,1050));
   const marks=claims.map(e=>{const p=s.players.find(p=>p.pid===e.pid);if(!p)return "";const current=v.b.findIndex(c=>c?.k===e.stone),pos=current<0?e.pos:current;const peers=claims.filter(other=>other.stone===e.stone),offset=peers.indexOf(e),edge=pos%CW===CW-1?"right:0":"left:"+pos%CW*25+"%";return `<span class="cclaimbadge" data-ak="claim:${s.gid}:${s.n}:${e.id}" style="${edge};top:${Math.floor(pos/CW)*25}%;--offset:${offset}" role="img" aria-label="${esc(p.name)} claimed ${cname(e.t)}" title="${esc(p.name)} claimed ${cname(e.t)}">${badge(p,22)}</span>`}).join("");
   return `<div class="cboard${fx&&!fx.ok?" shake":""}"${fx&&!fx.ok?d:""}>${v.b.map((c,i)=>{
     if(!c||c.ph)return `<span class="cempty"></span>`;
