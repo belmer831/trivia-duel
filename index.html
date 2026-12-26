@@ -308,8 +308,8 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 @keyframes cstealnotice{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
-<link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=watchskip1">
+<link rel="stylesheet" href="wordplay.css?v=difficulty1">
+<link rel="stylesheet" href="link.css?v=cluewatch2">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
@@ -317,7 +317,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
-<script src="words.js"></script>
+<script src="words.js?v=tiers1"></script>
 <script src="links.js?v=6"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
@@ -506,7 +506,7 @@ let online=new Set();     // pids currently connected (host view)
 let t0=0,qKey="",myAns=null,timeoutT=null,timer=null,tick=null;
 // recently seen questions per device (id = category*1000 + index); old 15-per-category ids are migrated
 let used=new Set(ls.get("seen",null)||ls.get("used",[]).map(x=>Math.floor(x/100)*1000+x%100));
-let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:profile?.name||"",name2:ls.get("name2",""),code:"",rounds:3,lr:5,ld:ls.get("ld",1),per:5,t:15,wt:ls.get("wt",30),ct:ls.get("ct5",30),lt:ls.get("lt",240),game:ls.get("game","trivia")};
+let draft={cats:ls.get("cats",[]).filter(i=>i>=0&&i<CATS.length),name:profile?.name||"",name2:ls.get("name2",""),code:"",rounds:3,lr:5,ld:ls.get("ld",1),per:5,t:15,wt:ls.get("wt",30),wd:ls.get("wd",2),ct:ls.get("ct5",30),lt:ls.get("lt",240),game:ls.get("game","trivia")};
 const secs=()=>draft.game==="word"?+draft.wt:draft.game==="color"?+draft.ct:draft.game==="link"?+draft.lt:+draft.t;
 // Preview the next random theme through setup. A match consumes it once.
 const rollWordTheme=()=>Math.random()<.5?"night-press":"spellbound";
@@ -523,7 +523,7 @@ const canExitMatch=s=>["solo","local","host","guest"].includes(mode)&&matchActiv
 function setNow(){
   const game=["word","color","link"].includes(draft.game)?draft.game:"trivia";
   const set={rounds:game==="link"?+draft.lr:+draft.rounds,per:game==="link"?1:+draft.per,t:secs(),game,...(game==="link"?{lv:draft.ld}:{}),drag:game==="word",cats:game==="trivia"?[...draft.cats]:[]};
-  if(set.drag)set.wordTheme=upcomingWordTheme;
+  if(set.drag){set.wordTheme=upcomingWordTheme;set.wd=wlevel({set:draft})}
   return set;
 }
 function pick(){
@@ -536,8 +536,11 @@ function pick(){
   return{cat,id,o};
 }
 const RT=typeof WROOTS!=="undefined"?WROOTS:{};
+const WLEVELS=["Easy","Medium","Hard","Expert"];
+const wlevel=s=>[1,2,3,4].includes(+s?.set?.wd)?+s.set.wd:2;
+const wpool=s=>WBANK.map((_,i)=>i).filter(i=>RT[WBANK[i][0]]&&WDIFFICULTY[WBANK[i][0]]===wlevel(s));
 function wpick(){
-  const ok=WBANK.map((_,i)=>i).filter(i=>RT[WBANK[i][0]]); // prototype: only words split into roots
+  const ok=wpool(G); // Draw strictly from the chosen tier; exhaust it before repeats.
   let pool=ok.filter(i=>!wused.has(i));
   if(!pool.length){for(const i of ok)wused.delete(i);pool=ok}
   const id=pool[Math.floor(Math.random()*pool.length)];
@@ -885,33 +888,26 @@ const lcost=s=>LCOST[s.set.t]??Math.round(s.set.t/8);
 // Only this player's elapsed time changes. The host still waits for everyone else's full clock.
 const lelapsed=()=>now()-t0+(LK.k===qKey?LK.spent||0:0)*1000;
 const lhint=(m,k)=>m.hints.find(h=>h.k===k);
-function lcanClue(s,m,left){
-  return m.sel.length===1&&!lhint(m,m.sel[0])&&left>lcost(s)*1000&&!llocked();
-}
-// Multi-select taps give guidance without buying a clue or changing the board.
-let ltip=null;
+// Clue is a one-tap selection mode, independent of normal group selection.
 function lclue(){
   const s=V();if(!lopen(s))return;
-  const m=lmine(s),left=s.set.t*1000-lelapsed();
-  if(m.sel.length>1){
-    const notice=ltip={board:m};
-    render();
-    setTimeout(()=>{
-      if(ltip!==notice)return;
-      ltip=null;
-      if(m===LK&&lopen(V()))render();
-    },2200);
-    return;
-  }
-  if(!lcanClue(s,m,left))return;
-  // Do not expose the other members by enabling or disabling the button on unmarked words.
-  const k=m.sel[0],g=k>>2,cost=m.hints.some(h=>h.g===g)?0:lcost(s);
-  m.hints.push({k,g,cost});
+  const m=lmine(s);
+  m.clueMode=!m.clueMode;
+  m.sel=[];m.wrong=[];if(!llocked())m.msg="";
+  sfx("tick");lsync();
+}
+function lbuyClue(s,m,k){
+  m.clueMode=false;
+  const g=k>>2,known=lhint(m,k),cost=m.hints.some(h=>h.g===g)?0:lcost(s);
+  const left=s.set.t*1000-lelapsed();
+  if(left<=cost*1000){lsync();lshowClue(s,k,null);return}
+  if(!known)m.hints.push({k,g,cost});
   m.spent+=cost;
-  m.msg="";m.wrong=[];
-  clearTimeout(timeoutT);
-  timeoutT=setTimeout(()=>{if(LK===m&&m.k===qKey&&lopen(V()))pickAnswer(PID,-1)},Math.ceil(left-cost*1000));
-  sfx("collect");lsync();
+  if(cost){
+    clearTimeout(timeoutT);
+    timeoutT=setTimeout(()=>{if(LK===m&&m.k===qKey&&lopen(V()))pickAnswer(PID,-1)},Math.ceil(left-cost*1000));
+  }
+  sfx("collect");lsync();lshowClue(s,k,cost);
 }
 // Stable tile IDs, never grid coordinates. Each row remains one real failed set.
 function lmatches(m){
@@ -924,7 +920,8 @@ const lnear=a=>a.some(k=>a.filter(x=>(x>>2)===(k>>2)).length===3);
 function ltap(k){
   const s=V();if(!lopen(s))return;const m=lmine(s);if(!m.o.includes(k))return;
   const ms=lelapsed();if(ms>=s.set.t*1000)return pickAnswer(PID,-1);
-  ltip=null;m.wrong=[];
+  if(m.clueMode)return lbuyClue(s,m,k);
+  m.wrong=[];
   if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return lsync()}
   if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
   if(m.sel.length===3&&m.tried.includes([...m.sel,k].sort((a,b)=>a-b).join())){
@@ -958,7 +955,7 @@ function lsync(ms){ // report progress, and the finish time once all four are fo
 }
 function lact(a){
   const s=V();if(!lopen(s))return;const m=lmine(s);
-  ltip=null;
+  m.clueMode=false;
   if(a==="lclear"){m.sel=[];if(!llocked())m.msg=""}
   else if(a==="lshuffle")cmix(m.o);
   sfx("tick");
@@ -1037,10 +1034,10 @@ const lpips=n=>`<span class="lpips" aria-hidden="true">${[0,1,2,3].map(i=>`<i${i
 const ratingKey=s=>[s.gid,s.n,s.cur.b,PID].join(".");
 const canRate=s=>participating(s)&&isLink(s)&&["question","reveal"].includes(s.phase)&&!held(s);
 const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${canRate(s)&&window.LinkRatings?LinkRatings.button(ratingKey(s)):""}${right}</div>`;
-const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
+const lplayers=(s,progress,targetsOnly=false)=>s.players.length<2&&!progress?"":`<div class="lplayers">${(targetsOnly?lwatchTargets(s):s.players).map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
   const can=progress&&lwatchCan(s)&&lwatchTargets(s).includes(p),on=can&&LWatch.pid===p.pid;
   const body=`${playerTag(p)}${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}`;
-  return can?`<button class="lplayer lwatchpick${on?" active":""}" style="--pc:${thcol(s,p)}" data-a="lwatch" data-p="${esc(p.pid)}" aria-pressed="${on}" aria-label="Watch ${esc(p.name)}">${body}</button>`:`<div class="lplayer" style="--pc:${thcol(s,p)}">${body}</div>`}).join("")}</div>`;
+  return can?`<button class="lplayer lwatchpick${on?" active":""}" style="--pc:${thcol(s,p)}" data-a="lwatch" data-p="${esc(p.pid)}" aria-pressed="${on}" aria-label="Watch ${esc(p.name)}">${body}${targetsOnly?'<span class="lwatchaction">Watch board →</span>':""}</button>`:`<div class="lplayer" style="--pc:${thcol(s,p)}">${body}</div>`}).join("")}</div>`;
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
 const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
 // Keep the board header still while the instructions give way to the tiles.
@@ -1048,18 +1045,36 @@ const lprompt=s=>{
   const question=LINKS[s.cur.b].prompt;
   return question?`<p class="lprompt">${esc(question)}</p>`:"";
 };
-const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lwatchCan(s)&&lwatchTargets(s).length&&!LWatch.pid?'<p class="lwatchprompt">Tap a player to watch their board</p>':""}${lplayers(s,true)}${lprompt(s)}`;
+const lwatchPicker=s=>lwatchCan(s)&&lwatchTargets(s).length&&!LWatch.pid
+  ?`<section class="lwatchcallout" aria-label="Watch and help another player"><h2>Watch &amp; help</h2><p>You’re done! Pick a player to watch their live board and suggest words.</p>${lplayers(s,true,true)}</section>`
+  :lplayers(s,true);
+const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lwatchPicker(s)}${lprompt(s)}`;
 function lspin(s){
   const goal=s.players.length>1?"First to find all four groups wins.":"Find all four groups before time runs out.";
   return `<section class="lk lintro">${lboardTop(s)}
 <div class="lready"><h2>Get ready…</h2>
-<p>Tap four related words. Select just one for a category clue.</p>
+<p>Tap four related words. Tap Clue, then a word, to reveal its category.</p>
 <p>${goal}</p></div></section>`;
 }
 const lhistory=document.createElement("dialog");
 lhistory.id="lhistory";
 lhistory.setAttribute("aria-labelledby","lhtitle");
 document.body.append(lhistory);
+const lclueDialog=document.createElement("dialog");
+lclueDialog.id="lclue-dialog";
+lclueDialog.setAttribute("aria-labelledby","lclue-title");
+document.body.append(lclueDialog);
+function lshowClue(s,k,cost){
+  if(!lopen(V())||s.gid!==V().gid||s.n!==V().n)return;
+  lclueDialog.innerHTML=`<div class="lcluemodal">
+    <span class="lclueicon">${clueIcon}</span>
+    <h2 id="lclue-title">${cost===null?"Not enough time":"Category clue"}</h2>
+    <p class="lclueword">${esc(lword(s,k))}</p>
+    ${cost===null?'<p>There’s not enough time left to reveal a new category.</p>':`<small>Belongs to</small><strong class="lcluecategory">${esc(lgroup(s,k>>2)[0])}</strong><p class="lcluecost">${cost===0?"No additional time cost":"−"+cost+" seconds"}</p>`}
+    <form method="dialog"><button autofocus>Got it</button></form>
+  </div>`;
+  if(!lclueDialog.open)lclueDialog.showModal();
+}
 const lnames=(s,ids)=>ids.map(k=>esc(lword(s,k))).join(" + ");
 function showAttempts(){
   const s=V();if(!lopen(s)||lhistory.open)return;
@@ -1073,7 +1088,7 @@ function showAttempts(){
     <form method="dialog"><button autofocus>Close</button></form></div>
     <div class="lhbody">${hints.length?`<h3>Category clues</h3><ul>${hints.join("")}</ul>`:""}
     <h3>Missed sets · ${rows.length}</h3>
-    <p>${rows.length?"A red underline marks words tried together. A red × marks a fourth word that would repeat a miss.":"Your missed sets will appear here. Select one word to reveal its category with Clue."}</p>
+    <p>${rows.length?"A red underline marks words tried together. A red × marks a fourth word that would repeat a miss.":"Your missed sets will appear here. Tap Clue, then a word, to reveal its category."}</p>
     <ul>${rows.join("")}</ul></div>`;
   lhistory.showModal();
 }
@@ -1094,7 +1109,7 @@ function lquestion(s){
   const rival=s.players.find(p=>p.pid!==PID&&lcount(s,p)===4);
   const shake=m.wrong.length&&fresh(m.wak,LWRONG),cost=lcost(s);
   const matches=lmatches(m),marked=new Set(matches.flat()),count=m.sel.length;
-  const focus=count===1&&lhint(m,m.sel[0]);
+  const choosing=!done&&!!m.clueMode;
   const tiles=done?"":m.o.map(k=>{
     const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k);
     const repeat=marked.has(k)&&count===3,prior=marked.has(k)&&!repeat,hint=lhint(m,k);
@@ -1104,25 +1119,25 @@ function lquestion(s){
   }).join("");
   let msg="Tap four related words";
   if(done)msg=m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here";
-  else if(ltip?.board===m)msg='<strong class="lhlabel">Select only one word</strong>';
+  else if(choosing)msg="";
   else if(lock)msg=`<span>${esc(m.msg)} · <span id="lwait"></span></span><small>${count===3?"Wait to pick the fourth word":"You can still pick three while you wait."}</small>`;
-  else if(focus)msg=`<strong class="lhlabel">${esc(lgroup(s,focus.g)[0])}</strong>`;
   else if(count===3&&matches.length)msg="× would repeat a miss";
   else if(count)msg=`${lpips(count)}Pick ${["","three","two","one"][count]} more`;
   else if(m.msg)msg=esc(m.msg);
   else if(rival)msg=`${esc(rival.name)} solved it! Keep going`;
   const sets=!lock&&!done&&count<3&&matches.length?`<div class="lsets" tabindex="0" aria-label="Tried together">${matches.map(a=>`<span>${lnames(s,a)}</span>`).join("")}</div>`:"";
-  const tip=sets||(!count&&!lock&&!done?'<small>Select one word for a category clue</small>':"");
-  return `<section class="lk lplay">${lboardTop(s)}
+  const tip=choosing?"":sets;
+  return `<section class="lk lplay${choosing?" lchoosing":""}">${lboardTop(s)}
+${choosing?'<div class="lclueprompt" role="status">Select a word to reveal its category</div>':""}
 <div class="lboard lgrid">${m.f.map(g=>lband(s,g,"lb:"+qKey+":"+g)).join("")}${tiles}</div>
 <div class="lfeedback">
   <div class="lstatus"><div class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</div>${tip}</div>
   ${done?"":`<button class="lhcount" data-a="lhistory" aria-label="History, ${m.tried.length} missed sets">History <b>${m.tried.length}</b></button>`}
 </div>
-${done?`<p class="lwaiting">${lwatchCan(s)&&lwatchTargets(s).length?"You can send suggestions while they finish.":s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
+${done?`<p class="lwaiting">${lwatchCan(s)&&lwatchTargets(s).length?"":s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
   <button class="btn2" data-a="lclear" ${count?"":"disabled"}>${linkClear}Clear All</button>
   <button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>
-  <button type="button" class="btn2${count>1?" guide":""}" id="lclue" data-a="lclue" disabled aria-label="${focus?"Category revealed":count===1?`Reveal the category of ${lnames(s,m.sel)} for ${cost} seconds`:"Clue · Select only one word"}">${clueIcon}${focus?"Revealed":`Clue <small>−${cost}s</small>`}</button>
+  <button type="button" class="btn2" id="lclue" data-a="lclue" aria-pressed="${choosing}" aria-label="${choosing?"Cancel clue":`Clue · Reveal a word’s category for up to ${cost} seconds`}">${clueIcon}${choosing?"Cancel clue":`Clue <small>−${cost}s</small>`}</button>
 </div>`}</section>`;
 }
 
@@ -1143,7 +1158,7 @@ function lreveal(s){
 const deal=players=>isWord(G)?wpick():isColor(G)?cpick(players):isLink(G)?lpick(players):pick();
 function newGame(players){
   showBoard=false; panel=""; againFor=""; clearClocks();
-  // All new Wordplay matches use one shared pool, regardless of legacy td.wdrag.
+  // All new Wordplay matches use the selected difficulty pool, regardless of legacy td.wdrag.
   G={gid:rid(),phase:"spin",step:1,set:setNow(),round:1,qi:1,n:1,ack:[],part:0,clue:false,wa:[null,null],rp:[],emos:{},
      players:players.map(N.fresh),cur:null};
   if(isWord(G))upcomingWordTheme=rollWordTheme();
@@ -1484,7 +1499,7 @@ function onState(){
         t0-=Math.max(0,Date.now()-saved.at);
         myAns=saved.ans;
         if(saved.lk){
-          LK=saved.lk;LK.until=0;LK.wrong=[];LK.hints??=[];
+          LK=saved.lk;LK.until=0;LK.wrong=[];LK.hints??=[];LK.clueMode=false;
           LK.spent??=LK.clue?.cost||0; // A prior build may already have charged for its pair clue.
         }
         if(isDrag(s))myRp=saved.rp||s.rp||[];
@@ -1538,12 +1553,6 @@ function paintTimer(){
   const watch=isLink(s)&&lwatchTarget(s);
   const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(isLink(s)?watch?now()-t0+(s.cur.pr[watch.pid]?.spent||0)*1000:lelapsed():now()-t0)));
   if(isLink(s)){
-    const clue=document.getElementById("lclue");
-    if(clue){
-      clue.disabled=LK.sel.length<=1&&!lcanClue(s,LK,left);
-      const price=clue.querySelector("small");
-      if(price)price.textContent=left<=lcost(s)*1000?"Too late":`−${lcost(s)}s`;
-    }
     const clock=document.getElementById("lhclock");if(clock)clock.textContent=lclock(left);
   }
   const bar=document.getElementById("tbar"),num=document.getElementById("tnum");
@@ -1717,6 +1726,7 @@ function render(){
   if(packDialog.open)syncPackAction();
   const screen=screenKey(),changed=screen!==lastScreen;
   if(changed||hostLostAt||night?.ended)window.LinkRatings?.close();
+  if(lclueDialog.open&&(!lopen(V())||changed||hostLostAt))lclueDialog.close();
   if(changed&&drag)clearDrag();
   lastScreen=screen;
   const html=view();
@@ -2072,7 +2082,8 @@ function settings(){
   if(draft.game==="link")return linkSettings();
   const sel=(id,label,opts)=>`<div><label for="${id}">${label}</label><select id="${id}" data-f="${id}">${opts.map(o=>`<option value="${o}" ${+draft[id]===o?"selected":""}>${o}</option>`).join("")}</select></div>`;
   const w=draft.game==="word",cl=draft.game==="color";
-  return `
+  const difficulty=w?`<div class="wdifficulty"><label for="wd">Difficulty</label><select id="wd" data-f="wd">${WLEVELS.map((label,i)=>`<option value="${i+1}" ${wlevel({set:draft})===i+1?"selected":""}>${label}</option>`).join("")}</select></div>`:"";
+  return `${difficulty}
 <div class="row">${sel("rounds","Rounds",[1,2,3,4,5])}${sel("per",w?"Words per round":cl?"Patterns per round":"Questions per round",[3,5,7,10])}${w?sel("wt","Seconds per turn",[20,30,45,60]):cl?sel("ct","Seconds per pattern",[20,30,45,60]):sel("t","Seconds per question",[10,15,20,30])}</div>${w||cl?"":catPicker()}`;
 }
 function wordTheme(set){
@@ -2137,8 +2148,8 @@ function lobby(s){
   const cats=catsOf(s),pack=packOf(cats);
   const title=N.modes[opt.game][0];
   const summary=link?`${lname(s)} · ${opt.rounds} board${opt.rounds===1?"":"s"} · ${opt.t/60} min each`:
-    `${opt.rounds} × ${opt.per} ${word?"words":color?"patterns":"questions"} · ${opt.t}s`;
-  const detail=link?"Find all four groups first. Select one word for a category clue.":
+    `${word?WLEVELS[wlevel(s)-1]+" · ":""}${opt.rounds} × ${opt.per} ${word?"words":color?"patterns":"questions"} · ${opt.t}s`;
+  const detail=link?"Find all four groups first. Tap Clue, then a word, for its category.":
     color?"Tap the five runes in order. Match both the symbol and the color.":
     word?"Take turns finding the meaning and matching the roots.":
     `${esc(pack?.name|| (cats.length===24?"All categories":cats.length+" categories"))} · Faster correct answers earn more points.`;
@@ -2510,10 +2521,10 @@ ${overButtons()}</div>`;
 
 // ---- events ----
 app.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;
-  draft[f]=f==="ld"?+e.target.value:e.target.value;
+  draft[f]=["ld","wd"].includes(f)?+e.target.value:e.target.value;
   if(f==="ld")app.querySelector(".llabel small").textContent=LLEVELS[draft.ld-1][1];
-  if(["name","name2","game","wt","lt","ld"].includes(f))ls.set(f,draft[f]);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
-  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","lr","ld","per","t","wt","ct","lt","game"].includes(f)){G.set=setNow();publish()}
+  if(["name","name2","game","wt","wd","lt","ld"].includes(f))ls.set(f,draft[f]);if(f==="ct")ls.set("ct5",e.target.value); // 5-stone patterns: its own saved clock (default 30 s)
+  if(mode==="host"&&G&&G.phase==="lobby"&&["rounds","lr","ld","wd","per","t","wt","ct","lt","game"].includes(f)){G.set=setNow();publish()}
   if(f==="game"||f==="partner")render();
 });
 function nightAction(a,b){

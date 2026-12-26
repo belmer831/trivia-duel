@@ -342,3 +342,28 @@ main:has(> .lk) {padding:0}
 .lwatch .lt.on:disabled {opacity:1;cursor:default}
 .lt.suggested {outline:2px solid #27b9ca;outline-offset:-2px}
 .lhelpchip {position:absolute;top:-5px;right:2px;display:flex;align-items:center;gap:1px;font:900 12px/1 Nunito,sans-serif;color:#174449;background:#d7ffff;border:1px solid #27b9ca;border-radius:9px;padding:2px;pointer-events:none;z-index:2}
+
+/* Clue selection is explicit; purchased category clues live in a modal, not in the footer. */
+.lclueprompt {flex:none;margin:0 0 10px;padding:10px 8px;border:1px solid #ffc66e;border-radius:10px;background:#ffdf9f;color:#512f20;text-align:center;font-weight:900;font-size:15px}
+.lchoosing .lt {outline:2px solid #f6c66a;outline-offset:-2px;cursor:help}
+#lclue[aria-pressed=true] {background:#fff3ce;outline:2px solid #fff3ce;outline-offset:2px}
+#lclue-dialog {width:min(90vw,380px);max-height:85dvh;margin:auto;padding:0;border:1px solid #c28b5e;border-radius:20px;background:linear-gradient(#653a30,#342027);color:#fff5e4;box-shadow:0 20px 65px #120810a0;text-align:center;font:800 16px/1.35 Nunito,sans-serif}
+#lclue-dialog::backdrop {background:#16090dc9}
+.lcluemodal {padding:24px 20px 20px;display:grid;justify-items:center;gap:8px}
+.lcluemodal h2,.lcluemodal p {margin:0}
+.lcluemodal h2 {font:25px var(--display);color:#ffdc9e}
+.lclueicon {display:grid;place-items:center;background:#ffe0a0;color:#59351e;width:44px;height:44px;border-radius:50%}
+.lclueicon svg {width:25px;height:25px}
+.lcluemodal .lclueword {font-weight:900;color:#ffdfae;word-break:break-word}
+.lcluemodal small {color:#e7c4ae}
+.lcluecategory {font:clamp(22px,6.5vw,31px)/1.15 var(--display);color:#fff6dd;overflow-wrap:anywhere;max-width:100%}
+.lcluecost {color:#eac6a4;font-size:14px}
+.lcluemodal form {width:100%;margin-top:7px}
+.lcluemodal button {width:100%;min-height:47px;background:#ffd88f;color:#48291c;border-radius:11px;font:19px var(--display)}
+.lwatchcallout {flex:none;margin:12px 0 14px;padding:13px 11px 11px;border:1px solid #efb76c;border-radius:14px;background:linear-gradient(150deg,#613b30,#39232a);box-shadow:0 3px 12px #200e1450}
+.lk .lwatchcallout h2 {text-align:left;font:24px var(--display);color:#ffdb99;margin:0 0 3px}
+.lwatchcallout p {color:#fff0d7;font-size:14px;font-weight:800;line-height:1.25}
+.lwatchcallout .lplayers {margin:10px 0 0}
+.lwatchcallout .lwatchpick {flex-wrap:wrap;gap:4px;padding:8px;min-height:64px;border:1px solid #c99356;background:#351d24}
+.lwatchcallout .lwatchpick .idtag {min-width:0;overflow:hidden}
+.lwatchcallout .lwatchaction {flex:1 0 100%;color:#ffda8c;font-size:13px;font-weight:900;text-align:center;padding-top:4px;border-top:1px solid #dcac7155}

@@ -528,3 +528,12 @@ Object.assign(WROOTS, {
   "pineapple": [["pine", "Latin pinus", "pine tree", "to ache", "fine", "a pin"], ["apple", "Old English aeppel", "fruit", "seed", "red", "core"]],
   "preposterous": [["pre", "Latin prae", "before", "after", "pretty", "near"], ["poster", "Latin posterus", "after, behind", "a sign", "a letter", "fast"], "ous"]
 });
+
+// Editorial difficulty tiers: familiar words/roots through rare or specialist vocabulary.
+// Name-based keys preserve existing word IDs and rotation history. Every playable word is assigned exactly once.
+const WDIFFICULTY=Object.freeze(Object.fromEntries([
+  "muscle disaster nightmare companion tragedy telescope microscope thermometer symphony biography autograph hippopotamus dinosaur democracy pentagon octopus audible predict transparent carnivore herbivore aquarium manicure magnify dialogue diameter perimeter photograph astronomy dehydrate interrupt spectator television synonym antonym tripod megaphone ambulance curfew daisy window nostril gossip husband breakfast disease dandelion pineapple",
+  "berserk mortgage pedigree insomnia translucent claustrophobia omnivore telepathy epidemic photosynthesis procrastinate manuscript hemisphere antagonist monologue peninsula anonymous hypothermia biopsy kleptomania chiropractor synchronize sympathy apathy philosophy platypus rhinoceros contradict pedestrian centipede millennium manufacture supersonic ultraviolet immortal inanimate verdict circumference intercept bankrupt pandemic panorama polygon monopoly cardiology orthodontist pediatrician cryptic apocalypse hypocrite sinister alibi lunatic",
+  "ephemeral lethargy gregarious euphemism pseudonym bibliophile ambidextrous pandemonium benevolent circumnavigate matriarch hyperbole autonomy ventriloquist retrospective incredulous omniscient impeccable subterranean pyromaniac homogeneous amorphous benefactor malevolent chronology philanthropist pterodactyl hydrophobia arachnophobia acrophobia xenophobia agoraphobia hypodermic epidermis vivacious ambivalent euphoria eulogy cosmopolitan metropolis anthropology calligraphy melancholy dexterity tantalize",
+  "loquacious misanthrope cacophony anachronism magnanimous polyglot benediction megalomania vociferous supercilious equanimity somnambulist etymology neophyte antebellum hydroponics ornithology aristocracy dichotomy mellifluous heliocentric pedagogue sinecure equilibrium gastronomy paleontology oligarchy necropolis sarcophagus entomology hypochondriac sanguine preposterous"
+].flatMap((words,i)=>words.split(" ").map(word=>[word,i+1]))));

@@ -304,3 +304,7 @@ body:has(.wordplay) header .pill {line-height:1.1;text-align:center}
 @media(max-height:620px) {
   .wroots:has(.dcol:nth-child(3)) .prev {order:1}
 }
+
+/* The vocabulary level is intentionally a separate, full-width setting. */
+.wdifficulty {margin:4px 0 10px}
+.wdifficulty select {width:100%}
