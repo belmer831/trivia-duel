@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const code=html.slice(html.indexOf('const isColor='),html.indexOf('// ---- Link Four:'));
 const make=new Function('G','mode','PID','clock','scheduled',`
 let qKey="g:1:0",t0=0,myAns=null,night={},lastCount=0;
-const esc=s=>String(s),badge=p=>p.name||p.pid,shortName=p=>p.name||p.pid,playerTag=p=>p.name||p.pid,fresh=()=>true;
+const esc=s=>String(s),badge=p=>'<span class="badge">'+p.name[0].toUpperCase()+'</span>',shortName=p=>p.name||p.pid,playerTag=p=>p.name||p.pid,fresh=()=>true;
 const now=()=>clock.at,V=()=>G,held=()=>false,render=()=>{},publish=()=>{},sfx=()=>{},guestSend=()=>{};
 const setTimeout=(f,ms)=>scheduled.push({f,at:now()+ms});
 const answer=(pid,c,ms,x)=>{G.players.find(p=>p.pid===pid).a={c,ms,x}};
@@ -29,21 +29,21 @@ const types=[0,5,5,6,7,8,9,10,11,12,13,14,15,6,7,8];
   e.capply('alex',1,130);assert.equal(pr.alex.i,1);assert.equal(pr.alex.pen,0);
   e.capply('blair',1,140);assert.equal(pr.blair.pen,0);assert.equal(pr.blair.st,1);
   assert.deepEqual(G.cur.events.filter(e=>e.type==='claim').map(e=>e.pid),['host','alex']);
-  const markup=e.cquestion(G);assert.match(markup,/host claimed ember Fehu/);assert.match(markup,/alex claimed ember Fehu/);assert.match(markup,/class="crivals"/);
+  const markup=e.cquestion(G);assert.match(markup,/host claimed ember Fehu/);assert.match(markup,/alex claimed ember Fehu/);assert.match(markup,/class="crivals"/);assert.match(markup,/claimed ember Fehu"><span class="badge">H<\/span><\/span>/);assert.match(markup,/claimed ember Fehu"><span class="badge">A<\/span><\/span>/);
   advance(230);assert.equal(b.length,16);assert.ok(!b.some(c=>c.k===1));
   e.capply('blair',1,370);assert.equal(pr.blair.st,2);assert.equal(pr.blair.pen,0);
 }
 {
-  const {G,e,advance}=fixture([[1,2,3,4,5],[5,6,7,8,9],[5,1,2,3,4]],types);
-  const b=G.cur.bd._,before=new Set(b.map(c=>c.k)),protectedIds=b.filter(c=>c.t===5).map(c=>c.k);
+  const {G,e,advance}=fixture([[1,2,3,4,5],[5,6,7,8,9],[6,1,2,3,4]],types);
+  const b=G.cur.bd._,before=new Set(b.map(c=>c.k)),protectedIds=b.filter(c=>[5,6].includes(c.t)).map(c=>c.k);
   assert.ok(e.cforgeOptions(G,'host').ok);
-  assert.equal(e.cforgeOptions(G,'alex').ok,false);
-  e.cforge('host');
+  assert.ok(e.cforgeOptions(G,'alex').ok);
+  e.cforge('alex'); // Alex already has their target on the board.
   assert.equal(b.length,16);assert.equal(b.filter(c=>!before.has(c.k)).length,2);
   assert.ok(protectedIds.every(k=>b.some(c=>c.k===k)));
-  assert.equal(G.cur.pr.host.pen,0);assert.equal(G.cur.pr.host.i,0);
-  const current=JSON.stringify(b);e.cforge('host');assert.equal(JSON.stringify(b),current);
-  advance(3001);assert.equal(e.cforgeOptions(G,'host').wait,0);
+  assert.equal(G.cur.pr.alex.pen,0);assert.equal(G.cur.pr.alex.i,0);
+  const current=JSON.stringify(b);e.cforge('alex');assert.equal(JSON.stringify(b),current);
+  advance(3001);assert.equal(e.cforgeOptions(G,'alex').wait,0);
 }
 {
   const {G,e}=fixture([[1,2,3,4,5],[1,6,7,8,9],[2,4,6,8,10]],[1,2,...types.slice(2)]);

@@ -116,6 +116,8 @@ button:disabled{opacity:.5;cursor:default}
 .nextbar .btn{width:100%}.wait{font-weight:800;color:var(--soft);text-align:center;margin:8px 0}
 .tog{background:rgba(255,255,255,.16);color:#fff;font-size:13px;min-height:36px;padding:4px 12px;border-radius:99px}
 .tog[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+.exitgame{flex:none;min-height:32px;height:32px;padding:0 11px;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:800}#exitGame[hidden]{display:none}
+@media(max-width:420px){header.has-exit .setlabel{display:none}header.has-exit .setb{width:32px;padding:0;justify-content:center}header.has-exit #pill{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}}
 .setw{position:relative}.setb{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:800;min-height:32px;height:32px;padding:0 12px 0 10px;border-radius:99px}.setb svg{width:20px;height:20px}
 .setm{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:#1c2a6b;box-shadow:0 8px 24px rgba(0,0,0,.35);min-width:130px}.setm[hidden]{display:none}.setm .tog{text-align:left}
 @media(max-width:560px){header{padding:10px 12px 4px;gap:6px;flex-wrap:nowrap}header h1{font-size:22px;white-space:nowrap}.tog,.pill{font-size:12px;min-height:30px;padding:4px 9px}
@@ -287,7 +289,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 .rune-social .cboard{max-width:min(100%,clamp(184px,calc(100svh - 230px - var(--rival-h)),344px))}
 .ct.claiming{outline:2px solid #e6c17a;outline-offset:-2px}
 .ct.claiming:disabled{opacity:.65}
-.cclaimbadge{position:absolute;z-index:5;display:flex;align-items:center;gap:2px;pointer-events:none;padding:2px 4px;border:1px solid #f4d79866;border-radius:12px;background:#151b24ee;color:#fff6df;font:800 11px Nunito,sans-serif;white-space:nowrap;animation:cclaimfloat 1.05s var(--el,0s) both;transform:translateY(calc(-5px + var(--offset)*20px))}
+.cclaimbadge{position:absolute;z-index:5;display:grid;place-items:center;pointer-events:none;animation:cclaimfloat 1.05s var(--el,0s) both;transform:translateY(calc(-5px + var(--offset)*24px))}
 @keyframes cclaimfloat{0%{opacity:0;translate:0 4px}15%,78%{opacity:1;translate:0 -2px}100%{opacity:0;translate:0 -12px}}
 .crivals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
 .crival{min-width:0;min-height:50px;padding:4px 6px;background:#262d38;border:1px solid #414955;color:#eee7d7;border-radius:9px;text-align:left}
@@ -311,7 +313,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
-<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><button id="manageRoom" hidden>Room options</button><button id="lgive" hidden>Give up</button><button id="lskip" hidden>Skip puzzle</button></span></span></header>
+<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><button id="exitGame" class="exitgame" hidden>Exit</button><span class="setw"><button class="setb" id="tset" aria-label="Settings" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg><span class="setlabel">Settings</span></button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><button id="manageRoom" hidden>Room options</button><button id="lgive" hidden>Give up</button><button id="lskip" hidden>Skip puzzle</button></span></span></header>
 <main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
@@ -458,7 +460,7 @@ document.getElementById("tsfx").addEventListener("click",()=>{A.sfx=!A.sfx;ls.se
 document.getElementById("tmus").addEventListener("click",()=>{A.music=!A.music;ls.set("music",A.music);audioOn();if(A.mus)A.mus.gain.value=A.music?.5:0;paintToggles()});
 for(const ev of["pointerdown","keydown"])addEventListener(ev,audioOn,{capture:true,passive:true});
 paintToggles();
-const giveButton=document.getElementById("lgive"),skipButton=document.getElementById("lskip");
+const giveButton=document.getElementById("lgive"),skipButton=document.getElementById("lskip"),exitButton=document.getElementById("exitGame");
 let confirmGive=false;
 function armGive(armed){
   confirmGive=armed;
@@ -475,6 +477,7 @@ skipButton.addEventListener("click",()=>{
   if(m.hidden||!lcanSkip(V()))return;
   show(false);panel="confirm-skip";render();
 });
+exitButton.addEventListener("click",()=>{if(!canExitMatch(V()))return;show(false);panel="confirm-exit";render()});
 b.addEventListener("click",e=>{e.stopPropagation();show(m.hidden)});
 document.getElementById("manageRoom").onclick=()=>{show(false);panel="options";render()};
 addEventListener("click",e=>{if(!m.hidden&&!m.contains(e.target))show(false)});
@@ -513,6 +516,8 @@ const isWord=s=>!!(s&&s.set&&s.set.game==="word");
 const V=()=>mode==="guest"?HS:G;
 const held=s=>mode==="host"&&s.phase==="question"&&now()<holdUntil;
 const isOnline=()=>mode==="host"||mode==="guest";
+const matchActive=s=>!!s&&["spin","question","reveal","round"].includes(s.phase);
+const canExitMatch=s=>["solo","local","host","guest"].includes(mode)&&matchActive(s)&&!changing&&!night?.ended;
 
 // ---- question picking ----
 function setNow(){
@@ -659,15 +664,15 @@ function capply(pid,k,ms){
   if(!cshared(G)){cdrop(b,ci,null);b[ci%CW]={t:cnext(cur,key),k:++cur.u}}
   ccomplete(pid,ms);
 }
-// Available only when your next rune is missing; never remove another player's immediate target.
+// Reforge during active play, protecting every active player’s immediate target.
 function cforgeOptions(s,pid){
   if(!s.cur.ver||s.phase!=="question")return {ok:false,wait:0,reason:"Reforge unavailable"};
-  const v=cview(s,pid),pr=s.cur.pr[pid],key=bkey(pid),need=cpat(s,pid)[v.i],pending=cpending(s,pid,"forge");
+  const v=cview(s,pid),pr=s.cur.pr[pid],key=bkey(pid),pending=cpending(s,pid,"forge");
   const wait=Math.max(0,(pr.forgeAt??-CFORGE)+CFORGE-(now()-t0));
-  const targets=ctargets(s,key),available=v.b.some(c=>c&&!c.ph&&!c.claim?.seen.includes(pid)&&!v.tapped.has(c.k)&&c.t===need);
+  const targets=ctargets(s,key);
   const free=v.b.map((c,i)=>c&&!c.ph&&!c.claim&&!v.tapped.has(c.k)&&!targets.has(c.t)?i:-1).filter(i=>i>=0);
-  return {ok:!v.done&&!available&&!pending&&!wait&&free.length>0,wait,free,pending,
-    reason:v.done?"Pattern completed":available?"Your next rune is on the board":pending?"Reforging…":wait?"Reforge cooling down":!free.length?"All stones are protected":"Reforge up to two unneeded stones"};
+  return {ok:!v.done&&!pending&&!wait&&free.length>0,wait,free,pending,
+    reason:v.done?"Pattern completed":pending?"Reforging…":wait?"Reforge cooling down":!free.length?"All stones are protected":"Reforge up to two unneeded stones"};
 }
 function cforgeNext(b,old){
   const on=new Set(b.filter(c=>c).map(c=>c.t)),all=[...Array(CN).keys()].filter(t=>t!==old);
@@ -759,7 +764,7 @@ const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Ro
 function cspin(s){
   const k="cs:"+s.gid+":"+s.n,a=fresh(k,1200)?" pop":"",shared=mode!=="local"&&s.players.length>1;
   const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${playerTag(p)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
-  return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board. Near-simultaneous claims count for both players. Reforge when your next rune is missing, or steal a matching rune from a rival’s tray.":""}</p><div class="cpreps">${pads}</div></div>`;
+  return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board. Near-simultaneous claims count for both players. Reforge unneeded stones anytime, or steal a matching rune from a rival’s tray.":""}</p><div class="cpreps">${pads}</div></div>`;
 }
 function cboard(s,pid){
   const v=cview(s,pid),fx=CB[pid]&&now()-CB[pid].at<CFX?CB[pid]:null,ago=fx?Math.round(now()-fx.at):0,d=` style="--el:-${ago}ms"`;
@@ -769,7 +774,7 @@ function cboard(s,pid){
     ?`<span class="ghost ct"${d}>${cshape(fx.t)}</span>`
     :SH.map(([cp,x,y,r])=>`<span class="shard ct" style="clip-path:polygon(${cp});--tx:${x}px;--ty:${y}px;--r:${r}deg;--el:-${ago}ms">${cshape(fx.t)}</span>`).join("")+`<i class="ring"${d}></i>`}<b${d}>${fx.ok?"✓":"−"+CPEN/1000+"s"}</b></span>`;
   const claims=(s.cur.events||[]).filter(e=>e.type==="claim"&&e.key===bkey(pid)&&Date.now()-e.at<2200&&fresh("claim:"+s.gid+":"+s.n+":"+e.id,1050));
-  const marks=claims.map(e=>{const p=s.players.find(p=>p.pid===e.pid);if(!p)return "";const current=v.b.findIndex(c=>c?.k===e.stone),pos=current<0?e.pos:current;const peers=claims.filter(other=>other.stone===e.stone),offset=peers.indexOf(e),edge=pos%CW===CW-1?"right:0":"left:"+pos%CW*25+"%";return `<span class="cclaimbadge" data-ak="claim:${s.gid}:${s.n}:${e.id}" style="${edge};top:${Math.floor(pos/CW)*25}%;--offset:${offset}" title="${esc(p.name)} claimed ${cname(e.t)}">${badge(p,22)}<span>${esc(shortName(p))}</span></span>`}).join("");
+  const marks=claims.map(e=>{const p=s.players.find(p=>p.pid===e.pid);if(!p)return "";const current=v.b.findIndex(c=>c?.k===e.stone),pos=current<0?e.pos:current;const peers=claims.filter(other=>other.stone===e.stone),offset=peers.indexOf(e),edge=pos%CW===CW-1?"right:0":"left:"+pos%CW*25+"%";return `<span class="cclaimbadge" data-ak="claim:${s.gid}:${s.n}:${e.id}" style="${edge};top:${Math.floor(pos/CW)*25}%;--offset:${offset}" role="img" aria-label="${esc(p.name)} claimed ${cname(e.t)}" title="${esc(p.name)} claimed ${cname(e.t)}">${badge(p,22)}</span>`}).join("");
   return `<div class="cboard${fx&&!fx.ok?" shake":""}"${fx&&!fx.ok?d:""}>${v.b.map((c,i)=>{
     if(!c||c.ph)return `<span class="cempty"></span>`;
     const r=Math.floor(i/CW),id=s.gid+":"+s.n+":"+c.k;let m=CM[id];
@@ -1146,7 +1151,7 @@ function newGame(players){
   enterSpin();
 }
 let phaseAt=0;
-function go(phase){panel="";G.phase=phase;if(phase==="over")finishMatch(G);G.step++;G.ack=[];phaseAt=now();clearTimeout(timer);publish();render();if(mode==="host"&&["reveal","round"].includes(phase))setTimeout(render,READ_MAX+50)}
+function go(phase){if(panel!=="confirm-exit"||!matchActive({phase}))panel="";G.phase=phase;if(phase==="over")finishMatch(G);G.step++;G.ack=[];phaseAt=now();clearTimeout(timer);publish();render();if(mode==="host"&&["reveal","round"].includes(phase))setTimeout(render,READ_MAX+50)}
 let holdUntil=0,holdT=null,hostTimeoutT=null,awayT=null;
 const AWAY_GRACE=3000; // a player whose connection dropped still gets the whole clock (plus this) before the question ends without them
 const HOLD_MAX=10000;
@@ -1444,7 +1449,7 @@ function onGuestPeers({peers},expected){
   if(!Array.isArray(st.players)||!st.set||!Array.isArray(h.night.history))return;
   hostPeerSeen=true;hostLostAt=0;joinErr="";
   if(HS&&(HS.gid!==st.gid||HS.phase!==st.phase||HS.hub!==st.hub||HS.set.game!==st.set.game)){
-    showBoard=false;panel="";
+    showBoard=false;if(panel!=="confirm-exit"||HS.gid!==st.gid||!matchActive(st))panel="";
     document.getElementById("setm").hidden=true;document.getElementById("tset").setAttribute("aria-expanded","false");
   }
   if(HS?.phase!=="lobby"&&st.phase==="lobby")clearClocks();
@@ -1674,6 +1679,10 @@ let flashMsg="";
 function flash(m){flashMsg=m;render();setTimeout(()=>{if(flashMsg===m){flashMsg="";render()}},4000)}
 // Release transports on reload without discarding the saved room or answer.
 window.addEventListener("pagehide",e=>{if(!e.persisted)nroom?.leave()});
+function exitMatch(){
+  if(!canExitMatch(V()))return;
+  if(mode==="host")toLobby();else leave();
+}
 function leave(){
   if(changing)return;
   if(isOnline()&&night&&!night.ended)ls.set("resume",null);
@@ -1715,6 +1724,7 @@ function render(){
   if(mode==="guest"&&HS?.phase==="question"&&qKey&&HS.players.some(p=>p.pid===PID)&&!night?.ended){
     ls.set("inPlay",{key:qKey,pid:PID,at:Math.round(Date.now()-(now()-t0)),ans:myAns,rp:myRp,lk:isLink(HS)&&LK.k===qKey?LK:null});
   }
+  exitButton.hidden=!canExitMatch(V());document.querySelector("header").classList.toggle("has-exit",!exitButton.hidden);
   giveButton.hidden=!lcanGive(V());
   skipButton.hidden=!lcanSkip(V());
   if(confirmGive&&(giveButton.hidden||changed))armGive(false);
@@ -2012,6 +2022,9 @@ function sheet(key){
     html="<h2>Choose the next host</h2>"+G.players.filter(p=>p.pid!==PID).map(p=>btn("pass",playerTag(p,true),"identity",`data-id="${esc(p.pid)}"`)).join("");
   }else if(key==="confirm-skip"){
     html=`<h2>Skip this puzzle?</h2><p>Everyone will see the solution. Players who haven’t solved all four groups receive zero points for this board. Finished players keep their points.</p>${btn("skip-puzzle","Skip for everyone","btn",lcanSkip(V())?"":"disabled")}`;
+  }else if(key==="confirm-exit"){
+    const host=mode==="host",guest=mode==="guest";
+    html=`<h2>${guest?"Leave this game?":"Exit this game?"}</h2><p>${host?"Everyone returns to game selection. The unfinished match won’t count toward anyone’s record.":guest?"You’ll return to the main menu. Other players can keep playing.":"Return to the main menu. The unfinished match won’t be saved."}</p>${btn("exit-match",host?"Return everyone to menu":guest?"Leave game":"Exit to menu","btn")}`;
   }else if(key==="confirm-stop"){
     html=`<h2>Stop this match?</h2><p>Everyone will return to the hub. This match won’t count toward anyone’s record.</p>${btn("change","Stop match for everyone","btn")}`;
   }else if(key==="confirm-end"){
@@ -2549,6 +2562,7 @@ function nightAction(a,b){
         }
       },8000)}
       break;
+    case "exit-match":exitMatch();return true;
     case "skip-puzzle":lskip();return true;
     case "end":endNight();return true;
     case "leave":
