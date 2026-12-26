@@ -290,8 +290,8 @@ main:has(> .lk) {padding:0}
 .lbtns #lclue {flex:1.15;background:linear-gradient(#ffe099,#ffbe5f);color:#492513;box-shadow:0 4px #99551a}
 #lclue.guide {opacity:.78}
 #lclue small {font:900 13px Nunito,sans-serif}
-#lgive {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
-#lgive:active {background:#9c303c;color:white}
+#lgive,#lskip {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
+#lgive:active,#lskip:active {background:#9c303c;color:white}
 
 
 /* The rating control lives in the board header, clear of the grid and clock. */

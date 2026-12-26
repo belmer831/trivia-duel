@@ -60,6 +60,28 @@ async function finish(h){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
  try{
+ if(process.argv.includes('--skip')){
+   const h=await phone(browser,'Host'),a=await phone(browser,'Alex'),b=await phone(browser,'Blair');
+   await click(h,'host');await visible(h,'.n-code');
+   const code=await h.locator('.n-code strong').innerText();await join(a,code);await seats(h,2);await join(b,code);await seats(h,3);
+   await start(h,'link');await question(h);await visible(a,'.lgrid');await visible(b,'.lgrid');
+   await h.click('#tset');await visible(h,'#lskip');await a.click('#tset');assert.equal(await a.locator('#lskip').isVisible(),false);await a.click('#tset');
+   await a.evaluate(()=>{for(let k=0;k<4;k++)probe.ltap(k)});
+   await h.click('#lskip');await visible(h,'[data-a="skip-puzzle"]');
+   await click(h,'dismiss');assert.equal((await state(h)).G.phase,'question');
+   await h.click('#tset');await h.click('#lskip');await click(h,'skip-puzzle');await phase(a,'reveal');await phase(b,'reveal');
+   assert.equal(await a.locator('h2').innerText(),'Board skipped');
+   assert.deepEqual((await state(h)).G.players.map(p=>p.a.p),[0,0,0]);
+   await finish(h);await click(h,'again');await question(h);await visible(a,'.lgrid');
+   await a.evaluate(()=>{for(let k=0;k<12;k++)probe.ltap(k)});
+   await h.waitForFunction(()=>probe.state().G.players[1].a?.c===0);
+   await b.evaluate(()=>{for(let k=0;k<4;k++)probe.ltap(k)});
+   await h.click('#tset');await h.click('#lskip');await click(h,'skip-puzzle');await phase(b,'reveal');
+   const scores=(await state(h)).G.players.map(p=>p.a.p);assert.equal(scores[0],0);assert.ok(scores[1]>=1000);assert.equal(scores[2],0);
+   assert.equal(await b.locator('.lwaiting').innerText(),'Host skipped this board. Unfinished players score 0.');
+   assert.deepEqual(errors,[]);console.log('Host skip confirmation, guest restriction, all-zero and solved-player preservation OK');
+   return;
+ }
  if(process.argv.includes('--watch')){
    const h=await phone(browser,'Host'),a=await phone(browser,'Alex',375,667),b=await phone(browser,'Blair',320,568);
    await click(h,'host');await visible(h,'.n-code');

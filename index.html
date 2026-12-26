@@ -281,11 +281,11 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=watch1">
+<link rel="stylesheet" href="link.css?v=watchskip1">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
-<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><button id="manageRoom" hidden>Room options</button><button id="lgive" hidden>Give up</button></span></span></header>
+<header><h1>Trivia <b>Duel</b></h1><span class="sp"></span><span class="pill" id="pill">Loading…</span><span class="setw"><button class="setb" id="tset" aria-expanded="false" aria-controls="setm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button><span class="setm" id="setm" hidden><button class="tog" id="tsfx" aria-pressed="true">Sound</button><button class="tog" id="tmus" aria-pressed="true">Music</button><button id="manageRoom" hidden>Room options</button><button id="lgive" hidden>Give up</button><button id="lskip" hidden>Skip puzzle</button></span></span></header>
 <main id="app"><div class="portal opening"><div class="buzzer"></div><p>Loading the game…</p></div></main>
 <dialog id="pack-dialog" aria-labelledby="pack-heading"></dialog>
 <script src="questions.js?v=24cats"></script>
@@ -432,7 +432,7 @@ document.getElementById("tsfx").addEventListener("click",()=>{A.sfx=!A.sfx;ls.se
 document.getElementById("tmus").addEventListener("click",()=>{A.music=!A.music;ls.set("music",A.music);audioOn();if(A.mus)A.mus.gain.value=A.music?.5:0;paintToggles()});
 for(const ev of["pointerdown","keydown"])addEventListener(ev,audioOn,{capture:true,passive:true});
 paintToggles();
-const giveButton=document.getElementById("lgive");
+const giveButton=document.getElementById("lgive"),skipButton=document.getElementById("lskip");
 let confirmGive=false;
 function armGive(armed){
   confirmGive=armed;
@@ -444,6 +444,10 @@ giveButton.addEventListener("click",()=>{
   if(m.hidden||!lcanGive(V()))return;
   if(!confirmGive)return armGive(true);
   show(false);b.focus({preventScroll:true});pickAnswer(PID,-1);
+});
+skipButton.addEventListener("click",()=>{
+  if(m.hidden||!lcanSkip(V()))return;
+  show(false);panel="confirm-skip";render();
 });
 b.addEventListener("click",e=>{e.stopPropagation();show(m.hidden)});
 document.getElementById("manageRoom").onclick=()=>{show(false);panel="options";render()};
@@ -728,6 +732,7 @@ function lmine(s){
 const llocked=()=>now()<LK.until;
 const participating=s=>!!s&&!night?.ended&&(mode!=="guest"||s.players.some(p=>p.pid===PID));
 const lopen=s=>isLink(s)&&participating(s)&&s.phase==="question"&&!held(s)&&!myAns;
+const lcanSkip=s=>mode==="host"&&isLink(s)&&s.phase==="question"&&!held(s)&&!changing&&!night?.ended;
 const lcanGive=s=>lopen(s)&&(s.players.length===1||s.players.some(p=>p.pid!==PID&&lcount(s,p)===4));
 const LCOST={120:15,180:20,240:30,300:40,480:60};
 const lcost=s=>LCOST[s.set.t]??Math.round(s.set.t/8);
@@ -868,10 +873,10 @@ function lhelpChip(s,pid,k){
   const names=esc(who.map(p=>p.name).join(", "));
   return `<span class="lhelpchip" role="img" aria-label="Suggested by ${names}" title="${names}">👍${who.slice(0,2).map(p=>badge(p,16)).join("")}${who.length>2?"+"+(who.length-2):""}</span>`;
 }
-// Solving the board always beats not solving it, and faster always beats slower. Otherwise it's 200 a group.
+// Solving the board always beats not solving it, and faster always beats slower. Otherwise it's 200 a group, except a host skip awards unfinished players zero.
 function lscore(){
   const T=G.set.t*1000;
-  for(const p of G.players)p.a.p=p.a.c===0?1000+Math.round(1000*Math.max(0,1-p.a.ms/T)):200*((G.cur.pr[p.pid]||{f:[]}).f.length);
+  for(const p of G.players)p.a.p=p.a.c===0?1000+Math.round(1000*Math.max(0,1-p.a.ms/T)):G.cur.skipped?0:200*((G.cur.pr[p.pid]||{f:[]}).f.length);
   const fin=G.players.filter(p=>p.a.c===0).sort((a,b)=>b.a.ms-a.a.ms);
   for(let i=1;i<fin.length;i++)if(fin[i].a.ms<fin[i-1].a.ms&&fin[i].a.p<=fin[i-1].a.p)fin[i].a.p=fin[i-1].a.p+1;
 }
@@ -979,11 +984,11 @@ function lreveal(s){
   const win=s.players.length>1?roundWinner(s,s.round-1):null,me=s.players.find(p=>p.pid===PID),end=s.round>=s.set.rounds;
   const solved=p=>p.a&&p.a.c===0;
   const title=s.players.length<2?(solved(me)?"Solved it!":me.a&&me.a.ms>=s.set.t*1000?"Time's up!":"Here's the answer")
-    :!win?"Nobody takes this board":win.pid===PID?"You win this board!":esc(win.name)+" wins this board!";
+    :!win?(s.cur.skipped?"Board skipped":"Nobody takes this board"):win.pid===PID?"You win this board!":esc(win.name)+" wins this board!";
   const rows=[...s.players].sort((a,b)=>b.a.p-a.a.p).map(p=>{const pr=s.cur.pr[p.pid]||{f:[],x:0},n=pr.f.length;
     const cost=p===me&&LK.k===qKey&&LK.spent;
-    return `<div class="lrow" style="--pc:${thcol(s,p)}">${playerTag(p)}<span>${solved(p)?"Solved in "+ltime(p.a.ms):(p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s spent on clues`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
-  return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${lplayers(s,false)}${lprompt(s)}
+    return `<div class="lrow" style="--pc:${thcol(s,p)}">${playerTag(p)}<span>${solved(p)?"Solved in "+ltime(p.a.ms):(s.cur.skipped?"Skipped · ":p.a.off?"Connection dropped · ":"")+n+" of 4 groups"}${cost?` · ${cost}s spent on clues`:""}${pr.x?` · ${pr.x} wrong`:""}</span>${p===win?coinIcon:""}<strong>+${p.a.p.toLocaleString()}</strong></div>`}).join("");
+  return `<section class="lk lresult">${linkArt(s.round)}${lhead(s,"")}<h2>${title}</h2>${s.cur.skipped?'<p class="lwaiting">Host skipped this board. Unfinished players score 0.</p>':""}${lplayers(s,false)}${lprompt(s)}
 <div class="lboard">${[0,1,2,3].map(g=>lband(s,g)).join("")}</div><div class="lrows">${rows}</div>
 <div class="lnote"><b>${LINKS[s.cur.b].prompt?"Did you know?":llevel(s)===4?"The trick":"The traps"}</b>${esc(LINKS[s.cur.b].n)}</div>${nextBtn(s,end?"See final results":"Next board")}</section>`;
 }
@@ -1068,6 +1073,12 @@ function answer(pid,c,ms,h){
   c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,G.set.t*1000));
   p.a={c,ms,p:0};if(isColor(G))p.a.x=Math.max(0,+h||0);
   if(allIn())toReveal();else{publish();render()}
+}
+function lskip(){
+  if(!lcanSkip(G))return;
+  G.cur.skipped=true;
+  clearTimeout(holdT);clearTimeout(hostTimeoutT);clearTimeout(awayT);
+  toReveal();
 }
 function toReveal(){
   if(G.phase!=="question")return;
@@ -1564,6 +1575,7 @@ function render(){
     ls.set("inPlay",{key:qKey,pid:PID,at:Math.round(Date.now()-(now()-t0)),ans:myAns,rp:myRp,lk:isLink(HS)&&LK.k===qKey?LK:null});
   }
   giveButton.hidden=!lcanGive(V());
+  skipButton.hidden=!lcanSkip(V());
   if(confirmGive&&(giveButton.hidden||changed))armGive(false);
   if(html!==last){
     const previousY=scrollY;
@@ -1857,6 +1869,8 @@ function sheet(key){
       ${host&&s.phase!=="lobby"?"<small>You can pass hosting in the hub.</small>":""}`;
   }else if(key==="hosts"){
     html="<h2>Choose the next host</h2>"+G.players.filter(p=>p.pid!==PID).map(p=>btn("pass",playerTag(p,true),"identity",`data-id="${esc(p.pid)}"`)).join("");
+  }else if(key==="confirm-skip"){
+    html=`<h2>Skip this puzzle?</h2><p>Everyone will see the solution. Players who haven’t solved all four groups receive zero points for this board. Finished players keep their points.</p>${btn("skip-puzzle","Skip for everyone","btn",lcanSkip(V())?"":"disabled")}`;
   }else if(key==="confirm-stop"){
     html=`<h2>Stop this match?</h2><p>Everyone will return to the hub. This match won’t count toward anyone’s record.</p>${btn("change","Stop match for everyone","btn")}`;
   }else if(key==="confirm-end"){
@@ -2394,6 +2408,7 @@ function nightAction(a,b){
         }
       },8000)}
       break;
+    case "skip-puzzle":lskip();return true;
     case "end":endNight();return true;
     case "leave":
       if(mode.endsWith("-setup")){panel=mode.split("-")[0];mode="home";break}

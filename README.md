@@ -48,6 +48,8 @@ The host's page owns the board; a guest's taps show right away and the host sett
 
 **Clue** reveals the category of one selected word. It costs 15, 20, 30, 40 or 60 seconds on a 2, 3, 4, 5 or 8 minute board. Each new category is charged once. Select a bookmarked word again or open History to reread a clue. The clock continues while viewing History. Clues and guesses stay private, and only your own clock and finish time include the cost.
 
+**Skip puzzle:** In an online match, the host can open Settings → Skip puzzle and confirm to reveal a stuck board early. Anyone who has not solved all four groups scores zero for that board; players who already solved it keep their usual score. If nobody solved it, nobody receives the round coin. The match continues normally.
+
 A match is 5 boards unless you change it. Works online and solo. Each player needs their own screen. The host (or solo player) picks a difficulty: Easy (everyday groups), Medium (more traps), Hard (real knowledge) or Genius (the link is in the words themselves). Boards live in `links.js`, each with a level `d` from 1 to 4; run `node tools/check-links.js` after adding one to check it has exactly one solution.
 
 All active boards, including the knowledge puzzles and the original five trial themes, share the same rotation. Each deal picks an unseen board from the selected difficulty until that pool is exhausted. For multiplayer the host limits the pool to boards everyone has loaded. Refresh older tabs before joining to get the full set. Replaced versions stay out of play.
