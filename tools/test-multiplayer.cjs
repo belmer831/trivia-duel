@@ -52,6 +52,7 @@ function phone(name,store=new Map()){
     begin:(game,settings)=>{Object.assign(draft,settings);toLobby(game);startFromSetup()},
     active:()=>activeP(V()).pid,answerNow:()=>pickAnswer(PID,0),team:()=>team(V()),
     resume:()=>nightAction("resume"),exit:()=>nightAction("exit-match"),
+    tap:k=>ctap(PID,k),forge:()=>creforge(PID),publish,
     targets:()=>ctargets(V(),"_"),watch:()=>lwatchTargets(V()),lk:()=>LK,
     bestKey,advance,ltap,lclue,lchoose,lsuggest,expire,guestSend,useClue,roundWinner
   };let updWaiting=false;`;
@@ -61,12 +62,13 @@ function phone(name,store=new Map()){
     quit(){get('exitGame').events.click();assert.equal(p.panel(),'confirm-exit');p.exit()}
   });
 }
-async function launch(game,num=2,settings={}){
+async function launch(game,num=2,settings={},legacyRunes=false){
   t=1000;jobs.clear();clients=[];
   const h=phone('Host'),guests=['Alex','Blair'].slice(0,num-1).map(name=>phone(name));
   const p=h.hostGame();await run(500);await p;
   for(const g of guests){const q=g.join(h.code());await run(2000);await q}
   assert.equal(h.state().players.length,num);
+  if(legacyRunes){guests[0].guestSend({runeVer:null});await run(250)}
   h.begin(game,settings);await run(4100);
   for(const g of [h,...guests])assert.equal(g.state().phase,'question');
   return [h,...guests];
@@ -109,6 +111,72 @@ function solve(p){for(let k=0;k<12;k++)p.ltap(k)}
     solve(h);await run(400);
     assert.equal(h.state().phase,'reveal');assert.equal(h.watch().length,0);
     h.advance();await run(4100);assert.equal(h.state().players.length,1);
+  }
+  {
+    const [h,a,b]=await launch('color',3);
+    const g=h.state(),ap=a.seat(),bp=b.seat();
+    assert.equal(g.cur.ver,3);
+    const curse={kind:'curse',k:++g.cur.u};
+    g.cur.schedule={};
+    g.cur.bd._=Array.from({length:16},(_,i)=>i===6?curse:{t:i,k:++g.cur.u});
+    g.cur.pats=[[0,1,2,3,4],[7,8,9,10,11],[6,4,3,2,1]];
+    h.publish();await run(300);
+    assert.match(a.html(),/Cursed, matches/);
+    a.tap(curse.k);await run(200);
+    assert.equal(g.cur.pr[ap].i,1);assert.equal(g.cur.bd._[6].kind,'curse');
+    await run(450);
+    const bait=g.cur.bd._[6];
+    assert.equal(bait.kind,'wild');
+    assert.match(a.html(),/Your trap, locked/);
+    for(const p of [b,h]){
+      assert.match(p.html(),/Wild, matches your next rune/);
+      assert.doesNotMatch(p.html(),/cward|Your trap|planted/);
+    }
+    a.tap(bait.k);b.forge();await run(350);
+    assert.equal(g.cur.pr[ap].i,1);assert.equal(g.cur.bd._[6].k,bait.k);
+    b.tap(bait.k);await run(80);h.tap(bait.k);await run(220);
+    assert.equal(g.cur.pr[bp].i,1);assert.equal(g.cur.pr[bp].pen,0);
+    assert.equal(g.cur.pr[h.seat()].i,1);assert.equal(g.cur.pr[h.seat()].pen,0);
+    assert.deepEqual([...g.cur.pats[0]],[0,1,2,3,4]);
+    assert.equal(g.cur.pats[2][0],6);assert.notEqual(g.cur.pats[2][1],4);
+    assert.match(b.html(),/Alex hexed you!/);
+    assert.match(a.html(),/You hexed Blair!/);
+    assert.deepEqual([...b.state().cur.pats[2]],[...g.cur.pats[2]]);
+    await run(2400);
+    assert.ok(!g.cur.bd._.some(c=>c.kind));
+    assert.doesNotMatch(b.html(),/hexed you!/);
+  }
+  {
+    const [h,a]=await launch('color',2,{},true);
+    for(const phone of [h,a]){
+      const {cur}=phone.state();
+      assert.equal(cur.ver,2);
+      assert.ok(cur.bd._.every(c=>Number.isInteger(c.t)));
+      assert.equal(cur.schedule?._,undefined);
+    }
+    const g=h.state(),target=g.cur.pats[1][0];
+    a.tap(g.cur.bd._.find(c=>c.t===target).k);await run(500);
+    assert.equal(g.cur.pr[a.seat()].i,1);
+  }
+  // A player who quits cannot hex the opponent. And the planter
+  // should never be left alone with a locked stone on their board.
+  for(const who of ['guest','host']){
+    const [h,a]=await launch('color',2);
+    const g=h.state(),curse={kind:'curse',k:++g.cur.u};
+    g.cur.schedule={};
+    g.cur.bd._=Array.from({length:16},(_,i)=>i===5?curse:{t:i,k:++g.cur.u});
+    h.publish();await run(300);
+    (who==='guest'?a:h).tap(curse.k);await run(600);
+    const bait=g.cur.bd._[5];assert.ok(bait.owners);
+    a.quit();await run(500);
+    const tile=g.cur.bd._[5];
+    assert.equal(g.players.length,1);assert.equal(tile.owners,undefined);
+    if(who==='guest'){
+      assert.equal(tile.kind,'wild');assert.equal(tile.k,bait.k);
+      const pat=[...g.cur.pats[0]];
+      h.tap(tile.k);assert.equal(g.cur.pr[h.seat()].i,1);
+      assert.deepEqual([...g.cur.pats[0]],pat);
+    }else assert.ok(Number.isInteger(tile.t)&&tile.k!==bait.k);
   }
   {
     const [h,a,b]=await launch('color',3);
@@ -183,5 +251,5 @@ function solve(p){for(let k=0;k<12;k++)p.ltap(k)}
     h.advance();await run(4200);a.quit();await run(400);
     assert.equal(h.roundWinner(h.state(),0).pid,id);
   }
-  console.log('PASS multiplayer exits, simultaneous departures, reconnect, spectator assists, rune targets, Wordplay turns, timers and results');
+  console.log('PASS multiplayer exits, simultaneous departures, reconnect, spectator assists, shared Wilds, private trap markers, shuffles, rune targets, Wordplay turns, timers and results');
 })().catch(e=>{console.error(e);process.exitCode=1});
