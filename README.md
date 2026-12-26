@@ -7,7 +7,7 @@ A mobile game collection for 2–6 people in a shared room, with solo and one-sc
 1. Choose a name or switch to a saved profile. One person taps **Host a room** and shares the four-letter code or invite link. Everyone should load the same version of the game. A link fills in the code so each person can check their profile before joining.
 2. Everyone joins the hub. The host picks a game, chooses settings and starts the match. Guests see the choice and follow automatically. Players who arrive during a match wait for the hub. If all six seats are occupied, the next player waits for an opening.
 3. At the results, guests can request another game. The host can play again or return everyone to the hub to change modes or admit waiting players. **Tonight** counts one win per competitive match across Trivia and Link Four. It lists team percentages for Wordplay. Color Scramble is experimental and unranked.
-4. To change hosts between games, open room options in the hub and select **Pass hosting**. Keep both phones open while the room reconnects. During any match, tap **Exit** to leave early. The host returns everyone to the hub without recording an unfinished result; a guest returns to their main menu without ending the room. Solo and one-screen games return to the main menu. Ending the room shows a final recap.
+4. To change hosts between games, open room options in the hub and select **Pass hosting**. Keep both phones open while the room reconnects. During any match, tap **Exit** to leave early. The host returns everyone to the hub without recording an unfinished result; a guest returns to the main menu and leaves the active lineup. Wordplay keeps points already earned and passes an abandoned turn to the next player with a full clock. A reload or brief connection loss keeps the seat available for Resume. Solo and one-screen games return to the main menu. Ending the room shows a final recap.
 
 **My record** belongs to the selected profile in this browser. Switching profiles keeps records separate. Names and badges identify people during play, and duplicates get distinct labels. Personal records stay on the device. Clearing site data removes them. The old leaderboard is no longer loaded and its results are not imported.
 
@@ -25,14 +25,14 @@ A mobile game collection for 2–6 people in a shared room, with solo and one-sc
 
 One player chooses a definition and the next matches meanings to roots. The roles rotate each word. Drag the meanings into place or tap to fill the next slot, then lock in the answer. A clue reduces the available points for that part by half. Other players can react while waiting.
 
-Words live in `words.js`; roots in `WROOTS` there. Choose Easy, Medium, Hard, or Expert at setup (Medium by default). The chosen tier is shared by everyone and repeats only after exhausting that tier. Works online, on one screen and solo.
+Words live in `words.js`; roots in `WROOTS` there. Choose Easy, Medium, Hard, or Expert at setup (Medium by default). Both the definition and the root match have a difficulty rating. The harder half determines the tier. Everyone plays the same tier, and each tier has enough words for a 50-word match without repeats, even when a saved rotation starts over. If a guest has an older word list, the host uses shared words and asks for a reload when the list is too small. Best scores are separate for each difficulty, team size and game length.
 
 ## Color Scramble (race prototype)
 
 1. Each player gets their own pattern of 5 rune stones (one of 4 Nordic runes in one of 4 glow colours; add more in `CRUNE`/`CCOL`), shown for a moment before the board appears. The results show what each rune means.
 2. Tap the tiles in order on the 4×4 board. A right tile goes into your tray; a wrong one is destroyed. Either way it leaves the board, the tiles above it in that column fall down a row, and a new tile drops in at the top, so the board keeps shifting under your fingers.
 3. Online, everyone shares one board and the patterns overlap. Correct claims within 350 ms of the first tap all count, then the stone falls once. Circular player-initial badges show who claimed it.
-   - **Reforge** is available throughout active play, with a three-second cooldown and no time penalty. It replaces up to two random unclaimed stones, never any active player’s immediate target, and favors combinations absent from the board. New stones drop in from the corresponding columns.
+   - **Reforge** is available throughout active play, with a three-second cooldown and no time penalty. It replaces up to two random unclaimed stones, never any active player’s immediate target, and favors combinations absent from the board. New stones light up in place. All other stones stay where they are.
    - **Steal**: opponent trays show collected stones and each next required rune. Tap a rival’s highlighted tray to steal their last collected stone when it exactly matches your next rune. Their progress retreats by one; yours advances by one. Steal as often as you find a valid opportunity. A stolen stone is protected from theft, and finished players cannot be targeted.
 4. A wrong tap (wrong symbol, or the right symbol out of order) knocks 4 seconds off your clock (and adds 4 seconds to your time). Run out of clock and you score 0 for that pattern.
 5. Scoring is like trivia: 500 plus up to 500 for speed. The reveal ranks who finished first.
@@ -43,12 +43,12 @@ The host's page owns the board; guest taps show right away and the host adjudica
 
 1. Everyone gets the same 16 words, which hide four groups of four. Each player solves their own copy, in any order. Some words seem to fit two groups, but only one arrangement uses all 16.
 2. Tap four words; the fourth tap checks them. Tap a word again to unselect it, or use *Clear*. A wrong guess makes you wait 2 seconds, and only you are told if you were one word off.
-3. While solving, you see only how many groups the other players have found. Once three groups are found, the last one fills itself in. After solving all four, a prominent Watch & help panel lets you choose an unfinished player to watch their live board. Tap an unselected word to send a 👍 suggestion; it never selects a word for them or changes scoring. Suggestions clear when their selection changes. Tap another player to switch or Back to return.
+3. While solving, you see only how many groups the other players have found. Once three groups are found, the last one fills itself in. After solving all four, choose an unfinished player under **Who needs your help?** to watch their live board. Tap an unselected word to send a 👍 suggestion; it never selects a word for them or changes scoring. Suggestions clear when their selection changes. If they use your suggestion in a solved group, you see a thank-you on your screen. Tap another player to switch or Back to return.
 4. The first to find all four wins the board (a round coin), and the most boards wins the match. Solving scores 1,000 plus up to 1,000 for speed; an unsolved board scores 200 per group found. Points break ties.
 
 **History** keeps missed sets on your own device for the current board. Select one or two words to underline other words you tried with that exact selection. Each matching attempt stays together beneath the grid. Select three words and a dimmed tile with a red × would repeat a miss. Tapping it keeps your three choices. Shuffle and Clear preserve history. Solving a group removes obsolete suggestions from the grid, while History retains the complete attempts.
 
-**Clue** is always available during play. Tap it to clear current selections and enter clue mode, then tap a word to reveal its category in a popup. Tap Clue again to cancel before choosing a word. It costs 15, 20, 30, 40 or 60 seconds on a 2, 3, 4, 5 or 8 minute board. Each new category is charged once. Use Clue on a bookmarked word again or open History to reread a clue for free. The clock continues while viewing either popup. Clues and guesses stay private, and only your own clock and finish time include the cost.
+**Clue** is always available during play. Tap it to clear current selections and enter clue mode, then tap a word to reveal its category in a popup. Tap Clue again to cancel before choosing a word. It costs 15, 20, 30, 40 or 60 seconds on a 2, 3, 4, 5 or 8 minute board. Each new word costs time, even if another word in its category has already been revealed. Use Clue on a bookmarked word again or open History to reread a clue for free. The clock continues while viewing either popup. Clues and guesses stay private, and only your own clock and finish time include the cost.
 
 **Skip puzzle:** In an online match, the host can open Settings → Skip puzzle and confirm to reveal a stuck board early. Anyone who has not solved all four groups scores zero for that board; players who already solved it keep their usual score. If nobody solved it, nobody receives the round coin. The match continues normally.
 
@@ -71,12 +71,16 @@ For a private audit, use the owner's Sites database connection for **Link Four R
 
 ## Room tests
 
+Run `node tools/test-multiplayer.cjs` to simulate two or three phones with Node alone. It checks departures, reconnection, timers, suggestions and scoring in all four games.
+
 With Node, Playwright and Chromium installed, run these from the repository root. Set `CHROME` to a browser executable if needed. Set `SHOTS` to an existing directory to capture screens.
 
 ```sh
 node tools/test-night.cjs
 node tools/test-night.cjs --capacity
 node tools/test-night.cjs --history
+node tools/test-night.cjs --watch
+node tools/test-night.cjs --rune-social
 ```
 
 The tests use isolated browser contexts, a local MQTT simulation and accelerated game steps. They exercise room transitions and scoring without contacting live players. Before releasing, also check real phones on separate networks, including locking and reopening a guest phone and transferring hosting.

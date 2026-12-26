@@ -35,12 +35,16 @@ const types=[0,5,5,6,7,8,9,10,11,12,13,14,15,6,7,8];
 }
 {
   const {G,e,advance}=fixture([[1,2,3,4,5],[5,6,7,8,9],[6,1,2,3,4]],types);
-  const b=G.cur.bd._,before=new Set(b.map(c=>c.k)),protectedIds=b.filter(c=>[5,6].includes(c.t)).map(c=>c.k);
+  const b=G.cur.bd._,before=b.slice();
   assert.ok(e.cforgeOptions(G,'host').ok);
   assert.ok(e.cforgeOptions(G,'alex').ok);
   e.cforge('alex'); // Alex already has their target on the board.
-  assert.equal(b.length,16);assert.equal(b.filter(c=>!before.has(c.k)).length,2);
-  assert.ok(protectedIds.every(k=>b.some(c=>c.k===k)));
+  assert.equal(b.length,16);const changed=b.filter((c,i)=>c!==before[i]);
+  assert.equal(changed.length,2);
+  for(const [i,c] of b.entries())if(c!==before[i]){
+    assert.ok(c.forged);assert.notEqual(c.t,before[i].t);
+    assert.ok(![1,5,6].includes(before[i].t));
+  }
   assert.equal(G.cur.pr.alex.pen,0);assert.equal(G.cur.pr.alex.i,0);
   const current=JSON.stringify(b);e.cforge('alex');assert.equal(JSON.stringify(b),current);
   advance(3001);assert.equal(e.cforgeOptions(G,'alex').wait,0);

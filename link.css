@@ -288,7 +288,6 @@ main:has(> .lk) {padding:0}
   .lmsg .lpips i {width:8px;height:8px}
 }
 .lbtns #lclue {flex:1.15;background:linear-gradient(#ffe099,#ffbe5f);color:#492513;box-shadow:0 4px #99551a}
-#lclue.guide {opacity:.78}
 #lclue small {font:900 13px Nunito,sans-serif}
 #lgive,#lskip {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
 #lgive:active,#lskip:active {background:#9c303c;color:white}
@@ -333,8 +332,6 @@ main:has(> .lk) {padding:0}
 }
 
 /* Finished players can look in on a teammate without touching their selections. */
-.lwatchprompt {font-size:13px;font-weight:900;color:var(--sun);padding-top:9px}
-.lwatchprompt+.lplayers {margin-top:5px}
 .lwatchpick {min-width:0;border:1px solid #ffffff42;color:inherit;text-align:left;cursor:pointer;width:100%}
 .lwatchpick.active {border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun);background:#ffffff18}
 .lwatchhead {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;font-weight:900}
@@ -344,7 +341,10 @@ main:has(> .lk) {padding:0}
 .lhelpchip {position:absolute;top:-5px;right:2px;display:flex;align-items:center;gap:1px;font:900 12px/1 Nunito,sans-serif;color:#174449;background:#d7ffff;border:1px solid #27b9ca;border-radius:9px;padding:2px;pointer-events:none;z-index:2}
 
 /* Clue selection is explicit; purchased category clues live in a modal, not in the footer. */
-.lclueprompt {flex:none;margin:0 0 10px;padding:10px 8px;border:1px solid #ffc66e;border-radius:10px;background:#ffdf9f;color:#512f20;text-align:center;font-weight:900;font-size:15px}
+/* Keep the progress row in layout while the prompt occupies its space. */
+.lprogress {position:relative;display:flow-root;flex:none}
+.lchoosing .lprogress .lplayers {visibility:hidden}
+.lclueprompt {position:absolute;inset:0;display:grid;place-items:center;margin:auto 0;max-height:46px;padding:3px 6px;border:1px solid #ffc66e;border-radius:10px;background:#ffdf9f;color:#512f20;text-align:center;font-weight:900;font-size:15px}
 .lchoosing .lt {outline:2px solid #f6c66a;outline-offset:-2px;cursor:help}
 #lclue[aria-pressed=true] {background:#fff3ce;outline:2px solid #fff3ce;outline-offset:2px}
 #lclue-dialog {width:min(90vw,380px);max-height:85dvh;margin:auto;padding:0;border:1px solid #c28b5e;border-radius:20px;background:linear-gradient(#653a30,#342027);color:#fff5e4;box-shadow:0 20px 65px #120810a0;text-align:center;font:800 16px/1.35 Nunito,sans-serif}
@@ -363,7 +363,27 @@ main:has(> .lk) {padding:0}
 .lwatchcallout {flex:none;margin:12px 0 14px;padding:13px 11px 11px;border:1px solid #efb76c;border-radius:14px;background:linear-gradient(150deg,#613b30,#39232a);box-shadow:0 3px 12px #200e1450}
 .lk .lwatchcallout h2 {text-align:left;font:24px var(--display);color:#ffdb99;margin:0 0 3px}
 .lwatchcallout p {color:#fff0d7;font-size:14px;font-weight:800;line-height:1.25}
-.lwatchcallout .lplayers {margin:10px 0 0}
-.lwatchcallout .lwatchpick {flex-wrap:wrap;gap:4px;padding:8px;min-height:64px;border:1px solid #c99356;background:#351d24}
-.lwatchcallout .lwatchpick .idtag {min-width:0;overflow:hidden}
-.lwatchcallout .lwatchaction {flex:1 0 100%;color:#ffda8c;font-size:13px;font-weight:900;text-align:center;padding-top:4px;border-top:1px solid #dcac7155}
+.lwatchcallout .lwatchpick {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 6px;
+  margin-top:9px;padding:8px 10px;min-height:66px;border:1px solid #c99356;border-radius:12px;
+  background:#351d24;font:900 16px/1.2 Nunito,sans-serif;color:#fff5e4
+}
+.lwatchcallout .lwatchpick:active {background:#663b35}
+.lwatchcallout .idtag {min-width:0;overflow:hidden}
+.lwatchcallout .idtext {white-space:normal;overflow-wrap:anywhere}
+.lwatchaction {grid-column:2;grid-row:1/3;color:#ffda8c;font-size:clamp(12px,3.6vw,15px)}
+.lwatchcount {display:flex;align-items:center;gap:8px;font-size:12px;color:#e7c4ae}
+.lfinished .lhead {min-height:44px}
+.lsolved {display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-weight:900;color:#fff0d7}
+.lsolved b {font:clamp(23px,6.7vw,30px)/1.2 var(--display);color:#ffda8c}
+.lfinished h3 {margin:4px 0 8px;color:#e7c4ae;font-size:16px}
+.lfinished .lboard {gap:6px}
+.lfinished .lband {min-height:50px;padding:6px 4px}
+.lfinished .lband b {font-size:16px}
+.lfinished .lband span {font-size:12px}
+.lassist {display:block;font:900 14px/1.25 Nunito,sans-serif;color:#ffda8c;text-align:center;overflow-wrap:anywhere}
+.lfinished>.lassist,.lresult>.lassist {margin:10px 0}
+@media (prefers-reduced-motion:no-preference) {
+  .lsolved.in {animation:board-solved .45s var(--el,0s) ease-out both}
+  @keyframes board-solved {from {opacity:.25;transform:translateY(6px)}}
+}
