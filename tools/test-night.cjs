@@ -60,6 +60,47 @@ async function finish(h){
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true});
  try{
+ if(process.argv.includes('--watch')){
+   const h=await phone(browser,'Host'),a=await phone(browser,'Alex',375,667),b=await phone(browser,'Blair',320,568);
+   await click(h,'host');await visible(h,'.n-code');
+   const code=await h.locator('.n-code strong').innerText();
+   await join(a,code);await seats(h,2);await join(b,code);await seats(h,3);
+   await start(h,'link');await question(h);await visible(a,'.lgrid');await visible(b,'.lgrid');
+   const apid=(await state(a)).PID,bpid=(await state(b)).PID,hpid=(await state(h)).PID;
+   const tile=(p,k)=>p.locator('.lt[data-k="'+k+'"]');
+   const watch=(p,pid)=>p.locator('.lwatchpick[data-p="'+pid+'"]');
+   const suggest=(p,k)=>p.locator('[data-a="lsuggest"][data-k="'+k+'"]');
+   const ids=(p,cls='')=>p.locator('.lt'+cls).evaluateAll(ts=>ts.map(t=>+t.dataset.k));
+   const solve=p=>p.evaluate(()=>{for(let k=0;k<12;k++)probe.ltap(k)});
+   assert.equal(await h.locator('.lwatchpick').count(),0);
+   await tile(a,4).tap();await tile(a,5).tap();
+   await solve(h);await watch(h,apid).click();
+   await h.waitForFunction(()=>document.querySelectorAll('.lwatch .lt.on').length===2);
+   assert.deepEqual(await ids(h,'.on'),await ids(a,'.on'));
+   await click(a,'lshuffle');await h.waitForFunction(o=>JSON.stringify([...document.querySelectorAll('.lwatch .lt')].map(t=>+t.dataset.k))===JSON.stringify(o),await ids(a));
+   await suggest(h,6).tap();await visible(a,'.lt[data-k="6"] .lhelpchip');
+   assert.equal(await b.locator('.lhelpchip').count(),0);assert.deepEqual((await a.evaluate(()=>probe.board())).sel,[4,5]);
+   await shot(a,'link-suggested');await shot(h,'link-watching');
+   await tile(a,6).tap();await h.waitForFunction(()=>document.querySelectorAll('.lwatch .lt.on').length===3);
+   assert.equal(await a.locator('.lhelpchip').count(),0);
+   await suggest(h,7).tap();await visible(a,'.lt[data-k="7"] .lhelpchip');
+   await watch(h,bpid).click();await a.waitForFunction(()=>!document.querySelector('.lhelpchip'));
+   await tile(b,0).tap();await h.waitForFunction(()=>document.querySelector('.lwatch .lt.on[data-k="0"]'));
+   await suggest(h,1).tap();await visible(b,'.lt[data-k="1"] .lhelpchip');
+   await click(a,'lclear');await solve(a);await watch(a,bpid).click();
+   await suggest(a,2).tap();await visible(b,'.lt[data-k="2"] .lhelpchip');
+   await tile(b,1).tap();await b.waitForFunction(()=>!document.querySelector('.lhelpchip'));
+   await suggest(a,2).tap();await visible(b,'.lt[data-k="2"] .lhelpchip');
+   await suggest(a,2).tap();await b.waitForFunction(()=>!document.querySelector('.lt[data-k="2"] .lhelpchip'));
+   await tile(b,2).tap();await tile(b,3).tap();await h.waitForFunction(()=>document.querySelector('.lwatch .lband'));
+   assert.equal(await h.locator('.lwatch .lt').count(),12);
+   await solve(b);await phase(h,'reveal');await phase(a,'reveal');
+   assert.equal(await h.locator('.lwatch').count(),0);
+   await finish(h);await click(h,'again');await question(h);await visible(a,'.lgrid');
+   assert.equal(await h.locator('.lhelpchip,.lwatchpick').count(),0);
+   assert.deepEqual(errors,[]);console.log('Link Four host/guest watch, live selection/shuffle, targeted suggestions, switching, clearing, scoring and board reset OK');
+   return;
+ }
  if(process.argv.includes('--history')){
    const p=await phone(browser,'Player',375,667);
    await click(p,'solo-setup');await pick(p,'link');await click(p,'solo-start');await question(p);

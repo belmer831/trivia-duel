@@ -41,7 +41,7 @@ The host's page owns the board; a guest's taps show right away and the host sett
 
 1. Everyone gets the same 16 words, which hide four groups of four. Each player solves their own copy, in any order. Some words seem to fit two groups, but only one arrangement uses all 16.
 2. Tap four words; the fourth tap checks them. Tap a word again to unselect it, or use *Clear*. A wrong guess makes you wait 2 seconds, and only you are told if you were one word off.
-3. You see how many groups the other players have found, never which ones. Once three groups are found, the last one fills itself in.
+3. While solving, you see only how many groups the other players have found. Once three groups are found, the last one fills itself in. After solving all four, tap an unfinished player to watch their live board. Tap an unselected word to send a 👍 suggestion; it never selects a word for them or changes scoring. Suggestions clear when their selection changes. Tap another player to switch or Back to return.
 4. The first to find all four wins the board (a round coin), and the most boards wins the match. Solving scores 1,000 plus up to 1,000 for speed; an unsolved board scores 200 per group found. Points break ties.
 
 **History** keeps missed sets on your own device for the current board. Select one or two words to underline other words you tried with that exact selection. Each matching attempt stays together beneath the grid. Select three words and a dimmed tile with a red × would repeat a miss. Tapping it keeps your three choices. Shuffle and Clear preserve history. Solving a group removes obsolete suggestions from the grid, while History retains the complete attempts.

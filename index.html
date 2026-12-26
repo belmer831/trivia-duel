@@ -281,7 +281,7 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=half1">
-<link rel="stylesheet" href="link.css?v=rate1">
+<link rel="stylesheet" href="link.css?v=watch1">
 <link rel="stylesheet" href="night.css?v=1">
 </head>
 <body>
@@ -687,7 +687,7 @@ ${nextBtn(s,end?"See final results":last?"See round results":"Next pattern")}</d
 }
 
 // ---- Link Four: 16 words hide four groups of four (boards in links.js). Everyone solves their own copy of the
-// same board, in any order. The others see only how many groups you have found, never which.
+// same board, in any order. Only finished solvers can watch an active player and suggest tiles.
 // The fourth tap checks the group. A wrong one costs LLOCK of waiting. First to find all four wins the board.
 // A board is a round (one board per round), so trivia's round coins decide the match.
 const isLink=s=>!!(s&&s.set&&s.set.game==="link");
@@ -711,8 +711,8 @@ function lpick(players){
   let pool=all.filter(i=>!lused.has(i));
   if(!pool.length){all.forEach(i=>lused.delete(i));pool=all} // that level is used up: start it over
   const b=pool[crnd(pool.length)];lused.add(b);ls.set("lseen",[...lused]);
-  const cur={b,o:cmix([...Array(16).keys()]),pr:{}}; // word k belongs to group k>>2
-  players.forEach(p=>cur.pr[p.pid]={f:[],x:0});
+  const cur={b,o:cmix([...Array(16).keys()]),pr:{},help:{}}; // word k belongs to group k>>2
+  players.forEach(p=>cur.pr[p.pid]={f:[],x:0,o:[...cur.o],sel:[],rev:0,spent:0});
   return cur;
 }
 const lgroup=(s,g)=>LINKS[s.cur.b].g[g],lword=(s,k)=>lgroup(s,k>>2)[1+k%4];
@@ -722,7 +722,7 @@ const ltime=ms=>ms<60000?(ms/1000).toFixed(1)+"s":Math.floor(ms/60000)+":"+((ms%
 let LK={k:""};
 function lmine(s){
   if(LK.k!==qKey){const pr=s.cur.pr[PID]||{f:[],x:0},f=[...pr.f];
-    LK={k:qKey,f,x:pr.x,o:s.cur.o.filter(k=>!f.includes(k>>2)),sel:[],until:0,tried:[],wrong:[],msg:"",hints:[],spent:0}}
+    LK={k:qKey,f,x:pr.x,o:[...(pr.o||s.cur.o.filter(k=>!f.includes(k>>2)))],sel:[...(pr.sel||[])],rev:pr.rev||0,until:0,tried:[],wrong:[],msg:"",hints:[],spent:pr.spent||0}}
   return LK;
 }
 const llocked=()=>now()<LK.until;
@@ -760,7 +760,7 @@ function lclue(){
   m.msg="";m.wrong=[];
   clearTimeout(timeoutT);
   timeoutT=setTimeout(()=>{if(LK===m&&m.k===qKey&&lopen(V()))pickAnswer(PID,-1)},Math.ceil(left-cost*1000));
-  sfx("collect");render();
+  sfx("collect");lsync();
 }
 // Stable tile IDs, never grid coordinates. Each row remains one real failed set.
 function lmatches(m){
@@ -774,13 +774,13 @@ function ltap(k){
   const s=V();if(!lopen(s))return;const m=lmine(s);if(!m.o.includes(k))return;
   const ms=lelapsed();if(ms>=s.set.t*1000)return pickAnswer(PID,-1);
   ltip=null;m.wrong=[];
-  if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return render()}
+  if(m.sel.includes(k)){m.sel=m.sel.filter(x=>x!==k);sfx("tick");return lsync()}
   if(m.sel.length===3&&llocked()){sfx("half");return} // pick three while you wait; the fourth tap is the guess
   if(m.sel.length===3&&m.tried.includes([...m.sel,k].sort((a,b)=>a-b).join())){
     sfx("half");return; // Exact repeats keep the three selections, clock and miss count intact.
   }
   m.sel.push(k);if(!llocked())m.msg="";
-  if(m.sel.length<4){sfx("lock");return render()}
+  if(m.sel.length<4){sfx("lock");return lsync()}
   const four=[...m.sel].sort((a,b)=>a-b),key=four.join();m.sel=[];
   const n=[0,1,2,3].map(g=>four.filter(x=>x>>2===g).length),g=n.indexOf(4);
   if(g<0){
@@ -796,7 +796,7 @@ function ltap(k){
   lsync(Math.round(ms));
 }
 function lsync(ms){ // report progress, and the finish time once all four are found
-  const s=V(),lk={f:[...LK.f],x:LK.x};
+  const s=V(),lk={f:[...LK.f],x:LK.x,o:[...LK.o],sel:[...LK.sel],rev:LK.rev=(LK.rev||0)+1,spent:LK.spent||0};
   if(mode==="guest"){
     if(ms!=null){myAns={g:s.gid,n:s.n,c:0,ms};sfx("right")}
     guestSend({lk:{g:s.gid,n:s.n,...lk},...(ms!=null?{ans:myAns}:{})});return render();
@@ -811,12 +811,62 @@ function lact(a){
   if(a==="lclear"){m.sel=[];if(!llocked())m.msg=""}
   else if(a==="lshuffle")cmix(m.o);
   sfx("tick");
-  render();
+  lsync();
 }
 // a guest's progress as the host records it
 function lreport(p,lk){
   if(!lk||lk.g!==G.gid||lk.n!==G.n||p.a||!Array.isArray(lk.f))return;
-  G.cur.pr[p.pid]={f:[...new Set(lk.f)].filter(g=>[0,1,2,3].includes(g)),x:Math.max(0,+lk.x||0)};
+  const f=[...new Set(lk.f)].filter(g=>[0,1,2,3].includes(g)),left=G.cur.o.filter(k=>!f.includes(k>>2));
+  const o=Array.isArray(lk.o)&&lk.o.length===left.length&&new Set(lk.o).size===left.length&&lk.o.every(k=>left.includes(k))?[...lk.o]:left;
+  const sel=Array.isArray(lk.sel)?[...new Set(lk.sel)].filter(k=>o.includes(k)).slice(0,3):[];
+  G.cur.pr[p.pid]={f,x:Math.max(0,+lk.x||0),o,sel,rev:Number.isSafeInteger(lk.rev)&&lk.rev>=0?lk.rev:0,spent:Math.max(0,Math.min(G.set.t,+lk.spent||0))};
+}
+// Suggestions are keyed to the board, the watched player and their current selection revision.
+let LWatch={key:"",pid:""};
+const lwatchCan=s=>isOnline()&&isLink(s)&&participating(s)&&s.phase==="question"&&!held(s)&&!hostLostAt&&myAns?.c===0&&lmine(s).f.length===4;
+const lwatchTargets=s=>s.players.filter(p=>p.pid!==PID&&!p.a&&lcount(s,p)<4);
+function lwatchTarget(s){
+  if(LWatch.key!==qKey){LWatch={key:qKey,pid:""}}
+  if(!lwatchCan(s))return null;
+  const p=lwatchTargets(s).find(p=>p.pid===LWatch.pid);
+  if(!p)LWatch.pid="";
+  return p||null;
+}
+function lhelpValid(s,target,h){
+  const p=s.players.find(p=>p.pid===target),pr=s.cur.pr[target];
+  return !!(p&&!p.a&&pr&&pr.f.length<4&&h?.target===target&&h.rev===pr.rev&&pr.o?.includes(h.k)&&!pr.sel?.includes(h.k));
+}
+function lhelpReport(p,h){
+  if(!h||h.g!==G.gid||h.n!==G.n||p.a?.c!==0||G.cur.pr[p.pid]?.f.length!==4)return;
+  const help=G.cur.help||(G.cur.help={});
+  if(h.k===null){delete help[p.pid];return}
+  if(h.target!==p.pid&&lhelpValid(G,h.target,h))help[p.pid]={target:h.target,k:h.k,rev:h.rev};
+}
+function lsendHelp(s,target,k){
+  const h={g:s.gid,n:s.n,target,k,rev:s.cur.pr[target]?.rev};
+  if(mode==="guest")guestSend({lhelp:h});
+  else{lhelpReport(G.players.find(p=>p.pid===PID),h);publish()}
+}
+function lchoose(pid){
+  const s=V();if(!lwatchCan(s))return;
+  const p=lwatchTargets(s).find(p=>p.pid===pid);if(!p)return;
+  const old=lwatchTarget(s);
+  if(old&&old.pid===pid){lsendHelp(s,pid,null);LWatch.pid=""}
+  else{if(old)lsendHelp(s,old.pid,null);LWatch.pid=pid}
+  sfx("tick");render();
+}
+function lsuggest(k,pid,rev){
+  const s=V(),p=lwatchTarget(s),h={target:pid,k,rev};
+  if(!p||p.pid!==pid||!lhelpValid(s,pid,h))return;
+  const old=s.cur.help?.[PID];
+  lsendHelp(s,pid,old?.k===k&&lhelpValid(s,pid,old)?null:k);
+  sfx("tick");render();
+}
+function lhelpChip(s,pid,k){
+  const who=s.players.filter(p=>s.cur.help?.[p.pid]?.k===k&&lhelpValid(s,pid,s.cur.help[p.pid]));
+  if(!who.length)return "";
+  const names=esc(who.map(p=>p.name).join(", "));
+  return `<span class="lhelpchip" role="img" aria-label="Suggested by ${names}" title="${names}">👍${who.slice(0,2).map(p=>badge(p,16)).join("")}${who.length>2?"+"+(who.length-2):""}</span>`;
 }
 // Solving the board always beats not solving it, and faster always beats slower. Otherwise it's 200 a group.
 function lscore(){
@@ -837,7 +887,9 @@ const ratingKey=s=>[s.gid,s.n,s.cur.b,PID].join(".");
 const canRate=s=>participating(s)&&isLink(s)&&["question","reveal"].includes(s.phase)&&!held(s);
 const lhead=(s,right)=>`<div class="lhead"><b>Board ${s.round} of ${s.set.rounds} <span class="lvl">${lname(s)}</span></b>${canRate(s)&&window.LinkRatings?LinkRatings.button(ratingKey(s)):""}${right}</div>`;
 const lplayers=(s,progress)=>s.players.length<2&&!progress?"":`<div class="lplayers">${s.players.map(p=>{const n=progress&&s.phase==="question"?lcount(s,p):0;
-  return `<div class="lplayer" style="--pc:${thcol(s,p)}">${playerTag(p)}${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}</div>`}).join("")}</div>`;
+  const can=progress&&lwatchCan(s)&&lwatchTargets(s).includes(p),on=can&&LWatch.pid===p.pid;
+  const body=`${playerTag(p)}${coinCount(s,p)}${progress?`${lpips(n)}<span class="c">${n===4?"Done!":p.a&&s.phase==="question"?"Stopped":n+"/4"}</span>`:""}`;
+  return can?`<button class="lplayer lwatchpick${on?" active":""}" style="--pc:${thcol(s,p)}" data-a="lwatch" data-p="${esc(p.pid)}" aria-pressed="${on}" aria-label="Watch ${esc(p.name)}">${body}</button>`:`<div class="lplayer" style="--pc:${thcol(s,p)}">${body}</div>`}).join("")}</div>`;
 const lband=(s,g,ak)=>`<div class="lband g${g}${ak&&fresh(ak,600)?" in":""}"${ak?` data-ak="${ak}"`:""}><b>${linkFile}${esc(lgroup(s,g)[0])}</b><span>${lgroup(s,g).slice(1).map(esc).join(" · ")}</span></div>`;
 const lsize=w=>{const n=Math.max(...w.split(" ").map(t=>t.length));return n>8?" s4":n>7?" s3":n>5?" s2":""};
 // Keep the board header still while the instructions give way to the tiles.
@@ -845,7 +897,7 @@ const lprompt=s=>{
   const question=LINKS[s.cur.b].prompt;
   return question?`<p class="lprompt">${esc(question)}</p>`:"";
 };
-const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lplayers(s,true)}${lprompt(s)}`;
+const lboardTop=s=>`${linkArt(s.round)}${lhead(s,`<span class="lclock">${clockIcon}<span id="tnum">${lclock(s.set.t*1000)}</span></span>`)}<div class="timer"><i id="tbar"></i></div>${lwatchCan(s)&&lwatchTargets(s).length&&!LWatch.pid?'<p class="lwatchprompt">Tap a player to watch their board</p>':""}${lplayers(s,true)}${lprompt(s)}`;
 function lspin(s){
   const goal=s.players.length>1?"First to find all four groups wins.":"Find all four groups before time runs out.";
   return `<section class="lk lintro">${lboardTop(s)}
@@ -874,8 +926,20 @@ function showAttempts(){
     <ul>${rows.join("")}</ul></div>`;
   lhistory.showModal();
 }
+function lwatchBoard(s,p){
+  const pr=s.cur.pr[p.pid],sel=pr.sel||[],o=pr.o||s.cur.o.filter(k=>!pr.f.includes(k>>2));
+  const tiles=o.map(k=>{
+    const w=lword(s,k),on=sel.includes(k),chip=lhelpChip(s,p.pid,k);
+    return `<button class="lt${lsize(w)}${on?" on":""}${chip?" suggested":""}" data-a="lsuggest" data-k="${k}" data-p="${esc(p.pid)}" data-rev="${pr.rev}" aria-pressed="${on||s.cur.help?.[PID]?.k===k&&lhelpValid(s,p.pid,s.cur.help[PID])}" aria-label="${esc(w)}${on?", selected":", suggest this word"}" ${on?"disabled":""}><span class="lword">${esc(w)}</span>${chip}</button>`;
+  }).join("");
+  return `<section class="lk lplay lwatch">${lboardTop(s)}
+<div class="lwatchhead"><b>Watching ${esc(p.name)}</b><button class="btn2" data-a="lwatch" data-p="${esc(p.pid)}">Back</button></div>
+<div class="lboard lgrid">${pr.f.map(g=>lband(s,g)).join("")}${tiles}</div>
+<div class="lfeedback"><div class="lstatus"><div class="lmsg">Tap a word to suggest it 👍</div><small>${sel.length?sel.length+" of 4 selected":"No words selected yet"} · ${esc(p.name)} makes the moves</small></div></div></section>`;
+}
 function lquestion(s){
-  const m=lmine(s),lock=llocked(),done=!!myAns;
+  const m=lmine(s),lock=llocked(),done=!!myAns,watch=lwatchTarget(s);
+  if(watch)return lwatchBoard(s,watch);
   const rival=s.players.find(p=>p.pid!==PID&&lcount(s,p)===4);
   const shake=m.wrong.length&&fresh(m.wak,LWRONG),cost=lcost(s);
   const matches=lmatches(m),marked=new Set(matches.flat()),count=m.sel.length;
@@ -883,9 +947,9 @@ function lquestion(s){
   const tiles=done?"":m.o.map(k=>{
     const w=lword(s,k),on=m.sel.includes(k),bad=shake&&m.wrong.includes(k);
     const repeat=marked.has(k)&&count===3,prior=marked.has(k)&&!repeat,hint=lhint(m,k);
-    const note=repeat?"Would repeat a missed set":prior?"Previously tried with this selection":"";
-    return `<button class="lt${lsize(w)}${prior?" prior":""}${repeat?" repeat":""}${on?" on":""}${bad?" bad":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}" ${repeat?'aria-disabled="true"':""}>
-      <span class="lword">${esc(w)}</span>${hint?'<i class="lhmark" aria-hidden="true"></i><span class="lreader"> · Category revealed</span>':""}${note?`<span class="lreader"> · ${note}</span>`:""}</button>`;
+    const note=repeat?"Would repeat a missed set":prior?"Previously tried with this selection":"",chip=lhelpChip(s,PID,k);
+    return `<button class="lt${lsize(w)}${prior?" prior":""}${repeat?" repeat":""}${on?" on":""}${bad?" bad":""}${!on&&chip?" suggested":""}"${bad?` data-ak="${m.wak}"`:""} data-a="lt" data-k="${k}" aria-pressed="${on}" ${repeat?'aria-disabled="true"':""}>
+      <span class="lword">${esc(w)}</span>${hint?'<i class="lhmark" aria-hidden="true"></i><span class="lreader"> · Category revealed</span>':""}${note?`<span class="lreader"> · ${note}</span>`:""}${!on?chip:""}</button>`;
   }).join("");
   let msg="Tap four related words";
   if(done)msg=m.f.length===4?`You found all four in ${ltime(myAns.ms)}!`:"You stopped here";
@@ -904,7 +968,7 @@ function lquestion(s){
   <div class="lstatus"><div class="lmsg${lock&&!done?" lock":""}" role="status">${msg}</div>${tip}</div>
   ${done?"":`<button class="lhcount" data-a="lhistory" aria-label="History, ${m.tried.length} missed sets">History <b>${m.tried.length}</b></button>`}
 </div>
-${done?`<p class="lwaiting">${s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
+${done?`<p class="lwaiting">${lwatchCan(s)&&lwatchTargets(s).length?"You can send suggestions while they finish.":s.players.some(p=>p.pid!==PID&&!p.a)?"Waiting for "+esc(s.players.filter(p=>p.pid!==PID&&!p.a).map(p=>p.name).join(" & "))+" to finish":""}</p>`:`<div class="lbtns">
   <button class="btn2" data-a="lclear" ${count?"":"disabled"}>${linkClear}Clear All</button>
   <button class="btn2" data-a="lshuffle">${linkShuffle}Shuffle</button>
   <button type="button" class="btn2${count>1?" guide":""}" id="lclue" data-a="lclue" disabled aria-label="${focus?"Category revealed":count===1?`Reveal the category of ${lnames(s,m.sel)} for ${cost} seconds`:"Clue · Select only one word"}">${clueIcon}${focus?"Revealed":`Clue <small>−${cost}s</small>`}</button>
@@ -1194,6 +1258,7 @@ function onHostPeers({peers}){
     else if(G.phase==="question"&&s.ans&&s.ans.g===G.gid&&s.ans.n===G.n&&(!isWord(G)||s.ans.pt===G.part))answer(p.pid,s.ans.c,s.ans.ms,s.ans.h);
     p.seen=s.seen;
   }
+  if(G.phase==="question"&&isLink(G))for(const s of current.values()){const p=G.players.find(p=>p.pid===s.pid);if(p)lhelpReport(p,s.lhelp)}
   if(G.phase==="over")G.away=G.players.filter(away).map(p=>p.pid);
   if(night.offer&&!online.has(night.offer))delete night.offer;
   checkHold();
@@ -1269,6 +1334,7 @@ function onState(){
       }
       const me=s.players.find(p=>p.pid===PID);
       if(me?.a&&!myAns)myAns={g:s.gid,n:s.n,c:-1,ms:s.set.t*1000};
+      if(isLink(s)&&!me?.a){const m=lmine(s);guestSend({lk:{g:s.gid,n:s.n,f:[...m.f],x:m.x,o:[...m.o],sel:[...m.sel],rev:m.rev||0,spent:m.spent||0}})}
       if(myAns&&!me?.a)guestSend({ans:myAns});
       if(isColor(s))cpend().s=Math.max(cpend().s,s.cur.pr[PID]?.sq||0);
       if(mode==="guest"&&(!isWord(s)||activeP(s).pid===PID))timeoutT=setTimeout(()=>{if(!myAns&&HS&&HS.phase==="question"&&HS.gid+":"+HS.n+":"+(HS.part||0)===qKey)pickAnswer(PID,-1)},Math.max(0,s.set.t*1000-(isLink(s)?lelapsed():now()-t0)));
@@ -1312,7 +1378,8 @@ function runSpin(stage,s){
 function paintTimer(){
   const s=V();if(!participating(s)||s.phase!=="question")return false;
   if(isColor(s)){cpaint(s);return true}
-  const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(isLink(s)?lelapsed():now()-t0)));
+  const watch=isLink(s)&&lwatchTarget(s);
+  const T=s.set.t*1000,left=Math.min(T,Math.max(0,T-(isLink(s)?watch?now()-t0+(s.cur.pr[watch.pid]?.spent||0)*1000:lelapsed():now()-t0)));
   if(isLink(s)){
     const clue=document.getElementById("lclue");
     if(clue){
@@ -2352,6 +2419,8 @@ app.addEventListener("click",e=>{
   const a=b.dataset.a;
   if(a==="lclue")return lclue();
   if(a==="lhistory")return showAttempts();
+  if(a==="lwatch")return lchoose(b.dataset.p);
+  if(a==="lsuggest")return lsuggest(+b.dataset.k,b.dataset.p,+b.dataset.rev);
   if(a==="lrate"){
     const s=V();if(!canRate(s))return;
     const key=ratingKey(s);
