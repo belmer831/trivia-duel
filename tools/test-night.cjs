@@ -27,7 +27,7 @@ async function phone(browser,name,width=390,height=844){
    if(k==='peerjs.min.js')return r.fulfill({contentType:'text/javascript',body:''});
    if(!fs.existsSync(k))return r.abort();
    if(k==='index.html'){
-     const html=fs.readFileSync(k,'utf8').replace('let updWaiting=false;',`window.probe={state:()=>({mode,night,G:V(),PID,panel}),expire,advance,toQuestion,ltap,ctap,answer,playAgain,lclue,runeFixture:(pats,types)=>{G.cur.pats=pats;G.cur.bd._=types.map(t=>({t,k:++G.cur.u}));publish();render();return G.cur.bd._},board:()=>LK,remaining:ms=>{t0=now()+ms+LK.spent*1000-V().set.t*1000;paintTimer()}};let updWaiting=false;`);
+     const html=fs.readFileSync(k,'utf8').replace('let updWaiting=false;',`window.probe={state:()=>({mode,night,G:V(),PID,panel}),expire,advance,toQuestion,ltap,ctap,answer,playAgain,lclue,runeFixture:(pats,types)=>{G.cur.pats=pats;G.cur.schedule={};G.cur.bd._=types.map(t=>typeof t==="string"?{kind:t,k:++G.cur.u}:{t,k:++G.cur.u});publish();render();return G.cur.bd._},board:()=>LK,remaining:ms=>{t0=now()+ms+LK.spent*1000-V().set.t*1000;paintTimer()}};let updWaiting=false;`);
      return r.fulfill({contentType:'text/html',body:html});
    }
    return r.fulfill({path:path.resolve(k)});
@@ -67,27 +67,34 @@ async function finish(h){
    await start(h,'color');await question(h);await visible(a,'.cboard');await visible(b,'.cboard');
    const apid=(await state(a)).PID,bpid=(await state(b)).PID,hpid=(await state(h)).PID;
    const pats=[[0,2,3,4,5],[0,1,6,7,8],[1,2,8,9,10]];
-   const types=[0,1,1,6,7,8,9,10,11,12,13,14,15,6,7,8];
+   const types=[0,1,1,6,7,8,"curse",10,11,12,13,14,15,6,7,8];
    const fixture=await h.evaluate(([pats,types])=>probe.runeFixture(pats,types),[pats,types]);
    const k=fixture[0].k;
    await a.waitForFunction(k=>!!document.querySelector('.cboard [data-k="'+k+'"]'),k);
    await Promise.all([h.evaluate(k=>probe.ctap(probe.state().PID,k),k),a.evaluate(k=>probe.ctap(probe.state().PID,k),k)]);
    await h.waitForFunction(([h,a])=>probe.state().G.cur.pr[h].i===1&&probe.state().G.cur.pr[a].i===1,[hpid,apid]);
    assert.ok(await h.locator('.cclaimbadge').count()>=2);await shot(h,'rune-claims');
-   await b.waitForFunction(k=>!!document.querySelector('.cboard [data-k="'+k+'"]'),fixture[1].k);
-   await b.evaluate(k=>probe.ctap(probe.state().PID,k),fixture[1].k);
-   await a.waitForFunction(pid=>!!document.querySelector('.crival.stealable[data-from="'+pid+'"]'),bpid);
-   await shot(a,'rune-steal');await a.locator('.crival.stealable[data-from="'+bpid+'"]').tap();
-   await h.waitForFunction(([a,b])=>probe.state().G.cur.pr[a].i===2&&probe.state().G.cur.pr[b].i===0,[apid,bpid]);
+   await a.locator('.ccurse').tap();
+   await visible(a,'.cboard .cward');await visible(b,'.cboard .cwild');
+   assert.ok(await a.locator('.cwild').isDisabled());
+   assert.equal(await b.locator('.cboard .cward').count(),0);
+   await shot(a,'rune-trap');await shot(b,'rune-wild');
+   await b.locator('.cboard .cwild').tap();
+   await visible(b,'.chexnotice');
+   await h.waitForFunction(([a,b])=>probe.state().G.cur.pr[a].i===2&&probe.state().G.cur.pr[b].i===1,[apid,bpid]);
+   const cur=(await state(h)).G.cur;
+   assert.equal(cur.pats[2][0],1);assert.notEqual(cur.pats[2][1],2);
+   assert.equal(cur.pr[bpid].pen,0);
+   await shot(b,'rune-shuffle');
    await wait(450);
-   const refreshed=await h.evaluate(([pats,types])=>probe.runeFixture(pats,types.slice(1).concat(5)),[pats,types]);
+   const refreshed=await h.evaluate(([pats,types])=>probe.runeFixture(pats,types.slice(1).concat(5).map(t=>t==="curse"?7:t)),[cur.pats,types]);
    await h.locator('#forge-'+hpid).tap();
    const after=(await state(h)).G.cur.bd._;
    assert.equal(after.filter(c=>!refreshed.some(old=>old.k===c.k)).length,2);
    assert.equal(after.filter((c,i)=>c.k!==refreshed[i].k).length,2);
-   refreshed.forEach((c,i)=>{if([0,1,6].includes(c.t))assert.deepEqual(after[i],c)});
+   refreshed.forEach((c,i)=>{if([2,6,cur.pats[2][1]].includes(c.t))assert.deepEqual(after[i],c)});
    assert.equal((await state(h)).G.cur.pr[hpid].pen,0);
-   assert.deepEqual(errors,[]);console.log('Rune race shared claims, live trays, guest steal and protected host reforge OK');
+   assert.deepEqual(errors,[]);console.log('Rune race shared claims, live trays, hidden curse, Wild pickup, reshuffle and protected host reforge OK');
    return;
  }
  if(process.argv.includes('--skip')){

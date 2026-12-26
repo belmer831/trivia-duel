@@ -295,8 +295,6 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 @keyframes cclaimfloat{0%{opacity:0;translate:0 4px}15%,78%{opacity:1;translate:0 -2px}100%{opacity:0;translate:0 -12px}}
 .crivals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
 .crival{min-width:0;min-height:50px;padding:4px 6px;background:#262d38;border:1px solid #414955;color:#eee7d7;border-radius:9px;text-align:left}
-.crival:disabled{opacity:1}
-.crival.stealable{border-color:#efbb63;background:#3e3025;box-shadow:inset 0 0 0 1px #efbb63}
 .crivalname{display:flex;gap:4px;align-items:center;font-size:11px;line-height:1;min-width:0}
 .crivalname>span:not(.badge){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .crivalname>b{font-size:10px;color:#e8c27a}
@@ -304,10 +302,38 @@ body.thm .card.th{border-radius:0 0 22px 22px;min-height:calc(100svh - 46px);box
 .crivaltray .ct{position:relative;min-width:0;padding:2px;border-radius:5px;box-shadow:none;aspect-ratio:1;max-height:25px;opacity:.45}
 .crivaltray .ct.got{opacity:1}
 .crivaltray .ct.cur{outline:1px solid #e8c27a;opacity:1}
-.crivaltray .ct.target{outline:2px solid #ffb64d;box-shadow:0 0 5px #ffb64d}
-.crivaltray .ct.warded:after{content:"🔒";position:absolute;font-size:10px;color:#ffe2a3;right:0;bottom:0}
-.cstealnotice{position:fixed;bottom:14px;left:50%;translate:-50% 0;z-index:8;max-width:90vw;display:flex;gap:5px;align-items:center;background:#3b2d20;color:#ffe8b3;border:1px solid #aa8045;border-radius:12px;padding:8px 12px;font:800 13px Nunito,sans-serif;pointer-events:none;animation:cstealnotice 1.6s var(--el,0s) both}
-@keyframes cstealnotice{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+/* Special stones keep the same footprint, hit target and falling motion. */
+.ct.cwild,.ct.ccurse{
+  position:relative;border:3px solid transparent;
+  background:radial-gradient(ellipse at 36% 22%,#454d60,#181b2b 85%) padding-box,
+    conic-gradient(#ff978a,#ffe589,#80f690,#70eaff,#8899ff,#d489ff,#ff93c5,#ff978a) border-box;
+  box-shadow:inset 0 0 9px #b5eaff44,0 4px #13151f,0 0 10px #98dbff65
+}
+.ct.ccurse{
+  background:radial-gradient(ellipse at 40% 25%,#6c428d,#251433 85%) padding-box,
+    linear-gradient(145deg,#f4d9ff,#b56bf5 55%,#efbdff) border-box;
+  color:#f5dcff;box-shadow:inset 0 0 12px #a855f75c,0 4px #1c1028,0 0 12px #c074ff9c
+}
+.ct.ccurse>svg{filter:drop-shadow(0 0 4px #e29aff)}
+.cwildglyph{filter:drop-shadow(0 0 4px #efdeff88)}
+.cwildglyph path:not(.cspark){opacity:0;animation:cshift 2.6s calc(var(--phase) + var(--el,0s) - 2.6s) linear infinite}
+@keyframes cshift{0%,19%{opacity:1}25%,94%{opacity:0}100%{opacity:1}}
+.cboard .ct.planted:disabled{opacity:1;cursor:default}
+.cward{position:absolute;right:-3px;bottom:-3px;width:43%;aspect-ratio:1;padding:2px;border-radius:50%;background:#67349f;border:1px solid #f3c9ff;color:#fff;box-shadow:0 1px 6px #11081f}
+.cguide{display:grid;gap:9px;margin:14px auto 5px;max-width:340px}
+.cguide>div{display:flex;align-items:center;gap:12px;font-weight:700;line-height:1.28;font-size:14px}
+.cguide b{color:#ffe4a6}.cguide>div+div b{color:#e7bbff}
+.cguide .ct{flex:none;width:42px;height:42px;border-radius:12px;padding:5px}
+.cpat.tray .arr{flex:0 0 8px;text-align:center}
+.cpat.tray .ct.hexmove{animation:hexslide .54s var(--el,0s) cubic-bezier(.24,.76,.3,1) both}
+@keyframes hexslide{
+  0%{transform:translateX(calc(var(--shift) * (100% + 18px)));filter:brightness(1.7)}
+  46%{box-shadow:0 0 15px #d69aff,inset 0 0 10px #b64aff;transform:translate(calc(var(--shift) * (50% + 9px)),-8px) scale(.88)}
+  100%{transform:none}
+}
+.chexnotice{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:8;max-width:94vw;display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:16px;background:#39204e;color:#f5deff;border:1px solid #c58ef5;font:900 15px Nunito,sans-serif;pointer-events:none;animation:hexnotice 1.9s var(--el,0s) both}
+@keyframes hexnotice{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cwildglyph path:first-child{opacity:1}}
 </style>
 <link rel="stylesheet" href="portrait.css?v=again1">
 <link rel="stylesheet" href="wordplay.css?v=difficulty1">
@@ -424,6 +450,7 @@ function sfx(name){
     case"crack":{const c=A.ctx,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=A.noise;f.type="lowpass";f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(300,t+.35);
       g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.0005,t+.4);n.connect(f);f.connect(g);g.connect(A.master);n.start(t);n.stop(t+.42);
       tone(120,t,.35,{type:"sine",vol:.35,to:38});tone(1900,t,.05,{type:"square",vol:.05,to:500});break}
+    case"hex":tone(930,t,.18,{type:"triangle",vol:.16,to:270});tone(330,t+.1,.22,{type:"sine",vol:.15,to:840});break;
     case"thud":tone(85,t,.16,{type:"sine",vol:.22,to:42});tone(160,t,.05,{type:"triangle",vol:.06,to:90});break;
     case"collect":seq([79,86,91],.06,{type:"triangle",vol:.17,dur:.22});break;
     case"wrong":tone(220,t,.35,{type:"sawtooth",vol:.1,to:110});tone(233,t,.35,{type:"sawtooth",vol:.08,to:116});break;
@@ -489,6 +516,14 @@ let cueKey="",lastCount=0;
 function cues(s){
   if(!s)return;const ph=held(s)?"spin":s.phase,k=ph+":"+s.gid+":"+s.n+":"+s.round+":"+(s.part||0);
   setMusicMode(ph==="question"?"think":"chill");
+  if(ph==="question"&&isColor(s)){
+    const e=chexEvent(s);
+    if(e&&hexCue!==chexKey(s,e)){
+      const key=hexCue=chexKey(s,e);
+      if(e.pid===PID)sfx("hex");
+      setTimeout(()=>{if(key===hexCue&&V()?.gid===s.gid&&V().n===s.n)render()},1950);
+    }
+  }
   if(k===cueKey)return;cueKey=k;lastCount=0;
   if(ph==="question")sfx(isWord(s)&&s.part===1&&s.wa&&s.wa[0]?(s.wa[0].c===0?"right":"wrong"):"go");
   else if(ph==="reveal"){
@@ -605,18 +640,34 @@ const crnd=k=>Math.floor(Math.random()*k);
 const cmix=a=>{for(let i=a.length-1;i>0;i--){const j=crnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const bkey=pid=>mode==="local"?pid:"_"; // one shared board, except on one screen where each player has their own
 function cpick(players){
-  const pats=[],cur={pats,bd:{},pr:{},u:0,ver:2,events:[]};
+  const pats=[],cur={pats,bd:{},pr:{},u:0,ver:G?.set?.legacyRunes?2:3,events:[],schedule:{}};
   players.forEach((_,p)=>{const a=[];
     if(p>0&&mode!=="local"){const prev=pats[crnd(p)];a.push(prev[crnd(CLEN)])} // share a tile with someone else's pattern
     while(a.length<CLEN){const t=crnd(CN);if(!a.includes(t))a.push(t)}
     pats.push(cmix(a))});
-  // every needed stone once (a shared one only once, so it can be stolen), the rest random; a board holds CW*CW stones
-  const fill=need=>{const n=CW*CW,c=cmix([...new Set(need)]).slice(0,n),free=[...Array(CN).keys()].filter(t=>!need.includes(t));
-    while(c.length<n)c.push(free.length?free[crnd(free.length)]:crnd(CN));return cmix(c).map(t=>({t,k:++cur.u}))};
-  if(mode==="local")players.forEach((p,i)=>cur.bd[p.pid]=fill(pats[i]));else cur.bd["_"]=fill(pats.flat());
-  players.forEach(p=>cur.pr[p.pid]={i:0,pen:0,x:0,sq:0,st:0,take:[],forgeAt:-CFORGE});
+  // Each board gets one special, either at the deal or in the first two refills.
+  // Only the shared board can plant a trap for another player.
+  const fill=(key,need,first)=>{
+    const n=CW*CW,c=cmix([...new Set(need)]),free=[...Array(CN).keys()].filter(t=>!need.includes(t));
+    while(c.length<n)c.push(free.length?free[crnd(free.length)]:crnd(CN));
+    const board=cur.bd[key]=cmix(c).map(t=>({t,k:++cur.u}));
+    if(cur.ver<3)return;
+    const kind=key==="_"&&players.length>1&&crnd(2)?"curse":"wild",after=crnd(3);
+    if(after){cur.schedule[key]={kind,after};return}
+    // Prefer a spare stone. Never displace a player's immediate target.
+    const spare=board.filter(x=>!need.includes(x.t));
+    const options=spare.length?spare:board.filter(x=>!first.includes(x.t));
+    const stone=options[crnd(options.length)];
+    board[board.indexOf(stone)]={k:stone.k,kind};
+  };
+  if(mode==="local")players.forEach((p,i)=>fill(p.pid,pats[i],[pats[i][0]]));
+  else fill("_",pats.flat(),pats.map(a=>a[0]));
+  players.forEach(p=>cur.pr[p.pid]={i:0,pen:0,x:0,sq:0,st:0,forgeAt:-CFORGE});
   return cur;
 }
+const cownTrap=(c,pid)=>!!c.owners?.includes(pid);
+const cmatch=(c,want)=>c.kind==="wild"||c.kind==="curse"||c.t===want;
+const cblocked=(c,pid,want)=>cownTrap(c,pid)||c.claim?.seen.includes(pid)||!!c.claim&&!cmatch(c,want);
 const cpat=(s,pid)=>{const i=Math.max(0,s.players.findIndex(p=>p.pid===pid));return s.cur.pats[i%s.cur.pats.length]};
 const cmine=s=>mode==="local"?s.players.map(p=>p.pid):[PID]; // the players this device taps for
 // a guest's taps go to the host; until the host answers, they show here as already taken
@@ -630,7 +681,9 @@ function cview(s,pid){
   if(mode==="guest"&&pid===PID){const pat=cpat(s,pid);v.b=b.slice();
     for(const t of cpend().t)if(t.s>pr.sq&&!t.a){const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===t.k);
       if(ci<0||v.tapped.has(t.k))continue;
-      const c=v.b[ci],ok=c.t===pat[v.i];if(Number.isInteger(t.want)&&t.want!==pat[v.i]||c.claim?.seen.includes(pid)||c.claim&&!ok)continue;
+      const c=v.b[ci],want=pat[v.i];
+      if(want==null||Number.isInteger(t.want)&&t.want!==want||cblocked(c,pid,want))continue;
+      const ok=cmatch(c,want);
       if(ok)v.i++;else{v.pen+=CPEN;v.x++}
       if(s.cur.ver>=2)v.tapped.add(t.k);else cdrop(v.b,ci,{ph:1,k:"p"+t.s});
     }}
@@ -644,26 +697,65 @@ function cevent(cur,e){
   (cur.events||(cur.events=[])).push({...e,id:++cur.u,at:Date.now()});
   cur.events=cur.events.slice(-16);
 }
-function ccredit(pid,stone,stolen=false){
-  const pr=G.cur.pr[pid];(pr.take||(pr.take=[])).push({k:stone,stolen});pr.i++;
+// Credit the pickup first. Only the unfilled suffix moves, and a real
+// shuffle must change the very next target. The board and clock stay put.
+function chex(pid,owners){
+  const cur=G.cur,pat=cpat(G,pid),start=cur.pr[pid].i;
+  if(CLEN-start<2)return;
+  const before=pat.slice(start),after=before.slice();
+  const next=after.splice(1+crnd(after.length-1),1)[0];
+  pat.splice(start,before.length,next,...cmix(after));
+  const from=owners.find(id=>cur.pr[id])||owners[0];
+  cevent(cur,{type:"hex",pid,from,start,before});
 }
 function ccomplete(pid,ms){
   const pr=G.cur.pr[pid];
   if(pr.i>=CLEN)answer(pid,0,Math.round(ms+pr.pen),pr.x);
   else if(ms+pr.pen>=G.set.t*1000)answer(pid,-1,G.set.t*1000,pr.x);
 }
+function crefill(cur,key,ci){
+  const b=cur.bd[key],c=b[ci];
+  // Transform in place with a fresh ID. Late taps on the original stone
+  // cannot spring the trap, even if the two stones occupy the same cell.
+  if(c.kind==="curse"&&c.claim){
+    const owners=c.claim.seen.filter(pid=>cur.pr[pid]);
+    if(owners.length&&G.players.some(p=>!p.a&&!owners.includes(p.pid))){
+      b[ci]={k:++cur.u,kind:"wild",owners,forged:true};
+      return;
+    }
+  }
+  cdrop(b,ci,null);
+  const plan=cur.schedule?.[key];
+  if(plan&&--plan.after===0){
+    b[ci%CW]={k:++cur.u,kind:plan.kind==="curse"&&cshared(G)?"curse":"wild"};
+    delete cur.schedule[key];
+  }else b[ci%CW]={t:cnext(cur,key),k:++cur.u};
+}
+// A departed player's trap becomes an ordinary Wild. If only planters
+// remain, replace the locked bait with a regular stone in place.
+function ccheckTrap(){
+  const cur=G.cur,b=cur.bd._;
+  if(!b||cur.ver<3)return;
+  const i=b.findIndex(c=>c.owners&&!c.claim);
+  if(i<0)return;
+  const c=b[i];
+  if(!G.players.some(p=>cownTrap(c,p.pid)))delete c.owners;
+  else if(!G.players.some(p=>!p.a&&!cownTrap(c,p.pid)))b[i]={t:cnext(cur,"_"),k:++cur.u,forged:true};
+}
 function csettle(cur,key,k){
   if(G?.cur!==cur||G.phase!=="question")return;
-  const b=cur.bd[key],ci=b.findIndex(c=>c?.k===k);if(ci<0)return;
-  cdrop(b,ci,null);b[ci%CW]={t:cnext(cur,key),k:++cur.u};
+  const ci=cur.bd[key].findIndex(c=>c?.k===k&&c.claim);if(ci<0)return;
+  crefill(cur,key,ci);
   publish();render();
 }
-// Host arrival time determines the shared 350 ms claim window. Each player may claim a stone once.
+// Host arrival time determines the shared 350 ms window. Any player who
+// claimed the curse is a planter. Only the first subsequent pickup trips it.
 function capply(pid,k,ms){
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a||G.phase!=="question")return;
   const cur=G.cur,pr=cur.pr[pid],key=bkey(pid),b=cur.bd[key],ci=b.findIndex(c=>c&&c.k===k);
   if(ci<0){pr.st++;return}
-  const c=b[ci],t=c.t,ok=t===cpat(G,pid)[pr.i];
+  const c=b[ci],want=cpat(G,pid)[pr.i],ok=cmatch(c,want),first=!c.claim;
+  if(cownTrap(c,pid))return;
   if(c.claim){
     if(now()>=c.claim.until){csettle(cur,key,k);pr.st++;return}
     if(c.claim.seen.includes(pid))return;
@@ -673,9 +765,12 @@ function capply(pid,k,ms){
     c.claim={until:now()+CGRACE,seen:[pid]};
     setTimeout(()=>csettle(cur,key,k),CGRACE);
   }
-  if(ok){ccredit(pid,++cur.u);cevent(cur,{type:"claim",key,stone:k,pid,t,pos:ci})}
-  else{pr.pen+=CPEN;pr.x++}
-  if(!cshared(G)){cdrop(b,ci,null);b[ci%CW]={t:cnext(cur,key),k:++cur.u}}
+  if(ok){
+    pr.i++;
+    cevent(cur,{type:"claim",key,stone:k,pid,t:want,pos:ci});
+    if(first&&c.owners)chex(pid,c.owners);
+  }else{pr.pen+=CPEN;pr.x++}
+  if(!c.claim)crefill(cur,key,ci);
   ccomplete(pid,ms);
 }
 // Reforge during active play, protecting every active player’s immediate target.
@@ -684,7 +779,7 @@ function cforgeOptions(s,pid){
   const v=cview(s,pid),pr=s.cur.pr[pid],key=bkey(pid),pending=cpending(s,pid,"forge");
   const wait=Math.max(0,(pr.forgeAt??-CFORGE)+CFORGE-(now()-t0));
   const targets=ctargets(s,key);
-  const free=v.b.map((c,i)=>c&&!c.ph&&!c.claim&&!v.tapped.has(c.k)&&!targets.has(c.t)?i:-1).filter(i=>i>=0);
+  const free=v.b.map((c,i)=>c&&!c.ph&&!c.kind&&!c.claim&&!v.tapped.has(c.k)&&!targets.has(c.t)?i:-1).filter(i=>i>=0);
   return {ok:!v.done&&!pending&&!wait&&free.length>0,wait,free,pending,
     reason:v.done?"Pattern completed":pending?"Reforging…":wait?"Reforge cooling down":!free.length?"All stones are protected":"Reforge up to two unneeded stones"};
 }
@@ -701,40 +796,23 @@ function cforge(pid){
   for(const i of positions){const old=b[i].t;b[i]={t:cforgeNext(b,old),k:++cur.u,forged:true}}
   cevent(cur,{type:"forge",pid,key});
 }
-function cstealOption(s,pid,from){
-  if(!s.cur.ver||!cshared(s)||pid===from||s.phase!=="question"||!s.cur.pr[pid])return null;
-  const p=s.players.find(p=>p.pid===from),v=cview(s,pid),pr=s.cur.pr[from],last=pr?.take?.at(-1);
-  if(!p||p.a||v.done||!last||last.stolen||pr.i<1||pr.i>=CLEN)return null;
-  if(cpat(s,from)[pr.i-1]!==cpat(s,pid)[v.i])return null;
-  return last;
-}
-function csteal(pid,from,grab,ms){
-  const last=cstealOption(G,pid,from);if(!last||last.k!==grab)return;
-  const cur=G.cur,victim=cur.pr[from],t=cpat(G,from)[victim.i-1];
-  victim.take.pop();victim.i--;
-  ccredit(pid,++cur.u,true);cevent(cur,{type:"steal",pid,from,t,key:bkey(pid)});
-  ccomplete(pid,ms);
-}
 function ccommand(pid,t){
-  if(!isColor(G)||G.phase!=="question")return;
+  if(!isColor(G)||G.phase!=="question"||t.a&&t.a!=="forge")return;
   const ms=Math.max(0,Math.min(G.set.t*1000,+t.ms||0)),p=G.players.find(p=>p.pid===pid),pr=G.cur.pr[pid];
   if(!p||p.a||!pr)return;
   if(ms+pr.pen>=G.set.t*1000)return answer(pid,-1,G.set.t*1000,pr.x);
-  if(!t.a&&Number.isInteger(t.want)&&t.want!==cpat(G,pid)[pr.i])return; // a steal changed the target while the tap was in flight
+  if(!t.a&&Number.isInteger(t.want)&&t.want!==cpat(G,pid)[pr.i])return; // A shuffle changed the target during transit.
   if(t.a==="forge")cforge(pid);
-  else if(t.a==="steal")csteal(pid,t.from,+t.grab,ms);
-  else if(!t.a)capply(pid,+t.k,ms);
+  else capply(pid,+t.k,ms);
 }
 function csend(pid,action){
   const s=V(),ms=Math.round(now()-t0);
   if(mode==="guest"){const P=cpend();P.t.push({g:s.gid,n:s.n,s:++P.s,ms,...action});P.t=P.t.slice(-32);guestSend({taps:P.t});render();return}
   ccommand(pid,{ms,...action});if(G.phase==="question"){publish();render()}
 }
-function caction(pid,a,from,grab){
-  const s=V();if(!isColor(s)||s.phase!=="question"||held(s)||night?.ended||!cmine(s).includes(pid)||myAns||cview(s,pid).done||cpending(s,pid,"steal"))return;
-  if(a==="forge"&&!cforgeOptions(s,pid).ok)return;
-  if(a==="steal"&&cstealOption(s,pid,from)?.k!==grab)return;
-  sfx(a==="forge"?"thud":"collect");csend(pid,{a,from,grab});
+function creforge(pid){
+  const s=V();if(!isColor(s)||s.phase!=="question"||held(s)||night?.ended||!cmine(s).includes(pid)||myAns||!cforgeOptions(s,pid).ok)return;
+  sfx("thud");csend(pid,{a:"forge"});
 }
 function cnext(cur,key){
   // sometimes drop in a tile someone still needs that isn't on the board, so nobody gets stuck for long
@@ -749,13 +827,14 @@ function cfinish(pid,c){ // only for running out of time; finishing comes from t
 }
 function ctap(pid,k){
   const s=V();if(!isColor(s)||s.phase!=="question"||held(s)||!cmine(s).includes(pid))return;
-  const v=cview(s,pid);if(v.done||(mode==="guest"&&myAns)||cpending(s,pid,"steal"))return;
+  const v=cview(s,pid);if(v.done||(mode==="guest"&&myAns))return;
   const ci=v.b.findIndex(c=>c&&!c.ph&&c.k===k);if(ci<0)return;const c=v.b[ci];
-  if(v.tapped.has(k)||c.claim?.seen.includes(pid)||c.claim&&c.t!==cpat(s,pid)[v.i])return;
-  const ok=c.t===cpat(s,pid)[v.i],ms=Math.round(now()-t0);
+  const want=cpat(s,pid)[v.i];
+  if(v.tapped.has(k)||cblocked(c,pid,want))return;
+  const ok=cmatch(c,want);
   if(ok)sfx(v.i+1>=CLEN?"right":"collect");else{sfx("crack");try{navigator.vibrate&&navigator.vibrate([70,40,120])}catch(e){}}
-  CB[pid]={at:now(),i:ci,ok,t:c.t};setTimeout(render,CFX+20);
-  csend(pid,{k,want:cpat(s,pid)[v.i]});
+  CB[pid]={at:now(),i:ci,ok,t:ok?want:c.t};setTimeout(render,CFX+20);
+  csend(pid,{k,want});
 }
 let CB={},CM={},cthud=0;const CFX=950; // how long a shatter / collect plays // CB: each player's last tap (a burst where it was); CM: each tile's row, to animate falls
 // every 100 ms while a pattern is open: timers, running out of time, a tile taken from under you
@@ -765,20 +844,42 @@ function cpaint(s){
   for(const pid of cmine(s)){const v=cview(s,pid),left=v.done?0:cleft(s,pid);
     const bar=document.getElementById("tb-"+pid),num=document.getElementById("tn-"+pid);
     if(bar)bar.style.width=(left/T*100)+"%";if(num&&!v.done)num.textContent=Math.ceil(left/1000)+"s";
-    const forge=document.getElementById("forge-"+pid);if(forge){const opt=cforgeOptions(s,pid);forge.disabled=!opt.ok||!!myAns||cpending(s,pid,"steal");forge.title=opt.reason;forge.textContent=opt.pending?"Reforging…":opt.wait>0?"Reforge "+Math.ceil(opt.wait/1000)+"s":"Reforge"}
+    const forge=document.getElementById("forge-"+pid);if(forge){const opt=cforgeOptions(s,pid);forge.disabled=!opt.ok||!!myAns;forge.title=opt.reason;forge.textContent=opt.pending?"Reforging…":opt.wait>0?"Reforge "+Math.ceil(opt.wait/1000)+"s":"Reforge"}
     if(!v.done&&left<=0&&!(mode==="guest"&&myAns))cfinish(pid,-1);
     const sec=Math.ceil(left/1000);if(pid===cmine(s)[0]&&!v.done&&sec<=5&&sec>0&&sec!==lastCount){lastCount=sec;sfx("count")}
   }
   if(mode==="guest"){const P=cpend(),st=cview(s,PID).st;if(P.st<0)P.st=st;else if(st>P.st){P.st=st;P.lost=now();sfx("half");render();setTimeout(render,1300)}}
 }
 const ctile=(id,cls,extra)=>`<span class="ct${cls?" "+cls:""}"${extra||""}>${cshape(id)}</span>`;
-const cstrip=(pat,i,big,tk)=>`<div class="cpat${big?" big":""}${tk?" tray":""}" aria-label="Pattern: ${pat.map(cname).join(", ")}">${pat.map((id,j)=>{const ak=tk&&j<i?tk+":"+j:"";
-  return `${j?'<b class="arr">›</b>':""}${ctile(id,(j<i?"got":j===i?"cur":"")+(ak&&fresh(ak,600)?" in":""),` title="${cname(id)}"${ak?` data-ak="${ak}"`:""}`)}`}).join("")}</div>`;
+let hexCue="";
+const chexKey=(s,e)=>"hex:"+s.gid+":"+s.n+":"+e.id;
+const chexEvent=s=>s.cur.events?.find(e=>e.type==="hex"&&Date.now()-e.at<3000&&fresh(chexKey(s,e),1900));
+const cstrip=(pat,i,big,tk,hex,hexKey)=>`<div class="cpat${big?" big":""}${tk?" tray":""}" aria-label="Pattern: ${pat.map(cname).join(", ")}">${pat.map((id,j)=>{
+  const ak=tk&&j<i?tk+":"+j:"",move=hex&&j>=i&&j>=hex.start&&fresh(hexKey,650);
+  const shift=move?hex.before.indexOf(id)+hex.start-j:0;
+  const cls=(j<i?"got":j===i?"cur":"")+(ak&&fresh(ak,600)?" in":move?" hexmove":"");
+  const fx=move?` data-ak="${hexKey}" style="--shift:${shift}"`:ak?` data-ak="${ak}"`:"";
+  return `${j?'<b class="arr">›</b>':""}${ctile(id,cls,` title="${cname(id)}"${fx}`)}`
+}).join("")}</div>`;
+const curseGlyph=`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2 28 9v14l-12 7L4 23V9Z M16 6v20M8 10l16 12M24 10 8 22"/><circle cx="16" cy="16" r="3.6" fill="#55297e"/></svg>`;
+function cspecial(kind,own=false){
+  if(kind==="curse")return curseGlyph;
+  return `<svg class="cwildglyph" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    ${CRUNE.map((r,i)=>`<path d="${r[2]}" stroke="${CCOL[i][1]}" style="--phase:${i*.65}s"/>`).join("")}
+    <path class="cspark" d="M20 0l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#fffbcc"/>
+  </svg>${own?`<span class="cward" aria-hidden="true">${curseGlyph}</span>`:""}`;
+}
+function cguide(shared){
+  return `<div class="cguide">
+    <div><span class="ct cwild">${cspecial("wild")}</span><span><b>Wild</b> matches your next rune.</span></div>
+    ${shared?`<div><span class="ct ccurse">${curseGlyph}</span><span><b>Cursed</b> matches, then plants a Wild that shuffles the next player’s remaining runes.</span></div>`:""}
+  </div>`;
+}
 const chead=s=>`<div class="meta"><span class="muted" style="font-weight:800">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><span class="who">${s.players.length>1?s.players.map(p=>`<span class="st">${playerTag(p)} ${p.score.toLocaleString()}</span>`).join(""):`<span class="st">${s.players[0].score.toLocaleString()}</span>`}</span></div>`;
 function cspin(s){
   const k="cs:"+s.gid+":"+s.n,a=fresh(k,1200)?" pop":"",shared=mode!=="local"&&s.players.length>1;
   const pads=cmine(s).map(pid=>{const p=s.players.find(x=>x.pid===pid);return `<div class="cprep">${mode==="local"?`<h3>${playerTag(p)}</h3>`:`<h3>Your pattern</h3>`}<div class="${a}" data-ak="${k}">${cstrip(cpat(s,pid),0,true)}</div></div>`}).join("");
-  return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Tap these in order. A right tile goes to your tray, a wrong one is destroyed and costs 4 seconds. Tiles above fall into the gap.${shared?" You share the board. Near-simultaneous claims count for both players. Reforge unneeded stones anytime, or steal a matching rune from a rival’s tray.":""}</p><div class="cpreps">${pads}</div></div>`;
+  return `<div class="card rune">${chead(s)}<h2 style="margin:14px 0 4px;text-align:center">Get ready…</h2><p class="muted" style="text-align:center;margin:0 0 6px">Match in order. A miss costs 4 seconds.${shared?" Tap together to share a rune.":""} Reforge swaps up to two spare stones.</p>${s.cur.ver>=3?cguide(shared):""}<div class="cpreps">${pads}</div></div>`;
 }
 function cboard(s,pid){
   const v=cview(s,pid),fx=CB[pid]&&now()-CB[pid].at<CFX?CB[pid]:null,ago=fx?Math.round(now()-fx.at):0,d=` style="--el:-${ago}ms"`;
@@ -794,41 +895,45 @@ function cboard(s,pid){
     const r=Math.floor(i/CW),id=s.gid+":"+s.n+":"+c.k;let m=CM[id];
     if(!m){m=CM[id]={r,from:-1,ak:"cf:"+id};if(!c.forged&&v.b.length&&now()-qT0()>600)cland()}else if(m.r!==r){m.from=m.r;m.r=r;m.ak="cd:"+id+":"+r;cland()}
     const anim=m.from<0?(fresh(m.ak,1100)?c.forged?" reforged":" fall":""):(fresh(m.ak,850)?" drop":"");
-    const blocked=v.done||v.tapped.has(c.k)||c.claim?.seen.includes(pid)||c.claim&&c.t!==cpat(s,pid)[v.i]||cpending(s,pid,"steal");
-    return `<button class="ct${anim}${c.claim?" claiming":""}" data-ak="${m.ak}" style="--dy:${m.from<0?0:r-m.from}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${cname(c.t)}${c.claim?", shared claim open":""}" ${blocked?"disabled":""}>${cshape(c.t)}</button>`}).join("")}${burst}${marks}</div>`;
+    const own=cownTrap(c,pid),blocked=v.done||v.tapped.has(c.k)||cblocked(c,pid,cpat(s,pid)[v.i]);
+    const label=own?"Your trap, locked":c.kind==="wild"?"Wild, matches your next rune":c.kind==="curse"?"Cursed, matches and plants a trap":cname(c.t);
+    const special=c.kind?" c"+c.kind+(own?" planted":""):"";
+    return `<button class="ct${anim}${special}${c.claim?" claiming":""}" data-ak="${m.ak}" style="--dy:${m.from<0?0:r-m.from}" data-a="ct" data-p="${esc(pid)}" data-k="${c.k}" aria-label="${label}${c.claim?", shared claim open":""}" ${blocked?"disabled":""}>${c.kind?cspecial(c.kind,own):cshape(c.t)}</button>`}).join("")}${burst}${marks}</div>`;
 }
 const qT0=()=>t0===Infinity?now():t0;
 function cland(){if(now()-cthud<250)return;cthud=now();setTimeout(()=>sfx("thud"),620)} // the stones land a moment after the break
 function cpane(s,pid){
   const p=s.players.find(x=>x.pid===pid),v=cview(s,pid),pat=cpat(s,pid),pen=v.pen?`<span class="cpen">−${v.pen/1000}s</span>`:"";
   const lost=mode==="guest"&&pid===PID&&now()-cpend().lost<1200?`<div class="ctoast">Someone grabbed it first!</div>`:"";
+  const event=chexEvent(s),hex=event?.pid===pid?event:null;
   const forge=s.cur.ver&&!v.done?`<button class="cforge" id="forge-${esc(pid)}" data-a="cforge" data-p="${esc(pid)}" ${cforgeOptions(s,pid).ok?"":"disabled"}>Reforge</button>`:"";
   const head=`<div class="meta ccontrols" style="margin-top:8px">${mode==="local"?`<b>${playerTag(p)}</b>`:`<span class="muted" style="font-weight:800">Tap in order</span>`}${forge}<span>${pen}<span id="tn-${esc(pid)}" class="cnum"></span></span></div>
-<div class="timer${CB[pid]&&!CB[pid].ok&&now()-CB[pid].at<CFX?" hit":""}" style="--el:-${CB[pid]?Math.round(now()-CB[pid].at):0}ms"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false,"tr:"+s.gid+":"+s.n+":"+pid)}`;
+<div class="timer${CB[pid]&&!CB[pid].ok&&now()-CB[pid].at<CFX?" hit":""}" style="--el:-${CB[pid]?Math.round(now()-CB[pid].at):0}ms"><i id="tb-${esc(pid)}"></i></div>${cstrip(pat,v.i,false,"tr:"+s.gid+":"+s.n+":"+pid,hex,hex&&chexKey(s,hex))}`;
   if(v.done){const a=p.a&&p.a.c!=null?p.a:mode==="guest"&&myAns?myAns:v.i>=CLEN?{c:0,ms:null}:{c:-1};
     return `<div class="cpane">${head}<div class="cdone ${a.c===0?"ok":"no"}"><b>${a.c===0?(a.ms!=null?`Done in ${(a.ms/1000).toFixed(1)}s!`:"Done!"):"Out of time"}</b><span class="muted">${s.players.length>1?"Waiting for the others…":""}</span></div></div>`}
   return `<div class="cpane">${head}<div class="cbwrap">${cboard(s,pid)}${lost}</div></div>`;
 }
 function crivals(s,others){
-  if(!s.cur.ver||!cshared(s))return "";
-  const mine=cview(s,PID),pending=cpending(s,PID,"steal");
   return `<div class="crivals" aria-label="Other players’ rune trays">${others.map(p=>{
-    const pr=s.cur.pr[p.pid],pat=cpat(s,p.pid),last=cstealOption(s,PID,p.pid),eligible=!!last&&!mine.done&&!pending;
-    return `<button class="crival${eligible?" stealable":""}" data-a="csteal" data-p="${esc(PID)}" data-from="${esc(p.pid)}" data-grab="${last?.k??""}" ${eligible?"":"disabled"} aria-label="${eligible?`Steal ${cname(pat[pr.i-1])} from ${esc(p.name)}`:`${esc(p.name)}, ${pr.i} of ${CLEN} collected`}">
-      <span class="crivalname">${badge(p,19)}<span>${esc(shortName(p))}</span><b>${p.a&&pr.i===CLEN?"Done":eligible?"Steal":pr.i+"/"+CLEN}</b></span>
-      <span class="crivaltray">${pat.map((t,i)=>`<span class="ct${i<pr.i?" got":i===pr.i?" cur":""}${eligible&&i===pr.i-1?" target":""}${pr.take?.[i]?.stolen?" warded":""}" title="${cname(t)}${pr.take?.[i]?.stolen?" · Protected":""}">${cshape(t)}</span>`).join("")}</span></button>`;
+    const pr=s.cur.pr[p.pid],pat=cpat(s,p.pid);
+    return `<div class="crival">
+      <span class="crivalname">${badge(p,19)}<span>${esc(shortName(p))}</span><b>${p.a&&pr.i===CLEN?"Done":pr.i+"/"+CLEN}</b></span>
+      <span class="crivaltray">${pat.map((t,i)=>ctile(t,i<pr.i?"got":i===pr.i?"cur":"",` title="${cname(t)}"`)).join("")}</span></div>`;
   }).join("")}</div>`;
 }
-function cstealNotice(s){
-  const e=(s.cur.events||[]).filter(e=>e.type==="steal").at(-1);if(!e||Date.now()-e.at>3000||!fresh("steal:"+s.gid+":"+s.n+":"+e.id,1600))return "";
-  const p=s.players.find(p=>p.pid===e.pid),from=s.players.find(p=>p.pid===e.from);if(!p||!from)return "";
-  return `<div class="cstealnotice" data-ak="steal:${s.gid}:${s.n}:${e.id}">${badge(p,20)}${e.pid===PID?"You":esc(p.name)} stole ${cname(e.t)} from ${e.from===PID?"you":esc(from.name)}</div>`;
+function chexNotice(s){
+  const e=chexEvent(s);if(!e)return "";
+  const players=s.players.concat(s.departed||[]);
+  const from=players.find(p=>p.pid===e.from),victim=players.find(p=>p.pid===e.pid);
+  if(!from||!victim)return "";
+  const text=e.pid===PID?`${esc(from.name)} hexed you!`:`${e.from===PID?"You":esc(from.name)} hexed ${esc(victim.name)}!`;
+  return `<div class="chexnotice" role="status" data-ak="${chexKey(s,e)}">${badge(from,22)}${text}</div>`;
 }
 function cquestion(s){
   const others=s.players.filter(p=>!cmine(s).includes(p.pid));
   const status=others.length?`<div class="status">${others.map(p=>{const i=(s.cur.pr[p.pid]||{}).i||0;return `<span class="st${p.a?" done":""}">${playerTag(p)} ${p.a?"Done":i+"/"+CLEN}</span>`}).join("")}</div>`:"";
   const social=s.cur.ver&&cshared(s);
-  return `<div class="card cq rune${social?" rune-social":""}" style="--rival-h:${Math.ceil(others.length/2)*56}px">${social?`<div class="meta"><span class="muted">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><b>${s.players.find(p=>p.pid===PID)?.score.toLocaleString()}</b></div>`:chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${social?crivals(s,others)+cstealNotice(s):status}</div>`;
+  return `<div class="card cq rune${social?" rune-social":""}" style="--rival-h:${Math.ceil(others.length/2)*56}px">${social?`<div class="meta"><span class="muted">Round ${s.round} of ${s.set.rounds} · Pattern ${s.qi} of ${s.set.per}</span><b>${s.players.find(p=>p.pid===PID)?.score.toLocaleString()}</b></div>`:chead(s)}<div class="cpanes${mode==="local"?" two":""}">${cmine(s).map(pid=>cpane(s,pid)).join("")}</div>${social?crivals(s,others)+chexNotice(s):status}</div>`;
 }
 function creveal(s){
   const T=s.set.t;const me=s.players.find(p=>p.pid===PID);
@@ -1247,6 +1352,12 @@ function lreveal(s){
 const deal=players=>isWord(G)?wpick():isColor(G)?cpick(players):isLink(G)?lpick(players):pick();
 function newGame(players){
   const set=setNow();
+  // Older phones resolve every stone as a numeric rune. Keep those rooms
+  // playable using the shared board with ordinary stones for this match.
+  if(set.game==="color"&&mode==="host"){
+    const peers=nroom.peers();
+    set.legacyRunes=players.some(p=>p.pid!==PID&&!peers.some(r=>r.presence?.pid===p.pid&&r.presence.runeVer>=3));
+  }
   if(set.game==="word"){
     if(mode==="host"){
       // Earlier clients know only the original 197 entries and resolve IDs locally.
@@ -1336,7 +1447,7 @@ function answer(pid,c,ms,h){
   if(pid===PID)clearTimeout(hostTimeoutT);
   const p=G.players.find(x=>x.pid===pid);if(!p||p.a)return;
   c=[0,1,2,3].includes(c)?c:-1;ms=Math.max(0,Math.min(+ms||0,G.set.t*1000));
-  p.a={c,ms,p:0};if(isColor(G))p.a.x=Math.max(0,+h||0);
+  p.a={c,ms,p:0};if(isColor(G)){p.a.x=Math.max(0,+h||0);ccheckTrap()}
   if(allIn())toReveal();else{publish();render()}
 }
 function lskip(){
@@ -1430,6 +1541,7 @@ function saveResults(entries,owner=profile,seatId=PID){
 // ---- online ----
 function pub(st){ // hide picks while a question is open
   const s=JSON.parse(JSON.stringify(st));
+  if(isColor(s)&&s.cur)delete s.cur.schedule;
   if(s.phase==="question")for(const p of s.players)if(p.a)p.a={d:1};
   return s;
 }
@@ -1479,7 +1591,7 @@ async function connectRoom(asHost,c,resume=null,transfer=null){
       publish();
     }else{
       night=null;
-      guestSend({pid:PID,name:profile.name,tone:profile.tone,want:1,linkCount:LINKS.length,wordCount:WBANK.length,nightId:resume?.id||observed||""});
+      guestSend({pid:PID,name:profile.name,tone:profile.tone,want:1,linkCount:LINKS.length,wordCount:WBANK.length,runeVer:3,nightId:resume?.id||observed||""});
       nroom.onPeers(evt=>{if(nroom===transport&&mode==="guest")onGuestPeers(evt,resume?.id)});
     }
     render();
@@ -1515,6 +1627,7 @@ function dropGuests(departures,current){
   // Rune pattern indices follow the roster. Keep each remaining player's own pattern.
   if(isColor(G))G.cur.pats=remaining.map(p=>cpat(G,p.pid));
   G.players=remaining;
+  if(isColor(G))ccheckTrap();
   if(!active)return;
   // Preserve whose turn it is even when a lower-numbered seat goes away.
   // If it was the quitter's turn, the next remaining teammate takes it.
@@ -2300,7 +2413,7 @@ function lobby(s){
   const summary=link?`${lname(s)} · ${opt.rounds} board${opt.rounds===1?"":"s"} · ${opt.t/60} min each`:
     `${word?WLEVELS[wlevel(s)-1]+" · ":""}${opt.rounds} × ${opt.per} ${word?"words":color?"patterns":"questions"} · ${opt.t}s`;
   const detail=link?"Find all four groups first. Tap Clue, then a word, for its category.":
-    color?"Tap the five runes in order. Match both the symbol and the color.":
+    color?"Match symbol and color in order. Wilds match anything. Cursed runes leave a trap inside a Wild.":
     word?"Take turns finding the meaning and matching the roots.":
     `${esc(pack?.name|| (cats.length===24?"All categories":cats.length+" categories"))} · Faster correct answers earn more points.`;
   return `<div class="room ${host?"":"guest"}${word?" wordplay wsetup wconfig "+wordTheme(opt):link?" link-setup":""}">
@@ -2766,8 +2879,7 @@ app.addEventListener("click",e=>{
   else if(a==="board-back"){showBoard=false;render()}
   else if(a==="solo-start"||a==="local-start"||a==="start")startFromSetup();
   else if(a==="leave")leave();
-  else if(a==="cforge")caction(b.dataset.p,"forge");
-  else if(a==="csteal")caction(b.dataset.p,"steal",b.dataset.from,+b.dataset.grab);
+  else if(a==="cforge")creforge(b.dataset.p);
   else if(a==="ct"){if(!e.detail)ctap(b.dataset.p,+b.dataset.k)} // keyboard; taps act on pointerdown
   else if(a==="lt"){if(!e.detail)ltap(+b.dataset.k)}
   else if(["lclear","lshuffle"].includes(a)){if(!e.detail)lact(a)}
