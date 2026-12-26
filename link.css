@@ -290,8 +290,8 @@ main:has(> .lk) {padding:0}
 .lbtns #lclue {flex:1.15;background:linear-gradient(#ffe099,#ffbe5f);color:#492513;box-shadow:0 4px #99551a}
 #lclue.guide {opacity:.78}
 #lclue small {font:900 13px Nunito,sans-serif}
-#lgive {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
-#lgive:active {background:#9c303c;color:white}
+#lgive,#lskip {background:#ffffff12;color:#ffd1cd;font-size:15px;border-radius:10px}
+#lgive:active,#lskip:active {background:#9c303c;color:white}
 
 
 /* The rating control lives in the board header, clear of the grid and clock. */
@@ -331,3 +331,14 @@ main:has(> .lk) {padding:0}
   .lrchoices {gap:4px;grid-template-columns:1fr 1fr 1fr 1.24fr}
   .lrchoices button {font-size:13px}
 }
+
+/* Finished players can look in on a teammate without touching their selections. */
+.lwatchprompt {font-size:13px;font-weight:900;color:var(--sun);padding-top:9px}
+.lwatchprompt+.lplayers {margin-top:5px}
+.lwatchpick {min-width:0;border:1px solid #ffffff42;color:inherit;text-align:left;cursor:pointer;width:100%}
+.lwatchpick.active {border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun);background:#ffffff18}
+.lwatchhead {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;font-weight:900}
+.lwatchhead .btn2 {min-height:30px;padding:3px 12px;font-size:13px}
+.lwatch .lt.on:disabled {opacity:1;cursor:default}
+.lt.suggested {outline:2px solid #27b9ca;outline-offset:-2px}
+.lhelpchip {position:absolute;top:-5px;right:2px;display:flex;align-items:center;gap:1px;font:900 12px/1 Nunito,sans-serif;color:#174449;background:#d7ffff;border:1px solid #27b9ca;border-radius:9px;padding:2px;pointer-events:none;z-index:2}

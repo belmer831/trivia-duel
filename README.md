@@ -31,22 +31,26 @@ Words live in `words.js`; roots in `WROOTS` there. Only words with roots are pla
 
 1. Each player gets their own pattern of 5 rune stones (one of 4 Nordic runes in one of 4 glow colours; add more in `CRUNE`/`CCOL`), shown for a moment before the board appears. The results show what each rune means.
 2. Tap the tiles in order on the 4×4 board. A right tile goes into your tray; a wrong one is destroyed. Either way it leaves the board, the tiles above it in that column fall down a row, and a new tile drops in at the top, so the board keeps shifting under your fingers.
-3. Online, everyone shares one board and the patterns overlap, so you can grab a tile someone else needs. They then have to find another one or wait for one to drop in (new tiles lean toward ones someone still needs).
+3. Online, everyone shares one board and the patterns overlap. Correct claims within 350 ms of the first tap all count, then the stone falls once. Player badges show who claimed it.
+   - **Reforge** is available when your next rune is absent, with a three-second cooldown and no time penalty. It replaces up to two random unclaimed stones, never any active player’s immediate target, and favors combinations absent from the board. New stones drop in from the corresponding columns.
+   - **Steal**: opponent trays show collected stones and each next required rune. Tap a rival’s highlighted tray to steal their last collected stone when it exactly matches your next rune. Their progress retreats by one; yours advances by one. Steal as often as you find a valid opportunity. A stolen stone is protected from theft, and finished players cannot be targeted.
 4. A wrong tap (wrong symbol, or the right symbol out of order) knocks 4 seconds off your clock (and adds 4 seconds to your time). Run out of clock and you score 0 for that pattern.
 5. Scoring is like trivia: 500 plus up to 500 for speed. The reveal ranks who finished first.
 
-The host's page owns the board; a guest's taps show right away and the host settles who got a tile first. On one screen each player has their own board (no stealing). Solo works too.
+The host's page owns the board; guest taps show right away and the host adjudicates claims, reforges and steals. All players should refresh to the latest version before joining. On one screen each player has their own board (no stealing). Solo works too.
 
 ## Link Four (race)
 
 1. Everyone gets the same 16 words, which hide four groups of four. Each player solves their own copy, in any order. Some words seem to fit two groups, but only one arrangement uses all 16.
 2. Tap four words; the fourth tap checks them. Tap a word again to unselect it, or use *Clear*. A wrong guess makes you wait 2 seconds, and only you are told if you were one word off.
-3. You see how many groups the other players have found, never which ones. Once three groups are found, the last one fills itself in.
+3. While solving, you see only how many groups the other players have found. Once three groups are found, the last one fills itself in. After solving all four, tap an unfinished player to watch their live board. Tap an unselected word to send a 👍 suggestion; it never selects a word for them or changes scoring. Suggestions clear when their selection changes. Tap another player to switch or Back to return.
 4. The first to find all four wins the board (a round coin), and the most boards wins the match. Solving scores 1,000 plus up to 1,000 for speed; an unsolved board scores 200 per group found. Points break ties.
 
 **History** keeps missed sets on your own device for the current board. Select one or two words to underline other words you tried with that exact selection. Each matching attempt stays together beneath the grid. Select three words and a dimmed tile with a red × would repeat a miss. Tapping it keeps your three choices. Shuffle and Clear preserve history. Solving a group removes obsolete suggestions from the grid, while History retains the complete attempts.
 
 **Clue** reveals the category of one selected word. It costs 15, 20, 30, 40 or 60 seconds on a 2, 3, 4, 5 or 8 minute board. Each new category is charged once. Select a bookmarked word again or open History to reread a clue. The clock continues while viewing History. Clues and guesses stay private, and only your own clock and finish time include the cost.
+
+**Skip puzzle:** In an online match, the host can open Settings → Skip puzzle and confirm to reveal a stuck board early. Anyone who has not solved all four groups scores zero for that board; players who already solved it keep their usual score. If nobody solved it, nobody receives the round coin. The match continues normally.
 
 A match is 5 boards unless you change it. Works online and solo. Each player needs their own screen. The host (or solo player) picks a difficulty: Easy (everyday groups), Medium (more traps), Hard (real knowledge) or Genius (the link is in the words themselves). Boards live in `links.js`, each with a level `d` from 1 to 4; run `node tools/check-links.js` after adding one to check it has exactly one solution.
 
